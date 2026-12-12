@@ -1,0 +1,674 @@
+{
+ "meta": {
+  "project": "zustand",
+  "description": "pmndrs/zustand · React 状态管理库（真实开源项目）",
+  "repository": "https://github.com/pmndrs/zustand"
+ },
+ "layers": [
+  {
+   "id": "z:users",
+   "name": "使用方：测试与示例",
+   "scheme": "zustand",
+   "order": 0
+  },
+  {
+   "id": "z:root",
+   "name": "src 根目录：入口与内核",
+   "scheme": "zustand",
+   "order": 1
+  },
+  {
+   "id": "z:sub",
+   "name": "src 子目录：中间件与平台适配",
+   "scheme": "zustand",
+   "order": 2
+  }
+ ],
+ "entities": [
+  {
+   "id": "mod:examples/demo",
+   "layer": "z:users"
+  },
+  {
+   "id": "mod:examples/starter",
+   "layer": "z:users"
+  },
+  {
+   "id": "mod:tests",
+   "layer": "z:users"
+  },
+  {
+   "id": "mod:tests/vanilla",
+   "layer": "z:users"
+  },
+  {
+   "id": "mod:(root)",
+   "layer": "z:users"
+  },
+  {
+   "id": "mod:src",
+   "layer": "z:root"
+  },
+  {
+   "id": "mod:src/middleware",
+   "layer": "z:sub"
+  },
+  {
+   "id": "mod:src/react",
+   "layer": "z:sub"
+  },
+  {
+   "id": "mod:src/vanilla",
+   "layer": "z:sub"
+  },
+  {
+   "id": "fn:persist.hydrate",
+   "kind": "function",
+   "name": "persist → hydrate()",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 242
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:start",
+   "kind": "step",
+   "name": "hydrate()",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "start"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 242
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:d-storage",
+   "kind": "step",
+   "name": "storage 可用？",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "decision"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 243
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:end-nostorage",
+   "kind": "step",
+   "name": "直接返回",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "end"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 243
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-begin",
+   "kind": "step",
+   "name": "版本号 +1，hasHydrated = false",
+   "parent": "fn:persist.hydrate",
+   "note": "通知“开始恢复”监听者",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 251
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-callback",
+   "kind": "step",
+   "name": "调用 onRehydrateStorage",
+   "parent": "fn:persist.hydrate",
+   "note": "取得结束回调",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 255
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-read",
+   "kind": "step",
+   "name": "storage.getItem(name)",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 259
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:d-found",
+   "kind": "step",
+   "name": "读到已存数据？",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "decision"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 261
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:d-version",
+   "kind": "step",
+   "name": "存储版本 ≠ 当前版本？",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "decision"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 262
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:d-migrate",
+   "kind": "step",
+   "name": "提供了 migrate？",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "decision"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 266
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-migrate",
+   "kind": "step",
+   "name": "执行 migrate",
+   "parent": "fn:persist.hydrate",
+   "note": "结果记为“已迁移”",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 267
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-error",
+   "kind": "step",
+   "name": "console.error：无法迁移",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 276
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-same",
+   "kind": "step",
+   "name": "直接使用已存 state",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 279
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-none",
+   "kind": "step",
+   "name": "按“没有已存数据”处理",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 281
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:d-stale",
+   "kind": "step",
+   "name": "期间又开始了新的 hydrate？",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "decision"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 285
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:end-abort",
+   "kind": "step",
+   "name": "放弃本次结果",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "end"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 286
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-merge",
+   "kind": "step",
+   "name": "merge(已存, 当前) 并 set",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 290
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:d-migrated",
+   "kind": "step",
+   "name": "发生过迁移？",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "decision"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 297
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-write",
+   "kind": "step",
+   "name": "setItem() 写回存储",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 298
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:a-finish",
+   "kind": "step",
+   "name": "调用结束回调，hasHydrated = true",
+   "parent": "fn:persist.hydrate",
+   "note": "通知“恢复完成”监听者",
+   "attrs": {
+    "type": "action"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 305
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "step:hydrate:end",
+   "kind": "step",
+   "name": "结束",
+   "parent": "fn:persist.hydrate",
+   "attrs": {
+    "type": "end"
+   },
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 315
+   },
+   "origin": "observed"
+  }
+ ],
+ "relations": [
+  {
+   "id": "flow:hydrate:start>d-storage",
+   "kind": "flow",
+   "from": "step:hydrate:start",
+   "to": "step:hydrate:d-storage",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 242
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-storage>end-nostorage",
+   "kind": "flow",
+   "from": "step:hydrate:d-storage",
+   "to": "step:hydrate:end-nostorage",
+   "label": "否",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 243
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-storage>a-begin",
+   "kind": "flow",
+   "from": "step:hydrate:d-storage",
+   "to": "step:hydrate:a-begin",
+   "label": "是",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 243
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-begin>a-callback",
+   "kind": "flow",
+   "from": "step:hydrate:a-begin",
+   "to": "step:hydrate:a-callback",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 251
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-callback>a-read",
+   "kind": "flow",
+   "from": "step:hydrate:a-callback",
+   "to": "step:hydrate:a-read",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 255
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-read>d-found",
+   "kind": "flow",
+   "from": "step:hydrate:a-read",
+   "to": "step:hydrate:d-found",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 259
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-found>a-none",
+   "kind": "flow",
+   "from": "step:hydrate:d-found",
+   "to": "step:hydrate:a-none",
+   "label": "否",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 261
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-found>d-version",
+   "kind": "flow",
+   "from": "step:hydrate:d-found",
+   "to": "step:hydrate:d-version",
+   "label": "是",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 261
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-version>a-same",
+   "kind": "flow",
+   "from": "step:hydrate:d-version",
+   "to": "step:hydrate:a-same",
+   "label": "否",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 262
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-version>d-migrate",
+   "kind": "flow",
+   "from": "step:hydrate:d-version",
+   "to": "step:hydrate:d-migrate",
+   "label": "是",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 262
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-migrate>a-migrate",
+   "kind": "flow",
+   "from": "step:hydrate:d-migrate",
+   "to": "step:hydrate:a-migrate",
+   "label": "是",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 266
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-migrate>a-error",
+   "kind": "flow",
+   "from": "step:hydrate:d-migrate",
+   "to": "step:hydrate:a-error",
+   "label": "否",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 266
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-error>a-none",
+   "kind": "flow",
+   "from": "step:hydrate:a-error",
+   "to": "step:hydrate:a-none",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 276
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-migrate>d-stale",
+   "kind": "flow",
+   "from": "step:hydrate:a-migrate",
+   "to": "step:hydrate:d-stale",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 267
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-same>d-stale",
+   "kind": "flow",
+   "from": "step:hydrate:a-same",
+   "to": "step:hydrate:d-stale",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 279
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-none>d-stale",
+   "kind": "flow",
+   "from": "step:hydrate:a-none",
+   "to": "step:hydrate:d-stale",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 281
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-stale>end-abort",
+   "kind": "flow",
+   "from": "step:hydrate:d-stale",
+   "to": "step:hydrate:end-abort",
+   "label": "是",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 285
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-stale>a-merge",
+   "kind": "flow",
+   "from": "step:hydrate:d-stale",
+   "to": "step:hydrate:a-merge",
+   "label": "否",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 285
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-merge>d-migrated",
+   "kind": "flow",
+   "from": "step:hydrate:a-merge",
+   "to": "step:hydrate:d-migrated",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 290
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-migrated>a-write",
+   "kind": "flow",
+   "from": "step:hydrate:d-migrated",
+   "to": "step:hydrate:a-write",
+   "label": "是",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 297
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:d-migrated>a-finish",
+   "kind": "flow",
+   "from": "step:hydrate:d-migrated",
+   "to": "step:hydrate:a-finish",
+   "label": "否",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 297
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-write>a-finish",
+   "kind": "flow",
+   "from": "step:hydrate:a-write",
+   "to": "step:hydrate:a-finish",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 298
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "flow:hydrate:a-finish>end",
+   "kind": "flow",
+   "from": "step:hydrate:a-finish",
+   "to": "step:hydrate:end",
+   "source": {
+    "file": "src/middleware/persist.ts",
+    "line": 305
+   },
+   "origin": "observed"
+  }
+ ],
+ "findings": [
+  {
+   "id": "f:persist:drop-old-version",
+   "severity": "info",
+   "category": "行为",
+   "origin": "inferred",
+   "title": "存储版本不一致又没提供 migrate 时，旧数据被当作不存在",
+   "why": "这条分支只打印一条 console.error，随后与“没有已存数据”走同一条路：状态保持初始值。之后任何一次 setState 都会用当前版本号把存储里的旧数据覆盖掉。这可能是有意的设计，但使用者只会在控制台看到一行报错。",
+   "fix": "确认这是否符合预期；如果不是，可以在这条分支上调用结束回调并传入错误，让使用者有机会处理。",
+   "targets": [
+    "step:hydrate:a-error",
+    "flow:hydrate:a-error>a-none",
+    "step:hydrate:d-migrate"
+   ],
+   "evidence": [
+    {
+     "file": "src/middleware/persist.ts",
+     "line": 276
+    },
+    {
+     "file": "src/middleware/persist.ts",
+     "line": 281
+    }
+   ]
+  },
+  {
+   "id": "f:persist:no-finish-on-error",
+   "severity": "info",
+   "category": "行为",
+   "origin": "inferred",
+   "title": "恢复过程出错时，“恢复完成”监听者不会被通知",
+   "why": "hasHydrated = true 和通知完成监听者只写在成功路径上。读取或迁移抛错时，只有 onRehydrateStorage 返回的回调收到错误，hasHydrated() 会一直是 false。依赖 onFinishHydration 来结束加载状态的界面会一直等下去。",
+   "fix": "确认是否符合预期；如果不是，在出错分支也给完成监听者一个信号，或在文档里写明要同时处理错误回调。",
+   "targets": [
+    "step:hydrate:a-finish"
+   ],
+   "evidence": [
+    {
+     "file": "src/middleware/persist.ts",
+     "line": 313
+    },
+    {
+     "file": "src/middleware/persist.ts",
+     "line": 320
+    }
+   ]
+  }
+ ]
+}

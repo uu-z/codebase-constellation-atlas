@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "atlas.graph/1",
+  "title": "Atlas project graph",
+  "type": "object",
+  "required": ["meta", "entities", "relations"],
+  "$defs": {
+    "source": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string", "minLength": 1 }, "line": { "type": "integer", "minimum": 1 } } },
+    "origin": { "enum": ["observed", "inferred"] },
+    "severity": { "enum": ["critical", "warn", "info"] }
+  },
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["schema", "project"],
+      "properties": {
+        "schema": { "const": "atlas.graph/1" },
+        "project": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "repository": { "type": "string" },
+        "commit": { "type": "string" },
+        "generatedAt": { "type": "string" },
+        "synthetic": { "type": "boolean" }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "scheme", "order"],
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "scheme": { "type": "string" }, "order": { "type": "number" }, "allow": { "type": "array", "items": { "type": "string" } } }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "name", "source", "origin"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string" },
+          "name": { "type": "string" },
+          "parent": { "type": "string" },
+          "layer": { "type": "string" },
+          "note": { "type": "string" },
+          "metrics": { "type": "object", "additionalProperties": { "type": "number" } },
+          "attrs": { "type": "object" },
+          "source": { "$ref": "#/$defs/source" },
+          "origin": { "$ref": "#/$defs/origin" }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "from", "to", "source", "origin"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string" },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "label": { "type": "string" },
+          "attrs": { "type": "object" },
+          "source": { "$ref": "#/$defs/source" },
+          "origin": { "$ref": "#/$defs/origin" }
+        }
+      }
+    },
+    "traces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "measured", "steps", "source", "origin"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "enum": ["interaction", "request", "profile"] },
+          "measured": { "type": "boolean" },
+          "unit": { "type": "string" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "label"],
+              "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "from": { "type": "string" }, "to": { "type": "string" }, "reply": { "type": "boolean" }, "start": { "type": "number" }, "dur": { "type": "number" }, "parent": { "type": "string" } }
+            }
+          },
+          "source": { "$ref": "#/$defs/source" },
+          "origin": { "$ref": "#/$defs/origin" }
+        }
+      }
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "conditions", "rules", "source", "origin"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "outcome": { "type": "string" },
+          "conditions": { "type": "array", "items": { "type": "object", "required": ["id", "name", "values"], "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "values": { "type": "array", "minItems": 2 } } } },
+          "rules": { "type": "array", "items": { "type": "object", "required": ["id", "when", "then"], "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "when": { "type": "object" }, "then": {}, "source": { "$ref": "#/$defs/source" } } } },
+          "source": { "$ref": "#/$defs/source" },
+          "origin": { "$ref": "#/$defs/origin" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "title", "why", "fix", "targets", "evidence", "origin"],
+        "properties": {
+          "id": { "type": "string" },
+          "severity": { "$ref": "#/$defs/severity" },
+          "category": { "type": "string" },
+          "title": { "type": "string" },
+          "why": { "type": "string" },
+          "fix": { "type": "string" },
+          "targets": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "evidence": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "line": { "type": "integer" }, "note": { "type": "string" } } } },
+          "origin": { "$ref": "#/$defs/origin" },
+          "detector": { "type": "string" }
+        }
+      }
+    }
+  }
+}

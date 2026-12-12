@@ -1,0 +1,98 @@
+---
+name: atlas
+description: 把一个代码仓库采集成一份固定结构的图谱（实体、关系、轨迹、规则表、发现），再投影成可交互的离线 HTML 图集，用图发现架构、性能、逻辑、状态机等问题。当用户说“用图看懂这个项目”“画出架构/依赖/状态机/调用链”“帮我找架构或逻辑问题”“生成 Atlas”时使用。
+---
+
+# Atlas：采集 → 统一图谱 → 任意投影
+
+你要产出两样东西：`atlas.graph.json`（图谱）和 `atlas.html`（离线图集）。
+图谱是唯一的事实来源，图只是它的投影，所以**不要直接画图，只管把图谱填对**。
+
+## 三条不能破的规矩
+
+1. **每一条都要有出处。** 实体、关系、轨迹、规则表、发现都必须带 `source.file`（最好带 `line`）。写不出出处的东西不要写进图谱。
+2. **标明是读到的还是推断的。** `origin: "observed"` 表示你在代码里直接看到了；`"inferred"` 表示是你的推断。拿不准就写 `inferred`。
+3. **耗时不许编。** 轨迹的 `measured` 只有在数据来自真实的性能日志、APM 或 profiler 输出时才是 `true`；按代码估出来的一律 `false`，界面会标注“估计值”。没有依据就不要写耗时轨迹。
+
+能数出来的交给脚本，你只做需要读懂代码才能做的部分。
+
+## 步骤
+
+所有命令都在本技能目录下执行，`<repo>` 是目标仓库。
+
+### 1. 脚本采集（盘点、结构、演进）
+
+```bash
+node scripts/collect.cjs <repo> -o <repo>/atlas.collected.json --days 365
+```
+
+它产出：文件和模块（实体）、引用关系（`depends`）、代码行数、复杂度、改动次数、经常一起修改的文件对（`cochange`）。
+引用解析支持 JS/TS 和 Python；其他语言只有文件清单和度量，依赖关系要你在第 2 步手工补。
+提交历史太少时调大 `--days`。读一下输出的摘要，确认模块划分合理。
+
+### 2. 你来读代码，写 `atlas.agent.json`
+
+按下面的清单逐项看；项目里没有的就跳过，**不要为了点亮某张图而硬凑**。
+数据结构和每种图需要什么，见 `reference/graph.md`。
+
+| 看什么 | 去哪找 | 写成什么 |
+| --- | --- | --- |
+| 分层 | 目录约定、架构文档、lint 规则 | `layers`，并给模块补上 `layer`。只有项目自己声明了“谁能依赖谁”时才写 `allow` |
+| 服务与外部依赖 | 部署配置、docker-compose、客户端初始化 | `service` 实体和它们之间的 `depends`；单实例的写 `attrs.replicas: 1` |
+| 状态机 | 状态枚举、reducer、状态流转表、工作流定义 | `machine` + `state` + `event` 实体，`transition` 关系（`attrs.event`），明确不处理的写 `ignores` |
+| 关键函数的分支 | 最复杂或最常改的几个函数（看第 1 步的度量） | `function` + `step` 实体，`flow` 关系 |
+| 业务规则 | 定价、运费、权限判断等成组的 if | `tables`（条件、规则、结果） |
+| 数据表 | 迁移文件、ORM 模型、schema | `table` + `column` 实体，外键写 `references`，列上写 `attrs.pk` / `attrs.indexed` |
+| 调用往来 | 一个关键流程里各方的先后调用 | `interaction` 轨迹 |
+| 性能 | 性能日志、APM 导出、profiler 输出（有才做） | `request` / `profile` 轨迹，`measured: true` |
+| 权限 | 角色定义、策略文件、路由守卫 | `role`、`action` 实体，`grants` 关系 |
+| 页面 | 路由定义、导航链接 | `route` 实体（`parent`、`attrs.guard`），`navigates` 关系 |
+
+想给脚本采集到的实体补信息（比如分层），在 `entities` 里只写 `id` 和要补的字段即可，合并时会叠加上去。
+
+`meta` 写在这个文件里：`project`、`description`，可选 `repository`。
+
+### 3. 合并并校验
+
+```bash
+node scripts/merge.cjs <repo>/atlas.collected.json <repo>/atlas.agent.json -o <repo>/atlas.graph.json
+node scripts/validate.cjs <repo>/atlas.graph.json
+```
+
+校验不合格就按报错修 `atlas.agent.json`，重新合并，直到合格。
+
+### 4. 解读检测器的发现，补上你自己的发现
+
+校验输出会列出检测器从图谱里直接算出的问题（循环依赖、越层、死状态、规则冲突、重复调用、热点文件等）。
+这些问题的存在是确定的，但文字是通用的。对每一个：
+
+- 打开出处读一下，确认它在这个项目里是不是真问题。
+- 是：在 `findings` 里写一条**同样的 `detector`、至少重叠一个 `targets`** 的发现，给出针对这个项目的 `title`、`why`、`fix` 和准确的 `evidence`；可以调整 `severity`。
+- 不是问题：改图谱而不是隐藏它（例如补上漏写的 `ignores`、把终态标成 `attrs.final`）。
+
+检测器算不出来的语义问题（逻辑漏洞、不合理的设计）写成不带 `detector` 的发现，`origin` 用 `inferred`，并在 `why` 里写清你的依据。
+你写了 `detector` 而检测器没有算出来的发现，校验会给出警告：要么图谱缺了支撑它的数据，要么它不成立。
+
+### 5. 出图
+
+```bash
+node scripts/build.cjs <repo>/atlas.graph.json -o <repo>/atlas.html
+```
+
+可以一次传多份图谱，页面里能切换。
+
+### 6. 向用户汇报
+
+说清楚四件事：点亮了哪些图；最严重的几个发现和出处；哪些是检测器算出的、哪些是你的推断；哪些图因为缺什么数据没能点亮。
+不要把估计值说成实测，不要把推断说成事实。
+
+## 文件
+
+- `scripts/collect.cjs`：脚本采集。
+- `scripts/merge.cjs`：合并片段。
+- `scripts/validate.cjs`：校验、运行检测器、报告可出的图。
+- `scripts/build.cjs`：生成离线 HTML。
+- `lib/core.cjs`：图谱校验、检测器、投影与排布（页面和脚本共用）。
+- `reference/graph.md`：图谱结构，以及每种图需要的数据。
+- `schema/atlas.graph.schema.json`：结构定义。
+- `examples/`：`shopcore.graph.json`（虚构示例，覆盖最全）、`zustand.agent.json` 与 `zustand.graph.json`（真实项目的 agent 片段与合并结果）。

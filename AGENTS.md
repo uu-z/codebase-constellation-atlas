@@ -31,7 +31,10 @@ use the editor.
 
 ## Project rules
 
-- The prototype is one framework-free file, `public/atlas.html` (inline CSS, JS and JSON data, no external requests), because the user asked for a pure HTML prototype that opens offline. Edit that file directly; do not rebuild it in React.
+- The product is the skill in `atlas-skill/`: an agent collects a repository into one graph file with a fixed structure, and the offline `atlas.html` is only a projection of that graph. Never hand-author a diagram; add data to a graph or a recipe to the core.
+- `public/atlas.html` is generated, because the user asked for a pure HTML prototype that opens offline. Do not edit it: change `atlas-skill/template/atlas.html` (page, inline CSS and renderers) or `atlas-skill/lib/core.cjs`, then rebuild with `node atlas-skill/scripts/build.cjs atlas-skill/examples/shopcore.graph.json atlas-skill/examples/zustand.graph.json -o public/atlas.html`.
+- `atlas-skill/lib/core.cjs` holds the graph validator, detectors, recipes and layout, and is shared by the page (inlined) and the Node scripts (required), so it stays one dependency-free plain script with no browser or Node APIs.
+- Skill scripts are zero-dependency `.cjs` files, so they run in any repository whatever its package type.
+- A new diagram is a recipe in `RECIPES` keyed by its matrix cell id plus, only for a new visual form, a renderer in the template; a new problem type is a detector in `runDetectors` with a test in `src/test/atlas-core.test.ts`.
+- Every entity, relation, trace, table and finding carries a source file and an `origin`; traces state `measured`. The validator rejects graphs that break this, since it is what keeps collected data honest.
 - `src/routes/index.tsx` only frames `/atlas.html` in an iframe so the preview shows it; keep app logic out of the React side.
-- In `atlas.html`, diagrams are drawn by one renderer per data `kind` (graph, grid, sequence, waterfall, flame, scatter); add a new diagram as data under `samples` plus `drawn: true` on its matrix cell, and add a renderer only for a new visual form.
-- Every issue's `targets` must name element ids that exist in its diagram, since list-to-diagram highlighting looks them up by `data-el`.

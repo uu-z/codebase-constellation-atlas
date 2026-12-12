@@ -1,0 +1,990 @@
+/*
+ * Atlas core: the fixed graph structure, its validator, the detectors that
+ * derive findings from it, and the projections that turn it into diagrams.
+ * Plain script with no dependencies: it is inlined into atlas.html and also
+ * required by the Node scripts, so keep it free of browser and Node APIs.
+ */
+(function (root) {
+  "use strict";
+
+  const SCHEMA = "atlas.graph/1";
+  const ORDER = { critical: 0, warn: 1, info: 2 };
+  const CATALOG = {"domains":[{"id":"A","name":"结构"},{"id":"B","name":"行为"},{"id":"C","name":"数据"},{"id":"D","name":"性能"},{"id":"E","name":"可靠性与安全"},{"id":"F","name":"演进与工程"},{"id":"G","name":"产品与界面"}],"forms":[{"form":"网","sees":"谁连着谁、有没有环、谁是中心","examples":"节点连线图 · 拓扑图 · 弦图"},{"form":"层","sees":"谁包含谁、有没有越界","examples":"分层带 · 同心环 · 嵌套框"},{"form":"轴","sees":"先后顺序、谁慢、谁在等","examples":"时序图 · 瀑布图 · 泳道"},{"form":"格","sees":"两个维度交叉处缺什么、多什么","examples":"矩阵 · 决策表 · 热力格"},{"form":"流","sees":"从哪来到哪去、哪里漏、哪里堵","examples":"流程图 · 桑基图 · 管线图"},{"form":"树","sees":"大小占比、层级深度、热点在哪枝","examples":"树图 · 火焰图 · 组件树"}],"cells":[{"id":"a-layers","domain":"A","paradigm":"分层架构","form":"层","chart":"分层带状图","reveals":"越层调用、反向依赖"},{"id":"dep-graph","domain":"A","paradigm":"模块依赖","form":"网","chart":"依赖图","reveals":"循环依赖、上帝模块、孤岛模块","pair":"dep-matrix"},{"id":"dep-matrix","domain":"A","paradigm":"模块依赖（大规模）","form":"格","chart":"依赖矩阵","reveals":"对角线上方的反向依赖、耦合团块","pair":"dep-graph"},{"id":"onion","domain":"A","paradigm":"六边形 / 洋葱 / 整洁架构","form":"层","chart":"同心环图","reveals":"核心业务依赖了外层技术细节"},{"id":"a-services","domain":"A","paradigm":"微服务","form":"网","chart":"服务拓扑图","reveals":"分布式单体、链路过长、共享数据库"},{"id":"a-ddd","domain":"A","paradigm":"领域划分（DDD）","form":"层","chart":"上下文地图","reveals":"边界模糊、概念跨界泄漏"},{"id":"a-plugin","domain":"A","paradigm":"插件 / 微内核","form":"网","chart":"核心加卫星图","reveals":"插件之间私下互相依赖"},{"id":"a-class","domain":"A","paradigm":"类与继承","form":"树","chart":"类图","reveals":"继承过深、巨型类、接口臃肿"},{"id":"a-size","domain":"A","paradigm":"代码体量","form":"树","chart":"树图（面积=代码量）","reveals":"巨型文件、重复代码块"},{"id":"flow","domain":"B","paradigm":"函数控制流","form":"流","chart":"分支流程图","reveals":"走不到的分支、漏处理的情况、嵌套过深"},{"id":"decision","domain":"B","paradigm":"业务规则","form":"格","chart":"决策表","reveals":"条件组合缺口、互相矛盾的规则、重复规则"},{"id":"state-graph","domain":"B","paradigm":"状态机","form":"网","chart":"状态流转图","reveals":"死状态、到不了的状态、缺失的流转","pair":"state-matrix"},{"id":"state-matrix","domain":"B","paradigm":"状态机（完备性）","form":"格","chart":"状态 × 事件矩阵","reveals":"哪些“状态+事件”组合没人管","pair":"state-graph"},{"id":"sequence","domain":"B","paradigm":"服务间调用","form":"轴","chart":"时序图","reveals":"往返过多、没有超时的等待、重复调用"},{"id":"b-saga","domain":"B","paradigm":"长事务 / Saga","form":"轴","chart":"泳道加补偿箭头图","reveals":"某一步失败后没有回滚路径"},{"id":"b-events","domain":"B","paradigm":"事件驱动","form":"网","chart":"发布订阅图","reveals":"没人订阅的事件、事件成环、隐式顺序依赖"},{"id":"b-pipeline","domain":"B","paradigm":"管道 / 中间件","form":"流","chart":"管线图","reveals":"顺序错误、某一环吞掉错误"},{"id":"b-threads","domain":"B","paradigm":"并发与锁","form":"轴","chart":"线程泳道时间线","reveals":"竞态窗口、长时间持锁"},{"id":"b-deadlock","domain":"B","paradigm":"并发与锁（死锁）","form":"网","chart":"锁等待图","reveals":"等待成环即死锁"},{"id":"b-retry","domain":"B","paradigm":"重试与幂等","form":"轴","chart":"带重试环的时序图","reveals":"重复扣款、重试风暴"},{"id":"b-cron","domain":"B","paradigm":"定时与后台任务","form":"轴","chart":"日程时间线","reveals":"任务重叠、同一时刻扎堆"},{"id":"erd","domain":"C","paradigm":"表关系","form":"网","chart":"表关系图","reveals":"缺索引的关联、孤立表、没人用的字段"},{"id":"c-lineage","domain":"C","paradigm":"数据流向","form":"流","chart":"数据血缘图","reveals":"多处写同一份数据、来源不明的字段"},{"id":"c-cqrs","domain":"C","paradigm":"读写分离","form":"流","chart":"读写分叉图","reveals":"读到旧数据的窗口、写路径绕过校验"},{"id":"c-cache","domain":"C","paradigm":"缓存","form":"流","chart":"层级命中漏斗","reveals":"命中率低、失效时无人更新、击穿点"},{"id":"c-store","domain":"C","paradigm":"前端状态","form":"树","chart":"状态树加流向","reveals":"同一数据多份副本、层层透传、双向乱流"},{"id":"c-life","domain":"C","paradigm":"数据生命周期","form":"轴","chart":"生命周期带","reveals":"只增不删、敏感数据留存过久"},{"id":"c-contract","domain":"C","paradigm":"接口契约","form":"格","chart":"提供方 × 使用方矩阵","reveals":"没人用的接口、破坏性变更波及面"},{"id":"waterfall","domain":"D","paradigm":"单次请求","form":"轴","chart":"调用瀑布图","reveals":"循环内重复查询、可并行却串行、最慢一段"},{"id":"flame","domain":"D","paradigm":"运行耗时","form":"树","chart":"火焰图","reveals":"最宽的那块就是热点"},{"id":"d-sankey","domain":"D","paradigm":"耗时去向","form":"流","chart":"桑基图","reveals":"时间主要花在哪个下游"},{"id":"d-plan","domain":"D","paradigm":"数据库查询","form":"树","chart":"查询计划树","reveals":"全表扫描、缺索引的连接"},{"id":"d-render","domain":"D","paradigm":"页面渲染","form":"树","chart":"组件树重绘热力","reveals":"不必要的重复渲染"},{"id":"d-load","domain":"D","paradigm":"页面加载","form":"轴","chart":"资源加载瀑布","reveals":"阻塞首屏的资源、过大的包"},{"id":"d-memory","domain":"D","paradigm":"内存","form":"轴","chart":"占用曲线加对象树","reveals":"只涨不跌的泄漏"},{"id":"d-capacity","domain":"D","paradigm":"容量","form":"格","chart":"模块 × 指标热力格","reveals":"最先撑不住的瓶颈"},{"id":"blast","domain":"E","paradigm":"故障传播","form":"网","chart":"爆炸半径图","reveals":"一处挂掉波及多少、单点故障"},{"id":"e-timeout","domain":"E","paradigm":"熔断 / 降级 / 超时","form":"轴","chart":"超时预算链","reveals":"下游超时比上游长、没有降级出口"},{"id":"e-errors","domain":"E","paradigm":"错误处理","form":"流","chart":"错误冒泡路径图","reveals":"被吞掉的错误、没人接的异常"},{"id":"e-trust","domain":"E","paradigm":"信任边界","form":"层","chart":"边界分区图","reveals":"未校验就跨界的输入、暴露的入口"},{"id":"permission","domain":"E","paradigm":"权限","form":"格","chart":"角色 × 资源矩阵","reveals":"越权格、漏配格"},{"id":"e-pii","domain":"E","paradigm":"敏感数据","form":"流","chart":"敏感字段流向图","reveals":"流进日志、流向第三方"},{"id":"e-deps","domain":"E","paradigm":"外部依赖","form":"树","chart":"依赖版本树","reveals":"有漏洞的包、版本冲突、无人维护的包"},{"id":"hotspot","domain":"F","paradigm":"变更热点","form":"格","chart":"改动频率 × 复杂度散点","reveals":"又乱又常改的高危文件"},{"id":"f-cochange","domain":"F","paradigm":"隐性耦合","form":"网","chart":"共同修改弦图","reveals":"没有依赖却总是一起改的文件"},{"id":"f-coverage","domain":"F","paradigm":"测试覆盖","form":"层","chart":"覆盖叠加在架构图上","reveals":"关键路径无测试"},{"id":"f-ci","domain":"F","paradigm":"构建与发布","form":"流","chart":"流水线图","reveals":"最慢环节、可并行却串行的步骤"},{"id":"f-deploy","domain":"F","paradigm":"部署","form":"网","chart":"部署拓扑图","reveals":"环境不一致、单可用区"},{"id":"f-flags","domain":"F","paradigm":"配置与开关","form":"格","chart":"开关 × 环境矩阵","reveals":"遗忘的开关、环境间漂移"},{"id":"f-owners","domain":"F","paradigm":"所有权","form":"树","chart":"归属树图","reveals":"无人负责的区域、只有一人懂的模块"},{"id":"f-debt","domain":"F","paradigm":"技术债","form":"树","chart":"代码城市（高度=复杂度）","reveals":"最高最旧的“危楼”"},{"id":"routes","domain":"G","paradigm":"路由","form":"树","chart":"路由地图","reveals":"到不了的页面、没有保护的页面"},{"id":"g-journey","domain":"G","paradigm":"页面流","form":"流","chart":"用户旅程图","reveals":"死胡同、没有返回路径、步骤过多"},{"id":"g-components","domain":"G","paradigm":"组件结构","form":"树","chart":"组件树","reveals":"巨型组件、重复组件"},{"id":"g-forms","domain":"G","paradigm":"表单与校验","form":"格","chart":"字段 × 规则矩阵","reveals":"前后端校验不一致"}]};
+
+  /* ---------- helpers ---------- */
+  const textWidth = (s) =>
+    [...String(s || "")].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? 12.5 : 7.3), 0);
+  const by = (key) => (a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0);
+  const uniq = (list) => [...new Set(list)];
+  const pairId = (a, b) => `pair:${a}|${b}`;
+
+  function index(graph) {
+    const ix = {
+      ent: new Map(), rel: new Map(), step: new Map(), table: new Map(), rule: new Map(),
+      layer: new Map(), children: new Map(), out: new Map(), inc: new Map(),
+    };
+    for (const l of graph.layers || []) ix.layer.set(l.id, l);
+    for (const e of graph.entities || []) {
+      ix.ent.set(e.id, e);
+      if (e.parent) {
+        if (!ix.children.has(e.parent)) ix.children.set(e.parent, []);
+        ix.children.get(e.parent).push(e);
+      }
+    }
+    for (const r of graph.relations || []) {
+      ix.rel.set(r.id, r);
+      if (!ix.out.has(r.from)) ix.out.set(r.from, []);
+      if (!ix.inc.has(r.to)) ix.inc.set(r.to, []);
+      ix.out.get(r.from).push(r);
+      ix.inc.get(r.to).push(r);
+    }
+    for (const t of graph.traces || []) for (const s of t.steps || []) ix.step.set(s.id, s);
+    for (const t of graph.tables || []) {
+      ix.table.set(t.id, t);
+      for (const r of t.rules || []) ix.rule.set(r.id, r);
+    }
+    return ix;
+  }
+  const kids = (ix, id, kind) => (ix.children.get(id) || []).filter((e) => !kind || e.kind === kind);
+  const ofKind = (graph, kinds) => (graph.entities || []).filter((e) => kinds.includes(e.kind));
+  const relsOf = (graph, kinds) => (graph.relations || []).filter((r) => kinds.includes(r.kind));
+  const srcText = (s) => (s && s.file ? (s.line ? `${s.file}:${s.line}` : s.file) : "");
+
+  /* ---------- validation ---------- */
+  function validate(graph) {
+    const errors = [];
+    const warnings = [];
+    const err = (m) => errors.push(m);
+    if (!graph || typeof graph !== "object") return { errors: ["图谱不是一个对象"], warnings };
+    if (!graph.meta || graph.meta.schema !== SCHEMA) err(`meta.schema 必须是 "${SCHEMA}"`);
+    if (!graph.meta || !graph.meta.project) err("meta.project 缺失");
+    const seen = new Set();
+    const claim = (id, what) => {
+      if (typeof id !== "string" || !id) return err(`${what} 缺少 id`);
+      if (seen.has(id)) err(`id 重复：${id}`);
+      seen.add(id);
+    };
+    const needSource = (x, what) => {
+      if (!x.source || typeof x.source.file !== "string" || !x.source.file) err(`${what} 缺少出处 source.file`);
+      if (x.origin !== "observed" && x.origin !== "inferred") err(`${what} 的 origin 必须是 observed 或 inferred`);
+    };
+    const layers = new Set((graph.layers || []).map((l) => l.id));
+    for (const l of graph.layers || []) {
+      if (!l.id || !l.name || !l.scheme || typeof l.order !== "number") err(`分层 ${l.id || "?"} 需要 id、name、scheme、order`);
+      for (const a of l.allow || []) if (!layers.has(a)) err(`分层 ${l.id} 的 allow 指向不存在的分层 ${a}`);
+    }
+    const ents = new Set((graph.entities || []).map((e) => e.id));
+    for (const e of graph.entities || []) {
+      claim(e.id, "实体");
+      if (!e.kind || !e.name) err(`实体 ${e.id} 需要 kind 和 name`);
+      if (e.parent && !ents.has(e.parent)) err(`实体 ${e.id} 的 parent 不存在：${e.parent}`);
+      if (e.layer && !layers.has(e.layer)) err(`实体 ${e.id} 的 layer 不存在：${e.layer}`);
+      needSource(e, `实体 ${e.id}`);
+    }
+    for (const r of graph.relations || []) {
+      claim(r.id, "关系");
+      if (!r.kind) err(`关系 ${r.id} 需要 kind`);
+      if (!ents.has(r.from)) err(`关系 ${r.id} 的 from 不存在：${r.from}`);
+      if (!ents.has(r.to)) err(`关系 ${r.id} 的 to 不存在：${r.to}`);
+      needSource(r, `关系 ${r.id}`);
+    }
+    for (const t of graph.traces || []) {
+      claim(t.id, "轨迹");
+      if (typeof t.measured !== "boolean") err(`轨迹 ${t.id} 必须写明 measured 是 true（实测）还是 false（估计）`);
+      if (!["interaction", "request", "profile"].includes(t.kind)) err(`轨迹 ${t.id} 的 kind 必须是 interaction、request 或 profile`);
+      needSource(t, `轨迹 ${t.id}`);
+      const ids = new Set((t.steps || []).map((s) => s.id));
+      for (const s of t.steps || []) {
+        claim(s.id, "轨迹步骤");
+        if (s.parent && !ids.has(s.parent)) err(`步骤 ${s.id} 的 parent 不存在：${s.parent}`);
+        if (t.kind === "interaction") {
+          if (!ents.has(s.from) || !ents.has(s.to)) err(`步骤 ${s.id} 的 from/to 必须是已有实体`);
+        } else if (typeof s.start !== "number" || typeof s.dur !== "number") {
+          err(`步骤 ${s.id} 需要数值型的 start 和 dur`);
+        }
+      }
+    }
+    for (const t of graph.tables || []) {
+      claim(t.id, "规则表");
+      needSource(t, `规则表 ${t.id}`);
+      const conds = new Set((t.conditions || []).map((c) => c.id));
+      for (const c of t.conditions || []) if (!Array.isArray(c.values) || c.values.length < 2) err(`规则表 ${t.id} 的条件 ${c.id} 需要至少两个取值`);
+      for (const r of t.rules || []) {
+        claim(r.id, "规则");
+        for (const k of Object.keys(r.when || {})) if (!conds.has(k)) err(`规则 ${r.id} 用了未声明的条件 ${k}`);
+        if (r.then === undefined) err(`规则 ${r.id} 缺少 then`);
+      }
+    }
+    for (const t of graph.tables || []) for (const g of tableGaps(t)) seen.add(g.id);
+    const targetOk = (t) => {
+      if (seen.has(t)) return true;
+      const m = /^pair:(.+)\|(.+)$/.exec(t);
+      return !!m && ents.has(m[1]) && ents.has(m[2]);
+    };
+    for (const f of graph.findings || []) {
+      claim(f.id, "发现");
+      if (!(f.severity in ORDER)) err(`发现 ${f.id} 的 severity 必须是 critical、warn 或 info`);
+      if (!f.title || !f.why || !f.fix) err(`发现 ${f.id} 需要 title、why、fix`);
+      if (!Array.isArray(f.targets) || !f.targets.length) err(`发现 ${f.id} 至少要指向一个 target`);
+      for (const t of f.targets || []) if (!targetOk(t)) err(`发现 ${f.id} 指向不存在的目标：${t}`);
+      if (!Array.isArray(f.evidence) || !f.evidence.length || !f.evidence.every((e) => e && e.file)) err(`发现 ${f.id} 需要至少一条带 file 的 evidence`);
+      if (f.origin !== "observed" && f.origin !== "inferred") err(`发现 ${f.id} 的 origin 必须是 observed 或 inferred`);
+    }
+    if (!errors.length) {
+      for (const f of mergeFindings(graph)) if (f.unconfirmed) warnings.push(`发现 ${f.id} 声称来自检测器 ${f.detector}，但检测器没有在图谱里算出它`);
+    }
+    return { errors, warnings };
+  }
+
+  /* ---------- detectors ---------- */
+  function sccs(nodeIds, edges) {
+    const adj = new Map(nodeIds.map((id) => [id, []]));
+    for (const e of edges) if (adj.has(e.from) && adj.has(e.to)) adj.get(e.from).push(e.to);
+    let n = 0;
+    const idx = new Map(), low = new Map(), stack = [], on = new Set(), out = [];
+    const visit = (v) => {
+      idx.set(v, n); low.set(v, n); n++;
+      stack.push(v); on.add(v);
+      for (const w of adj.get(v)) {
+        if (!idx.has(w)) { visit(w); low.set(v, Math.min(low.get(v), low.get(w))); }
+        else if (on.has(w)) low.set(v, Math.min(low.get(v), idx.get(w)));
+      }
+      if (low.get(v) === idx.get(v)) {
+        const comp = [];
+        let w;
+        do { w = stack.pop(); on.delete(w); comp.push(w); } while (w !== v);
+        if (comp.length > 1) out.push(comp);
+      }
+    };
+    for (const id of nodeIds) if (!idx.has(id)) visit(id);
+    return out;
+  }
+
+  const DEP_KINDS = ["module", "class", "service", "file"];
+
+  function runDetectors(graph) {
+    const ix = index(graph);
+    const found = [];
+    const names = (ids) => ids.map((id) => (ix.ent.get(id) || {}).name || id);
+    const add = (detector, severity, category, targets, title, why, fix) => {
+      const evidence = [];
+      for (const t of targets) {
+        const x = ix.rel.get(t) || ix.ent.get(t) || ix.step.get(t) || ix.rule.get(t) || ix.table.get(t);
+        if (x && x.source && x.source.file && evidence.length < 3 && !evidence.some((e) => e.file === x.source.file && e.line === x.source.line)) evidence.push(x.source);
+      }
+      found.push({ id: `auto:${detector}:${targets[0]}`, detector, severity, category, title, why, fix, targets, evidence, origin: "observed", auto: true });
+    };
+    const deps = relsOf(graph, ["depends"]);
+
+    // Dependency cycles, per entity kind.
+    for (const kind of DEP_KINDS) {
+      const ids = ofKind(graph, [kind]).map((e) => e.id);
+      const set = new Set(ids);
+      // Type-only imports vanish at build time, so they cannot form a real cycle.
+      const edges = deps.filter((r) => set.has(r.from) && set.has(r.to) && !(r.attrs || {}).typeOnly);
+      for (const comp of sccs(ids, edges)) {
+        const inComp = new Set(comp);
+        const loop = edges.filter((r) => inComp.has(r.from) && inComp.has(r.to)).map((r) => r.id);
+        add("cycle", "critical", "结构", [...loop, ...comp], `${names(comp).join("、")} 形成循环依赖`,
+          `这 ${comp.length} 个部分互相依赖成环，无法单独测试、单独发布，改任何一个都可能带坏其他。`,
+          "找出环上最弱的一条依赖，改成事件、回调或把共用部分抽到下层。");
+      }
+    }
+
+    // Layer rules: a dependency must stay inside the layer or go to an allowed one.
+    for (const r of deps) {
+      const a = ix.ent.get(r.from), b = ix.ent.get(r.to);
+      const la = a && ix.layer.get(a.layer), lb = b && ix.layer.get(b.layer);
+      if (!la || !lb || la.id === lb.id || la.scheme !== lb.scheme || !Array.isArray(la.allow)) continue;
+      if (la.allow.includes(lb.id)) continue;
+      add("layer", "critical", "结构", [r.id, a.id], `${a.name}（${la.name}）不应依赖 ${b.name}（${lb.name}）`,
+        `分层规则只允许“${la.name}”依赖 ${la.allow.length ? la.allow.map((id) => `“${ix.layer.get(id).name}”`).join("、") : "同层"}，这条依赖越过了规则。`,
+        `让 ${a.name} 通过允许的那一层间接使用 ${b.name}，或把需要的能力作为参数传入。`);
+    }
+
+    // Hubs and islands.
+    for (const kind of ["module", "table"]) {
+      const group = ofKind(graph, [kind]);
+      const set = new Set(group.map((e) => e.id));
+      const linkKinds = kind === "table" ? ["references"] : ["depends"];
+      const tableOf = (id) => { const e = ix.ent.get(id); return e && e.kind === "column" ? e.parent : id; };
+      const links = relsOf(graph, linkKinds).map((r) => ({ id: r.id, from: tableOf(r.from), to: tableOf(r.to) })).filter((r) => set.has(r.from) && set.has(r.to));
+      if (links.length < 2) continue;
+      for (const e of group) {
+        const incoming = links.filter((r) => r.to === e.id && r.from !== e.id);
+        const fanIn = uniq(incoming.map((r) => r.from).filter((id) => !((ix.ent.get(id) || {}).attrs || {}).auxiliary)).length;
+        if (kind === "module" && fanIn >= Math.max(5, Math.ceil(group.filter((x) => !(x.attrs || {}).auxiliary).length * 0.4))) {
+          add("hub", "warn", "结构", [e.id, ...incoming.map((r) => r.id)], `${e.name} 被 ${fanIn} 个模块依赖`,
+            `${group.length} 个模块里有 ${fanIn} 个依赖它。改它等于改全局，每次都要全量回归。`,
+            "按职责拆成几个小模块，让各处只依赖自己用到的那一部分。");
+        }
+        if (!(e.attrs || {}).auxiliary && !links.some((r) => r.from === e.id || r.to === e.id)) {
+          add("island", "info", kind === "table" ? "数据" : "结构", [e.id], `${e.name} 与其他${kind === "table" ? "表" : "模块"}没有任何关联`,
+            "孤立的部分通常是忘了删的旧东西，仍占用构建或存储，还可能带着过期依赖。", "确认没有外部入口后删除或归档。");
+        }
+      }
+    }
+
+    // State machines.
+    for (const m of ofKind(graph, ["machine"])) {
+      const states = kids(ix, m.id, "state");
+      const events = kids(ix, m.id, "event");
+      const sid = new Set(states.map((s) => s.id));
+      const trans = relsOf(graph, ["transition"]).filter((r) => sid.has(r.from) && sid.has(r.to));
+      const ignores = new Set(relsOf(graph, ["ignores"]).map((r) => `${r.from}|${r.to}`));
+      for (const s of states) {
+        const attrs = s.attrs || {};
+        const outs = trans.filter((r) => r.from === s.id && r.to !== s.id);
+        const ins = trans.filter((r) => r.to === s.id && r.from !== s.id);
+        if (ins.length && !outs.length && !attrs.final) {
+          add("dead-state", "critical", "行为", [s.id, ...ins.map((r) => r.id)], `“${s.name}”进得去出不来`,
+            `${m.name}里这个状态只有进入的流转、没有离开的流转，也没有标记为终态。对象一旦进入就永远卡住。`, "补上离开这个状态的流转，或明确把它标记为终态。");
+        }
+        if (!ins.length && !attrs.initial) {
+          add("unreachable-state", "warn", "行为", [s.id, ...outs.map((r) => r.id)], `“${s.name}”永远到不了`,
+            `没有任何流转指向它，它也不是初始状态。定义了却没有任何地方会进入。`, "补上进入它的流转；如果用不到，就删除这个状态。");
+        }
+        if (events.length) {
+          const gaps = events.filter((ev) => !trans.some((r) => r.from === s.id && (r.attrs || {}).event === ev.id) && !ignores.has(`${s.id}|${ev.id}`));
+          if (gaps.length) {
+            add("state-gap", gaps.length === events.length ? "critical" : "warn", "行为", gaps.map((ev) => pairId(s.id, ev.id)),
+              gaps.length === events.length ? `“${s.name}”对所有事件都没有定义` : `“${s.name}”遇到${gaps.map((g) => `“${g.name}”`).join("、")}时没有定义`,
+              "既没有写流转，也没有明确写“忽略”。实际行为取决于代码碰巧怎么写，重复回调或迟到的事件会造成不一致。",
+              "为每个空格写明去向，或明确标记为忽略。");
+          }
+        }
+      }
+    }
+
+    // Rule tables: conflicts, duplicates, uncovered combinations.
+    for (const t of graph.tables || []) {
+      const conds = t.conditions || [];
+      const rules = t.rules || [];
+      const overlap = (a, b) => conds.every((c) => a.when[c.id] === undefined || b.when[c.id] === undefined || a.when[c.id] === b.when[c.id]);
+      const same = (a, b) => conds.every((c) => a.when[c.id] === b.when[c.id]);
+      for (let i = 0; i < rules.length; i++) {
+        for (let j = i + 1; j < rules.length; j++) {
+          const a = rules[i], b = rules[j];
+          if (same(a, b) && a.then === b.then) {
+            add("rule-duplicate", "info", "行为", [b.id, a.id], `${b.name || b.id} 与 ${a.name || a.id} 完全相同`, "两条规则的条件和结果一模一样，以后修改时容易只改其中一条。", `删除 ${b.name || b.id}。`);
+          } else if (overlap(a, b) && a.then !== b.then) {
+            add("rule-conflict", "critical", "行为", [a.id, b.id], `${a.name || a.id} 与 ${b.name || b.id} 互相矛盾`,
+              `存在同时满足两条规则的情况，但结果不同（${a.then} 对 ${b.then}）。实际结果取决于代码里谁写在前面。`, "给其中一条加上互斥条件，或明确优先级。");
+          }
+        }
+      }
+      const gaps = tableGaps(t);
+      if (gaps.length) {
+        add("rule-gap", "warn", "行为", gaps.map((g) => g.id), `${t.name}有 ${gaps.length} 种情况没有任何规则覆盖`,
+          "这些条件组合落不进任何一条规则，结果取决于代码的默认值。", "为缺口补上规则，并让“无匹配”报错而不是静默返回默认值。");
+      }
+    }
+
+    // Traces: repeated sibling calls and the single slowest step.
+    for (const t of graph.traces || []) {
+      if (t.kind === "interaction") continue;
+      const steps = t.steps || [];
+      const total = Math.max(...steps.filter((s) => !s.parent).map((s) => s.dur), 0);
+      const norm = (s) => String(s.label).replace(/#?\d+/g, "").replace(/\s+/g, " ").trim();
+      const groups = new Map();
+      for (const s of steps) {
+        if (!s.parent) continue;
+        const key = `${s.parent}|${norm(s)}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(s);
+      }
+      const repeated = new Set();
+      for (const [key, list] of groups) {
+        if (list.length < 5) continue;
+        list.forEach((s) => repeated.add(s.id));
+        const sum = list.reduce((a, s) => a + s.dur, 0);
+        const parent = key.split("|")[0];
+        add("repeated-call", "critical", "性能", [parent, ...list.map((s) => s.id)], `同一个调用重复了 ${list.length} 次，共 ${sum} ${t.unit || "ms"}`,
+          `“${norm(list[0])}”在同一个父步骤里逐个执行了 ${list.length} 次，占整条轨迹的 ${total ? Math.round((sum / total) * 100) : 0}%。数量越多越慢。`, "改成一次批量调用。");
+      }
+      const hasChild = new Set(steps.map((s) => s.parent).filter(Boolean));
+      const leaves = steps.filter((s) => !hasChild.has(s.id) && !repeated.has(s.id) && s.parent);
+      const slow = leaves.sort((a, b) => b.dur - a.dur)[0];
+      if (slow && total && slow.dur / total >= 0.3) {
+        add("slow-step", "warn", "性能", [slow.id], `最慢的一段：${slow.label} 占 ${Math.round((slow.dur / total) * 100)}%`,
+          `单独这一步就用掉了整条轨迹 ${Math.round((slow.dur / total) * 100)}% 的时间${t.measured ? "" : "（估计值）"}。`, "优先优化这一步：缓存、批量、异步化，或移出主路径。");
+      }
+    }
+
+    // Foreign keys without an index.
+    for (const r of relsOf(graph, ["references"])) {
+      const col = ix.ent.get(r.from);
+      if (!col || col.kind !== "column") continue;
+      const attrs = col.attrs || {};
+      if (attrs.indexed || attrs.pk) continue;
+      const table = ix.ent.get(col.parent);
+      add("fk-no-index", "critical", "数据", [r.id, col.parent, col.id], `${table ? table.name : "?"}.${col.name} 是外键但没有索引`,
+        "按这一列关联或筛选时只能整表扫描，数据量一大就慢。", `在 ${table ? table.name : "?"}(${col.name}) 上建索引。`);
+    }
+
+    // Change hotspots: complex and frequently changed.
+    const files = ofKind(graph, ["file"]).filter((f) => f.metrics && f.metrics.churn > 0 && f.metrics.complexity > 0 && !(f.attrs || {}).test);
+    if (files.length >= 5) {
+      const maxChurn = Math.max(...files.map((f) => f.metrics.churn));
+      const maxCx = Math.max(...files.map((f) => f.metrics.complexity));
+      for (const f of files) {
+        if (f.metrics.churn / maxChurn >= 0.6 && f.metrics.complexity / maxCx >= 0.6) {
+          add("hotspot", "critical", "演进", [f.id], `${f.name}：又复杂又常改`,
+            `改动次数 ${f.metrics.churn}、复杂度 ${f.metrics.complexity}，两项都排在全项目前列。每次改动都在高风险地带施工。`, "先为主流程补测试，再按职责拆分。");
+        }
+      }
+    }
+
+    // Files that keep changing together although neither imports the other.
+    relsOf(graph, ["cochange"]).filter((r) => (r.attrs || {}).imports === false && (r.attrs || {}).count >= 10)
+      .sort((a, b) => b.attrs.count - a.attrs.count).slice(0, 5).forEach((r) => {
+        add("hidden-coupling", "info", "演进", [r.id, r.from, r.to], `${names([r.from])[0]} 和 ${names([r.to])[0]} 一起改了 ${r.attrs.count} 次，却互不引用`,
+          "两个文件之间没有任何引用关系，却总是出现在同一次提交里。说明存在代码里看不出来的约定，改一个时容易忘记另一个。", "找出它们共同遵守的约定，抽成一处共用的定义；如果只是批量整理造成的，可以忽略。");
+      });
+
+    // Routes: weaker protection than the parent, and pages nothing links to.
+    const routes = ofKind(graph, ["route"]);
+    const nav = relsOf(graph, ["navigates"]);
+    for (const r of routes) {
+      const guard = (r.attrs || {}).guard || null;
+      let p = r.parent && ix.ent.get(r.parent);
+      while (p && !((p.attrs || {}).guard)) p = p.parent && ix.ent.get(p.parent);
+      const pg = p ? p.attrs.guard : null;
+      if (pg && guard !== pg) {
+        add("route-guard", guard ? "warn" : "critical", "界面", [r.id], guard ? `${r.name} 的访问保护与上级不一致` : `${r.name} 没有访问保护，但它的上级有`,
+          `上级页面 ${p.name} 要求“${pg}”，这一页${guard ? `只要求“${guard}”` : "什么都不检查"}。知道网址就能绕过上级的保护。`, "把访问检查放到上级统一处理，子页面不再各写各的。");
+      }
+      if (nav.length && r.parent && !nav.some((n) => n.to === r.id)) {
+        add("route-orphan", "info", "界面", [r.id], `${r.name} 没有任何入口`, "没有页面链接到它，用户只能靠输入网址到达。通常是忘了下线的旧页面。", "确认不再需要后删除，并把旧网址跳转走。");
+      }
+    }
+
+    // Single points of failure.
+    const services = ofKind(graph, ["service"]);
+    if (services.length >= 3) {
+      const set = new Set(services.map((s) => s.id));
+      const sdeps = deps.filter((r) => set.has(r.from) && set.has(r.to));
+      for (const s of services) {
+        if ((s.attrs || {}).replicas !== 1) continue;
+        const hit = dependents(s.id, sdeps);
+        if (hit.size / (services.length - 1) >= 0.5) {
+          add("spof", "critical", "可靠性", [s.id, ...sdeps.filter((r) => r.to === s.id).map((r) => r.id)], `${s.name} 挂掉会带倒 ${services.length} 个服务中的 ${hit.size} 个`,
+            "它只有一个实例、没有副本，却被大多数服务直接或间接依赖。", "增加副本和自动切换，并让依赖方在它不可用时有退路。");
+        }
+      }
+    }
+    return found;
+  }
+
+  function dependents(id, edges) {
+    const dist = new Map([[id, 0]]);
+    const queue = [id];
+    while (queue.length) {
+      const v = queue.shift();
+      for (const e of edges) if (e.to === v && !dist.has(e.from)) { dist.set(e.from, dist.get(v) + 1); queue.push(e.from); }
+    }
+    dist.delete(id);
+    return dist;
+  }
+
+  /** Condition combinations no rule covers, merged where they differ in one condition. */
+  function tableGaps(t) {
+    const conds = t.conditions || [];
+    if (!conds.length || conds.length > 8) return [];
+    let combos = [{}];
+    for (const c of conds) combos = combos.flatMap((p) => c.values.map((v) => ({ ...p, [c.id]: v })));
+    const covered = (combo) => (t.rules || []).some((r) => conds.every((c) => r.when[c.id] === undefined || r.when[c.id] === combo[c.id]));
+    let gaps = combos.filter((c) => !covered(c));
+    let merged = true;
+    while (merged) {
+      merged = false;
+      outer: for (const c of conds) {
+        const key = (g) => conds.filter((x) => x.id !== c.id).map((x) => String(g[x.id])).join("|");
+        const groups = new Map();
+        for (const g of gaps) {
+          if (g[c.id] === undefined) continue;
+          const k = key(g);
+          if (!groups.has(k)) groups.set(k, []);
+          groups.get(k).push(g);
+        }
+        for (const list of groups.values()) {
+          if (list.length === c.values.length) {
+            const keep = { ...list[0] };
+            delete keep[c.id];
+            gaps = gaps.filter((g) => !list.includes(g)).concat([keep]);
+            merged = true;
+            break outer;
+          }
+        }
+      }
+    }
+    return gaps.map((when) => ({ id: `gap:${t.id}:${conds.map((c) => when[c.id] === undefined ? "*" : when[c.id]).join(",")}`, when }));
+  }
+
+  /** Detector findings, with the agent's wording laid over the ones it annotated. */
+  function mergeFindings(graph) {
+    const auto = runDetectors(graph);
+    const used = new Set();
+    const out = [];
+    for (const f of graph.findings || []) {
+      if (!f.detector) { out.push(f); continue; }
+      let best = null, score = 0;
+      for (const g of auto) {
+        if (g.detector !== f.detector || used.has(g)) continue;
+        const n = g.targets.filter((t) => f.targets.includes(t)).length;
+        if (n > score) { best = g; score = n; }
+      }
+      if (best) {
+        used.add(best);
+        out.push({ ...best, ...f, targets: uniq([...f.targets, ...best.targets]), auto: true, annotated: true });
+      } else out.push({ ...f, unconfirmed: true });
+    }
+    for (const g of auto) if (!used.has(g)) out.push(g);
+    return out.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  }
+
+  /* ---------- layout ---------- */
+  function nodeSize(n) {
+    const tw = textWidth(n.label);
+    if (n.shape === "table") return { w: Math.max(170, ...((n.fields || []).map((f) => textWidth(f) + 36)), tw + 36), h: 30 + (n.fields || []).length * 22 };
+    if (n.shape === "diamond") return { w: Math.max(150, tw + 84), h: 72 };
+    const w = Math.max(96, tw + 34, textWidth(n.sub) * 0.9 + 30);
+    return { w: Math.round(w), h: n.sub ? 52 : n.shape === "pill" ? 40 : 44 };
+  }
+
+  /**
+   * Layered layout. Nodes may carry a fixed rank (bands); otherwise ranks come
+   * from the longest path after breaking cycles. Edges that span several ranks
+   * are routed through invisible waypoints so they bend around nodes.
+   */
+  function layoutLayered(nodes, edges, opt) {
+    const dir = opt.dir || "TB";
+    const gapMain = opt.gapMain || (dir === "TB" ? 86 : 120);
+    const gapCross = opt.gapCross || (dir === "TB" ? 44 : 34);
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const live = edges.filter((e) => byId.has(e.from) && byId.has(e.to) && e.from !== e.to);
+    const rank = new Map();
+    if (nodes.every((n) => typeof n.rank === "number")) {
+      nodes.forEach((n) => rank.set(n.id, n.rank));
+    } else {
+      const out = new Map(nodes.map((n) => [n.id, []]));
+      live.forEach((e) => out.get(e.from).push(e));
+      const state = new Map();
+      const back = new Set();
+      const dfs = (v) => {
+        state.set(v, 1);
+        for (const e of out.get(v)) {
+          if (state.get(e.to) === 1) back.add(e);
+          else if (!state.has(e.to)) dfs(e.to);
+        }
+        state.set(v, 2);
+      };
+      const hasIn = new Set(live.map((e) => e.to));
+      nodes.filter((n) => !hasIn.has(n.id)).forEach((n) => { if (!state.has(n.id)) dfs(n.id); });
+      nodes.forEach((n) => { if (!state.has(n.id)) dfs(n.id); });
+      const fwd = live.filter((e) => !back.has(e));
+      nodes.forEach((n) => rank.set(n.id, 0));
+      for (let i = 0; i < nodes.length; i++) {
+        let changed = false;
+        for (const e of fwd) if (rank.get(e.to) < rank.get(e.from) + 1) { rank.set(e.to, rank.get(e.from) + 1); changed = true; }
+        if (!changed) break;
+      }
+      // Pull start nodes next to what they lead to, so a late entry point does not stretch across the diagram.
+      for (const n of nodes) {
+        if (fwd.some((e) => e.to === n.id)) continue;
+        const next = fwd.filter((e) => e.from === n.id).map((e) => rank.get(e.to));
+        if (next.length) rank.set(n.id, Math.max(rank.get(n.id), Math.min(...next) - 1));
+      }
+    }
+    const maxRank = Math.max(0, ...rank.values());
+    const rows = Array.from({ length: maxRank + 1 }, () => []);
+    const item = new Map();
+    for (const n of nodes) {
+      const it = { id: n.id, w: dir === "TB" ? n.w : n.h, t: dir === "TB" ? n.h : n.w, rank: rank.get(n.id), near: [], pos: 0 };
+      item.set(n.id, it);
+      rows[it.rank].push(it);
+    }
+    const routes = new Map();
+    for (const e of live) {
+      const a = item.get(e.from), b = item.get(e.to);
+      const step = b.rank > a.rank ? 1 : -1;
+      let prev = a;
+      const way = [];
+      if (a.rank !== b.rank) {
+        for (let r = a.rank + step; r !== b.rank; r += step) {
+          const d = { id: `${e.id}~${r}`, w: 14, t: 0, rank: r, near: [], pos: 0, dummy: true };
+          rows[r].push(d);
+          way.push(d);
+          prev.near.push(d); d.near.push(prev);
+          prev = d;
+        }
+        prev.near.push(b); b.near.push(prev);
+      }
+      routes.set(e.id, way);
+    }
+    const order = (row) => row.forEach((it, i) => (it.ord = i));
+    rows.forEach(order);
+    const bary = (it, r) => {
+      const ns = it.near.filter((x) => x.rank === r);
+      return ns.length ? ns.reduce((s, x) => s + x.ord, 0) / ns.length : it.ord;
+    };
+    for (let sweep = 0; sweep < 6; sweep++) {
+      const down = sweep % 2 === 0;
+      for (let k = 1; k <= maxRank; k++) {
+        const r = down ? k : maxRank - k;
+        const ref = down ? r - 1 : r + 1;
+        rows[r].forEach((it) => (it.b = bary(it, ref)));
+        rows[r].sort((a, b) => a.b - b.b || a.ord - b.ord);
+        order(rows[r]);
+      }
+    }
+    // Closest positions to the wanted ones that keep the order and the minimum gaps (pool adjacent violators).
+    const place = (row, want) => {
+      let offset = 0;
+      const blocks = [];
+      row.forEach((it, i) => {
+        if (i > 0) offset += row[i - 1].w / 2 + gapCross + it.w / 2;
+        it.off = offset;
+        blocks.push({ sum: want(it) - offset, n: 1, items: [it] });
+        while (blocks.length > 1 && blocks[blocks.length - 2].sum / blocks[blocks.length - 2].n > blocks[blocks.length - 1].sum / blocks[blocks.length - 1].n) {
+          const last = blocks.pop(), prev = blocks[blocks.length - 1];
+          prev.sum += last.sum; prev.n += last.n; prev.items.push(...last.items);
+        }
+      });
+      for (const b of blocks) for (const it of b.items) it.pos = b.sum / b.n + it.off;
+    };
+    rows.forEach((row) => { let x = 0; row.forEach((it) => { it.pos = x + it.w / 2; x += it.w + gapCross; }); const mid = x / 2; row.forEach((it) => (it.pos -= mid)); });
+    for (let pass = 0; pass < 8; pass++) {
+      const down = pass % 2 === 0;
+      for (let k = 1; k <= maxRank; k++) {
+        const r = down ? k : maxRank - k;
+        const ref = down ? r - 1 : r + 1;
+        place(rows[r], (it) => {
+          const ns = it.near.filter((x) => x.rank === ref);
+          return ns.length ? ns.reduce((s, x) => s + x.pos, 0) / ns.length : it.pos;
+        });
+      }
+    }
+    const thick = rows.map((row) => Math.max(0, ...row.map((it) => it.t)));
+    const mainAt = [];
+    let m = 0;
+    thick.forEach((t, r) => { mainAt[r] = m + t / 2; m += t + gapMain; });
+    const minPos = Math.min(...[...item.values()].map((it) => it.pos - it.w / 2), ...rows.flat().map((it) => it.pos - it.w / 2));
+    const maxPos = Math.max(...rows.flat().map((it) => it.pos + it.w / 2));
+    const padX = opt.padX === undefined ? 40 : opt.padX, padY = opt.padY === undefined ? 40 : opt.padY;
+    const xy = (it) => (dir === "TB" ? { x: Math.round(it.pos - minPos + padX), y: Math.round(mainAt[it.rank] + padY) } : { x: Math.round(mainAt[it.rank] + padX), y: Math.round(it.pos - minPos + padY) });
+    const pos = new Map();
+    for (const n of nodes) pos.set(n.id, xy(item.get(n.id)));
+    const points = new Map();
+    for (const [id, way] of routes) points.set(id, way.map(xy));
+    const cross = maxPos - minPos, main = m - gapMain;
+    return {
+      pos, points, rank,
+      width: Math.round((dir === "TB" ? cross : main) + padX * 2),
+      height: Math.round((dir === "TB" ? main : cross) + padY * 2),
+      bandAt: (r) => ({ at: mainAt[r] + padY - thick[r] / 2, size: thick[r] }),
+    };
+  }
+
+  /** Concentric rings: ring 0 is the centre. Nodes sit near the angle of their neighbours. */
+  function layoutRings(nodes, edges, opt) {
+    const rings = [];
+    nodes.forEach((n) => { (rings[n.ring] = rings[n.ring] || []).push(n); });
+    const inner = opt.inner || 105, step = opt.step || 100;
+    const outerR = (i) => inner + i * step;
+    const nodeR = (i, count) => (i === 0 ? (count === 1 ? 0 : inner * 0.5) : outerR(i) - step / 2);
+    const angle = new Map();
+    const near = new Map(nodes.map((n) => [n.id, []]));
+    for (const e of edges) if (near.has(e.from) && near.has(e.to)) { near.get(e.from).push(e.to); near.get(e.to).push(e.from); }
+    for (let i = 0; i < rings.length; i++) {
+      const ring = rings[i] || [];
+      const r = nodeR(i, ring.length);
+      const want = ring.map((n, k) => {
+        const placed = near.get(n.id).filter((id) => angle.has(id));
+        if (!placed.length) return { n, a: null, k };
+        const sx = placed.reduce((s, id) => s + Math.cos(angle.get(id)), 0), sy = placed.reduce((s, id) => s + Math.sin(angle.get(id)), 0);
+        return { n, a: Math.atan2(sy, sx), k };
+      });
+      const free = want.filter((w) => w.a === null);
+      free.forEach((w, k) => (w.a = Math.PI + ((k + 0.5) / free.length) * 2 * Math.PI));
+      const TAU = 2 * Math.PI;
+      want.forEach((w) => (w.a = ((w.a % TAU) + TAU) % TAU));
+      want.sort((a, b) => a.a - b.a);
+      // Spread the ring evenly, keeping the neighbour order and rotating the slots to fit the wanted angles.
+      const stepA = TAU / want.length;
+      const base = Math.atan2(want.reduce((s2, w, k) => s2 + Math.sin(w.a - k * stepA), 0), want.reduce((s2, w, k) => s2 + Math.cos(w.a - k * stepA), 0));
+      want.forEach((w, k) => {
+        const slot = base + k * stepA;
+        const diff = Math.atan2(Math.sin(w.a - slot), Math.cos(w.a - slot));
+        w.a = slot + diff * 0.3;
+      });
+      if (r > 0) {
+        for (let iter = 0; iter < 60; iter++) {
+          for (let k = 0; k < want.length; k++) {
+            const a = want[k], b = want[(k + 1) % want.length];
+            if (a === b) continue;
+            const need = (a.n.w / 2 + b.n.w / 2 + 22) / r;
+            let gap = b.a - a.a;
+            if (k === want.length - 1) gap += TAU;
+            if (gap < need) { const push = (need - gap) / 2; a.a -= push; b.a += push; }
+          }
+        }
+      }
+      want.forEach((w) => angle.set(w.n.id, w.a));
+    }
+    const R = outerR(rings.length - 1) + 30;
+    const pos = new Map();
+    nodes.forEach((n) => {
+      const r = nodeR(n.ring, (rings[n.ring] || []).length), a = angle.get(n.id);
+      pos.set(n.id, { x: Math.round(R + r * Math.cos(a)), y: Math.round(R + r * Math.sin(a)) });
+    });
+    return { pos, width: R * 2, height: R * 2, rings: rings.map((_, i) => ({ cx: R, cy: R, r: outerR(i) })) };
+  }
+
+  function squarify(items, x, y, w, h) {
+    const out = [];
+    const total = items.reduce((s, i) => s + i.value, 0);
+    if (!total || w <= 0 || h <= 0) return out;
+    let rest = [...items].sort((a, b) => b.value - a.value);
+    let area = w * h;
+    const scale = area / total;
+    while (rest.length) {
+      const short = Math.min(w, h);
+      let row = [], best = Infinity;
+      for (let i = 0; i < rest.length; i++) {
+        const trial = rest.slice(0, i + 1);
+        const sum = trial.reduce((s, t) => s + t.value * scale, 0);
+        const side = sum / short;
+        const worst = Math.max(...trial.map((t) => { const len = (t.value * scale) / side; return Math.max(side / len, len / side); }));
+        if (worst > best) break;
+        best = worst; row = trial;
+      }
+      const sum = row.reduce((s, t) => s + t.value * scale, 0);
+      const side = sum / short;
+      let off = 0;
+      for (const t of row) {
+        const len = (t.value * scale) / side;
+        out.push(w >= h ? { item: t, x, y: y + off, w: side, h: len } : { item: t, x: x + off, y, w: len, h: side });
+        off += len;
+      }
+      if (w >= h) { x += side; w -= side; } else { y += side; h -= side; }
+      rest = rest.slice(row.length);
+    }
+    return out;
+  }
+
+  /* ---------- projection ---------- */
+  const shapeOf = (e) => {
+    if (e.kind === "state" || e.kind === "class") return "pill";
+    if (e.kind === "step") { const t = (e.attrs || {}).type; return t === "decision" ? "diamond" : t === "start" || t === "end" ? "pill" : "box"; }
+    return "box";
+  };
+  const toNode = (e) => {
+    const n = { id: e.id, label: e.name, shape: shapeOf(e) };
+    if (e.note) n.sub = e.note;
+    if ((e.attrs || {}).missing || e.origin === "inferred") n.ghost = true;
+    Object.assign(n, nodeSize(n));
+    return n;
+  };
+  const toEdge = (r) => {
+    const e = { id: r.id, from: r.from, to: r.to };
+    if (r.label) e.label = r.label;
+    if (r.origin === "inferred") e.dashed = true;
+    return e;
+  };
+  function finishGraph(nodes, edges, lay, extra) {
+    const pair = new Set(edges.map((e) => `${e.from}>${e.to}`));
+    nodes.forEach((n) => Object.assign(n, lay.pos.get(n.id)));
+    edges.forEach((e) => {
+      const pts = lay.points && lay.points.get(e.id);
+      if (pts && pts.length) e.points = pts;
+      else if (pair.has(`${e.to}>${e.from}`) && !e.plain) e.curve = -26;
+      else if (lay.rank && lay.rank.get(e.from) === lay.rank.get(e.to)) {
+        const a = lay.pos.get(e.from), b = lay.pos.get(e.to);
+        const between = nodes.some((n) => n.id !== e.from && n.id !== e.to && lay.rank.get(n.id) === lay.rank.get(e.from) && (n.x - a.x) * (n.x - b.x) < 0 && (n.y - a.y) * (n.y - b.y) <= 0);
+        if (between) e.curve = 46 + Math.hypot(b.x - a.x, b.y - a.y) * 0.08;
+      }
+    });
+    return { kind: "graph", width: lay.width, height: lay.height, nodes, edges, ...extra };
+  }
+
+  function projectGraph(graph, ix, r, scope) {
+    let ents = ofKind(graph, r.nodes);
+    if (scope) ents = ents.filter((e) => e.parent === scope);
+    let nodes, edges;
+    if (r.lift) {
+      nodes = ents.map((e) => { const n = { id: e.id, label: e.name, shape: "table", fields: kids(ix, e.id, r.lift).map((c) => c.name) }; return Object.assign(n, nodeSize(n)); });
+      const up = (id) => { const e = ix.ent.get(id); return e && e.kind === r.lift ? e.parent : id; };
+      edges = relsOf(graph, r.edges).map((x) => ({ id: x.id, from: up(x.from), to: up(x.to), label: x.label || (ix.ent.get(x.from) || {}).name }));
+    } else {
+      nodes = ents.map(toNode);
+      edges = relsOf(graph, r.edges).map(toEdge);
+    }
+    const ids = new Set(nodes.map((n) => n.id));
+    // Parallel relations between the same two nodes are drawn as one edge with joined labels.
+    const merged = new Map();
+    for (const e of edges.filter((x) => ids.has(x.from) && ids.has(x.to) && x.from !== x.to)) {
+      const first = merged.get(`${e.from}>${e.to}`);
+      if (!first) merged.set(`${e.from}>${e.to}`, e);
+      else if (e.label && !String(first.label || "").split(" / ").includes(e.label)) first.label = first.label ? `${first.label} / ${e.label}` : e.label;
+    }
+    edges = [...merged.values()];
+    const advice = nodes.length > 40 && r.layout !== "circle" ? `这张图有 ${nodes.length} 个节点，连线图会比较拥挤，建议改用矩阵形态查看。` : null;
+    const extra = advice ? { advice } : {};
+
+    if (r.layout === "circle") {
+      // Undirected relations: put everything on one circle, neighbours in the same folder side by side.
+      nodes.sort((a, b) => (a.label < b.label ? -1 : 1));
+      const R = Math.max(220, (nodes.reduce((sum, n) => sum + n.w + 20, 0) / (2 * Math.PI)));
+      const pad = 40 + Math.max(...nodes.map((n) => n.w)) / 2;
+      const pos = new Map(nodes.map((n, i) => { const a = (i / nodes.length) * 2 * Math.PI - Math.PI / 2; return [n.id, { x: Math.round(R + pad + R * Math.cos(a)), y: Math.round(R + 60 + R * Math.sin(a)) }]; }));
+      edges.forEach((e) => { e.plain = true; delete e.label; });
+      return finishGraph(nodes, edges, { pos, width: Math.round((R + pad) * 2), height: Math.round(R * 2 + 120) }, extra);
+    }
+
+    if (r.layout === "rings" || r.layout === "blast") {
+      let labels = [];
+      if (r.layout === "rings") {
+        const used = uniq(ents.map((e) => e.layer).filter(Boolean)).map((id) => ix.layer.get(id)).sort(by("order"));
+        nodes.forEach((n) => (n.ring = Math.max(0, used.findIndex((l) => l.id === ix.ent.get(n.id).layer))));
+        labels = used.map((l) => l.name);
+      } else if (r.layout === "blast") {
+        const score = (id) => dependents(id, edges).size;
+        const centre = [...nodes].sort((a, b) => ((ix.ent.get(b.id).attrs || {}).replicas === 1) - ((ix.ent.get(a.id).attrs || {}).replicas === 1) || score(b.id) - score(a.id))[0];
+        const dist = dependents(centre.id, edges);
+        const safe = nodes.some((n) => n.id !== centre.id && !dist.has(n.id));
+        nodes.forEach((n) => (n.ring = n.id === centre.id ? 0 : dist.has(n.id) ? Math.min(2, dist.get(n.id)) : 3));
+        labels = ["", "直接受影响", "间接受影响", "不受影响"].slice(0, safe ? 4 : 1 + Math.max(...nodes.map((n) => n.ring)));
+        extra.centre = centre.id;
+      }
+      const count = Math.max(...nodes.map((n) => n.ring)) + 1;
+      const opt = { inner: r.layout === "blast" ? 120 : 105, step: Math.max(100, 46 * Math.ceil(Math.max(...Array.from({ length: count }, (_, i) => nodes.filter((n) => n.ring === i).length)) / 3)) };
+      const lay = layoutRings(nodes, edges, opt);
+      const rings = lay.rings.map((g, i) => ({ ...g, label: labels[i] || "" })).reverse();
+      return finishGraph(nodes, edges, lay, { ...extra, rings });
+    }
+
+    if (r.group === "layer" && ents.some((e) => e.layer)) {
+      const used = uniq(ents.map((e) => e.layer).filter(Boolean)).map((id) => ix.layer.get(id)).sort(by("order"));
+      nodes.forEach((n) => { const k = used.findIndex((l) => l.id === ix.ent.get(n.id).layer); n.rank = k < 0 ? used.length : k; });
+      const lay = layoutLayered(nodes, edges, { dir: "TB", gapMain: 76, padX: 110, padY: 46 });
+      const bands = used.map((l, i) => { const b = lay.bandAt(i); return { label: l.name, y: b.at - 28, h: b.size + 56 }; });
+      if (nodes.some((n) => n.rank === used.length)) { const b = lay.bandAt(used.length); bands.push({ label: "未分层", y: b.at - 28, h: b.size + 56 }); }
+      nodes.forEach((n) => delete n.rank);
+      return finishGraph(nodes, edges, lay, { ...extra, bands });
+    }
+    const lay = layoutLayered(nodes, edges, { dir: r.layout === "layered-lr" ? "LR" : "TB" });
+    return finishGraph(nodes, edges, lay, extra);
+  }
+
+  function projectMatrix(graph, ix, r) {
+    const ents = ofKind(graph, r.nodes).slice().sort((a, b) => {
+      const la = ix.layer.get(a.layer), lb = ix.layer.get(b.layer);
+      return (lb ? lb.order : -1) - (la ? la.order : -1);
+    });
+    const at = new Map(ents.map((e, i) => [e.id, i]));
+    const cells = {};
+    for (const x of relsOf(graph, r.edges)) if (at.has(x.from) && at.has(x.to)) cells[`${at.get(x.from)}:${at.get(x.to)}`] = { id: x.id, text: "●", tone: "on" };
+    const heads = ents.map((e) => ({ id: e.id, label: e.name }));
+    // Past a dozen or so columns, switch to small square cells with slanted column labels.
+    const compact = heads.length > 14;
+    const cellW = compact ? 30 : Math.max(72, ...heads.map((h) => textWidth(h.label) + 14));
+    return { kind: "grid", rowTitle: "谁依赖", colTitle: "被依赖", rows: heads, cols: heads, cells, cellW, diagonal: true, inherit: false, ...(compact ? { compact: true } : {}) };
+  }
+
+  function projectCross(graph, ix, r, scope) {
+    const pick = (kinds) => ofKind(graph, kinds).filter((e) => !scope || e.parent === scope);
+    const rows = pick(r.rows), cols = pick(r.cols);
+    const rAt = new Map(rows.map((e, i) => [e.id, i])), cAt = new Map(cols.map((e, i) => [e.id, i]));
+    const cells = {};
+    for (const x of relsOf(graph, [r.cell])) {
+      const ev = r.via ? (x.attrs || {})[r.via] : x.to;
+      if (!rAt.has(x.from) || !cAt.has(ev)) continue;
+      cells[`${rAt.get(x.from)}:${cAt.get(ev)}`] = { id: x.id, text: r.via ? `→ ${(ix.ent.get(x.to) || {}).name || x.to}` : "✓", tone: "on" };
+    }
+    if (r.ignore) for (const x of relsOf(graph, [r.ignore])) if (rAt.has(x.from) && cAt.has(x.to)) cells[`${rAt.get(x.from)}:${cAt.get(x.to)}`] = { id: x.id, text: "忽略", tone: "mute" };
+    const texts = [...cols.map((c) => c.name), ...Object.values(cells).map((c) => c.text)];
+    return {
+      kind: "grid", rowTitle: r.rowTitle, colTitle: r.colTitle, rows: rows.map((e) => ({ id: e.id, label: e.name })), cols: cols.map((e) => ({ id: e.id, label: e.name })),
+      cells, cellW: Math.max(84, ...texts.map((t) => textWidth(t) + 22)), emptyText: r.ignore ? "?" : "", inherit: true,
+    };
+  }
+
+  function projectRules(graph, ix, r, scope) {
+    const t = ix.table.get(scope);
+    const conds = t.conditions;
+    const gaps = tableGaps(t);
+    const rows = [...t.rules.map((x) => ({ id: x.id, label: x.name || x.id, when: x.when, then: x.then })), ...gaps.map((g) => ({ id: g.id, label: "缺口", when: g.when, then: undefined }))];
+    const cols = [...conds.map((c) => ({ id: `${t.id}/${c.id}`, label: c.name })), { id: `${t.id}/then`, label: `→ ${t.outcome || "结果"}` }];
+    const cells = {};
+    rows.forEach((row, i) => {
+      conds.forEach((c, j) => { cells[`${i}:${j}`] = row.when[c.id] === undefined ? { text: "任意", tone: "mute" } : { text: String(row.when[c.id]), tone: "on" }; });
+      if (row.then !== undefined) cells[`${i}:${conds.length}`] = { text: String(row.then), tone: "on" };
+    });
+    return { kind: "grid", rowTitle: "规则", colTitle: "条件", rows: rows.map(({ id, label }) => ({ id, label })), cols, cells, cellW: Math.max(100, ...cols.map((c) => textWidth(c.label) + 26)), emptyText: "?", inherit: true };
+  }
+
+  function projectTrace(graph, ix, r, scope) {
+    const t = (graph.traces || []).find((x) => x.id === scope);
+    const note = t.measured ? null : "估计值，非实测";
+    if (r.view === "sequence") {
+      const actors = uniq(t.steps.flatMap((s) => [s.from, s.to])).map((id) => ({ id, label: (ix.ent.get(id) || {}).name || id }));
+      return { kind: "sequence", actors, messages: t.steps.map((s) => ({ id: s.id, from: s.from, to: s.to, label: s.label, ...(s.reply ? { dashed: true } : {}) })), note };
+    }
+    const depth = (s) => { let d = 0, p = s; while (p.parent) { p = ix.step.get(p.parent); d++; } return d; };
+    const ordered = [];
+    const walk = (parent) => t.steps.filter((s) => (s.parent || null) === parent).sort((a, b) => a.start - b.start).forEach((s) => { ordered.push(s); walk(s.id); });
+    walk(null);
+    const total = Math.max(...t.steps.map((s) => s.start + s.dur));
+    const unit = t.unit || "ms";
+    if (r.view === "flame") return { kind: "flame", unit, total, frames: t.steps.map((s) => ({ id: s.id, label: s.label, depth: depth(s), start: (s.start / total) * 100, width: (s.dur / total) * 100, dur: s.dur })), note };
+    return { kind: "waterfall", unit, total, spans: ordered.map((s) => ({ id: s.id, label: s.label, depth: depth(s), start: s.start, dur: s.dur })), note };
+  }
+
+  function projectScatter(graph, ix, r) {
+    const ents = ofKind(graph, r.nodes).filter((e) => e.metrics && e.metrics[r.x] > 0 && e.metrics[r.y] > 0);
+    const mx = Math.max(...ents.map((e) => e.metrics[r.x])), my = Math.max(...ents.map((e) => e.metrics[r.y]));
+    const ms = Math.max(1, ...ents.map((e) => e.metrics[r.size] || 0));
+    const top = [...ents].sort((a, b) => b.metrics[r.x] / mx + b.metrics[r.y] / my - (a.metrics[r.x] / mx + a.metrics[r.y] / my)).slice(0, 9).map((e) => e.id);
+    return {
+      kind: "scatter", xLabel: `${r.xLabel}（最大 ${mx}）→`, yLabel: `${r.yLabel}（最大 ${my}）→`, dangerLabel: r.dangerLabel || "",
+      points: ents.map((e) => ({ id: e.id, label: e.name, x: (e.metrics[r.x] / mx) * 96 + 2, y: (e.metrics[r.y] / my) * 94 + 3, r: Math.round(5 + 21 * Math.sqrt((e.metrics[r.size] || 0) / ms)), quiet: ents.length > 14 && !top.includes(e.id) })),
+    };
+  }
+
+  function projectTreemap(graph, ix, r) {
+    const ents = ofKind(graph, r.nodes).filter((e) => e.metrics && e.metrics[r.size] > 0);
+    const groups = new Map();
+    for (const e of ents) { const k = e.parent || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+    const W = 1160, H = 680, tiles = [], frames = [];
+    const outer = squarify([...groups].map(([id, list]) => ({ id, value: list.reduce((s, e) => s + e.metrics[r.size], 0), list })), 0, 0, W, H);
+    for (const g of outer) {
+      const name = g.item.id ? (ix.ent.get(g.item.id) || {}).name || g.item.id : "";
+      const head = name && g.h > 40 ? 20 : 0;
+      frames.push({ id: g.item.id || "root", label: head ? name : "", x: g.x, y: g.y, w: g.w, h: g.h });
+      for (const c of squarify(g.item.list.map((e) => ({ id: e.id, value: e.metrics[r.size], e })), g.x + 3, g.y + head + 3, g.w - 6, g.h - head - 6)) {
+        tiles.push({ id: c.item.id, label: c.item.e.name, value: c.item.value, x: c.x, y: c.y, w: c.w, h: c.h });
+      }
+    }
+    return { kind: "treemap", width: W, height: H, frames, tiles, unit: r.unit || "" };
+  }
+
+  const need = (ok, text) => (ok ? null : text);
+  const has = (graph, kind) => (graph.entities || []).some((e) => e.kind === kind);
+  const hasRel = (graph, kind) => (graph.relations || []).some((r) => r.kind === kind);
+  const metric = (graph, kind, key) => (graph.entities || []).filter((e) => e.kind === kind && e.metrics && e.metrics[key] > 0).length;
+  const scopeBy = (kind) => (graph) => ofKind(graph, [kind]).map((e) => ({ id: e.id, name: e.name }));
+  const traceScope = (kind) => (graph) => (graph.traces || []).filter((t) => t.kind === kind).map((t) => ({ id: t.id, name: t.name }));
+  const depNeeds = (kind, word) => (g) => need(ofKind(g, [kind]).length >= 2 && relsOf(g, ["depends"]).some((r) => g.entities.some((e) => e.id === r.from && e.kind === kind)), `${word}实体（${kind}）和它们之间的 depends 关系`);
+
+  /** One recipe per matrix cell: which entities and relations to take and how to lay them out. */
+  const RECIPES = {
+    "dep-graph": { view: "graph", nodes: ["module"], edges: ["depends"], layout: "layered", group: "layer", needs: depNeeds("module", "模块") },
+    "dep-matrix": { view: "matrix", nodes: ["module"], edges: ["depends"], needs: depNeeds("module", "模块") },
+    onion: { view: "graph", nodes: ["class"], edges: ["depends"], layout: "rings", needs: (g) => depNeeds("class", "类")(g) || need(ofKind(g, ["class"]).some((e) => e.layer), "类所属的同心环分层（layer）") },
+    "a-services": { view: "graph", nodes: ["service"], edges: ["depends"], layout: "layered", needs: depNeeds("service", "服务") },
+    "a-size": { view: "treemap", nodes: ["file"], size: "loc", unit: "行", needs: (g) => need(metric(g, "file", "loc") >= 3, "文件实体（file）和它们的代码行数 metrics.loc") },
+    "state-graph": { view: "graph", scope: scopeBy("machine"), nodes: ["state"], edges: ["transition"], layout: "layered-lr", needs: (g) => need(has(g, "machine") && hasRel(g, "transition"), "状态机（machine）、状态（state）和流转（transition）") },
+    "state-matrix": { view: "cross", scope: scopeBy("machine"), rows: ["state"], cols: ["event"], cell: "transition", via: "event", ignore: "ignores", rowTitle: "当前状态", colTitle: "发生事件", needs: (g) => need(has(g, "machine") && has(g, "event") && hasRel(g, "transition"), "状态机的事件（event）以及带 attrs.event 的流转") },
+    flow: { view: "graph", scope: (g) => ofKind(g, ["function"]).filter((f) => g.entities.some((e) => e.kind === "step" && e.parent === f.id)).map((e) => ({ id: e.id, name: e.name })), nodes: ["step"], edges: ["flow"], layout: "layered", needs: (g) => need(has(g, "step") && hasRel(g, "flow"), "函数内的步骤（step）和分支流向（flow）") },
+    decision: { view: "rules", scope: (g) => (g.tables || []).map((t) => ({ id: t.id, name: t.name })), needs: (g) => need((g.tables || []).length > 0, "规则表（tables）") },
+    sequence: { view: "sequence", scope: traceScope("interaction"), needs: (g) => need(traceScope("interaction")(g).length > 0, "interaction 类型的轨迹（谁向谁发了什么）") },
+    waterfall: { view: "waterfall", scope: traceScope("request"), needs: (g) => need(traceScope("request")(g).length > 0, "request 类型的轨迹（带 start 和 dur 的步骤）") },
+    flame: { view: "flame", scope: traceScope("profile"), needs: (g) => need(traceScope("profile")(g).length > 0, "profile 类型的轨迹（CPU 采样或调用栈耗时）") },
+    erd: { view: "graph", nodes: ["table"], edges: ["references"], lift: "column", layout: "layered-lr", needs: (g) => need(has(g, "table"), "数据表（table）和字段（column）") },
+    blast: { view: "graph", nodes: ["service"], edges: ["depends"], layout: "blast", needs: depNeeds("service", "服务") },
+    permission: { view: "cross", rows: ["role"], cols: ["action"], cell: "grants", rowTitle: "角色", colTitle: "能做什么", needs: (g) => need(has(g, "role") && has(g, "action") && hasRel(g, "grants"), "角色（role）、操作（action）和授权（grants）") },
+    hotspot: { view: "scatter", nodes: ["file"], x: "churn", y: "complexity", size: "loc", xLabel: "改动次数", yLabel: "复杂度", dangerLabel: "高危区：又乱又常改", needs: (g) => need(metric(g, "file", "churn") >= 5 && metric(g, "file", "complexity") >= 5, "文件的改动次数 metrics.churn 和复杂度 metrics.complexity") },
+    "f-cochange": { view: "graph", nodes: ["file"], edges: ["cochange"], layout: "circle", connectedOnly: true, needs: (g) => need(hasRel(g, "cochange"), "文件之间的一起修改关系（cochange）") },
+    routes: { view: "graph", nodes: ["route"], edges: ["navigates"], layout: "layered", needs: (g) => need(has(g, "route"), "页面路由（route）和页面间跳转（navigates）") },
+  };
+
+  function available(graph, cellId) {
+    const r = RECIPES[cellId];
+    if (!r) return { state: "none" };
+    const missing = r.needs(graph);
+    return missing ? { state: "missing", missing } : { state: "ready" };
+  }
+  function scopes(graph, cellId) {
+    const r = RECIPES[cellId];
+    return r && r.scope ? r.scope(graph) : [];
+  }
+
+  function run(graph, r, scope) {
+    const ix = index(graph);
+    if (r.connectedOnly) {
+      const linked = new Set(relsOf(graph, r.edges).flatMap((x) => [x.from, x.to]));
+      graph = { ...graph, entities: graph.entities.filter((e) => !r.nodes.includes(e.kind) || linked.has(e.id)) };
+    }
+    switch (r.view) {
+      case "graph": return projectGraph(graph, ix, r, scope);
+      case "matrix": return projectMatrix(graph, ix, r);
+      case "cross": return projectCross(graph, ix, r, scope);
+      case "rules": return projectRules(graph, ix, r, scope);
+      case "scatter": return projectScatter(graph, ix, r);
+      case "treemap": return projectTreemap(graph, ix, r);
+      default: return projectTrace(graph, ix, r, scope);
+    }
+  }
+  function project(graph, cellId, scope) {
+    const r = RECIPES[cellId];
+    const list = scopes(graph, cellId);
+    return run(graph, r, r.scope ? scope || (list[0] || {}).id : undefined);
+  }
+
+  /** Ids a diagram draws, so findings can be matched to the diagrams that show them. */
+  function elementIds(d) {
+    const ids = new Set();
+    if (d.kind === "graph") { d.nodes.forEach((n) => ids.add(n.id)); d.edges.forEach((e) => ids.add(e.id)); }
+    else if (d.kind === "grid") {
+      d.rows.forEach((row, i) => { if (d.inherit) ids.add(row.id); d.cols.forEach((col, j) => { const c = d.cells[`${i}:${j}`]; ids.add(c && c.id ? c.id : pairId(row.id, col.id)); }); });
+    } else if (d.kind === "sequence") d.messages.forEach((m) => ids.add(m.id));
+    else if (d.kind === "waterfall") d.spans.forEach((s) => ids.add(s.id));
+    else if (d.kind === "flame") d.frames.forEach((s) => ids.add(s.id));
+    else if (d.kind === "scatter") d.points.forEach((s) => ids.add(s.id));
+    else if (d.kind === "treemap") d.tiles.forEach((s) => ids.add(s.id));
+    return ids;
+  }
+
+  /* ---------- custom projection and form advice ---------- */
+  function kindsIn(graph) {
+    const count = (list, key) => { const m = new Map(); for (const x of list || []) m.set(x[key], (m.get(x[key]) || 0) + 1); return [...m].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n); };
+    return { entities: count(graph.entities, "kind"), relations: count(graph.relations, "kind") };
+  }
+  function relationKindsFor(graph, kind) {
+    const ids = new Set(ofKind(graph, [kind]).map((e) => e.id));
+    return uniq((graph.relations || []).filter((r) => ids.has(r.from) && ids.has(r.to)).map((r) => r.kind));
+  }
+  /** Best-practice choice of visual form for a selection. */
+  function recommend(graph, kind, relKind) {
+    const ents = ofKind(graph, [kind]);
+    const ids = new Set(ents.map((e) => e.id));
+    const rels = relKind ? relsOf(graph, [relKind]).filter((r) => ids.has(r.from) && ids.has(r.to)) : [];
+    const keys = uniq(ents.flatMap((e) => Object.keys(e.metrics || {})));
+    if (!rels.length) {
+      if (keys.length >= 2) return { form: "scatter", reason: "没有选连线，但有两个以上度量值：用散点看分布和离群点。" };
+      if (keys.length === 1) return { form: "treemap", reason: "只有一个度量值：用面积比大小。" };
+      return { form: "layered", reason: "没有连线也没有度量值，只能平铺列出。" };
+    }
+    if (ents.length > 40) return { form: "matrix", reason: `有 ${ents.length} 个节点，连线图会糊成一团：用矩阵。` };
+    if (rels.length > ents.length * 2.5) return { form: "matrix", reason: "连线数量远多于节点：矩阵比连线图清楚。" };
+    if (relKind === "cochange") return { form: "circle", reason: "这种关系没有方向和层次：排成一圈看谁和谁连得最多。" };
+    return { form: "layered", reason: "节点不多且关系有方向：分层连线图最容易看出流向和环。" };
+  }
+  function projectCustom(graph, sel) {
+    const metricKeys = uniq(ofKind(graph, [sel.kind]).flatMap((e) => Object.keys(e.metrics || {})));
+    const base = { nodes: [sel.kind], edges: sel.rel ? [sel.rel] : [] };
+    if (sel.form === "matrix") return run(graph, { ...base, view: "matrix" });
+    if (sel.form === "circle") return run(graph, { ...base, view: "graph", layout: "circle" });
+    if (sel.form === "treemap") return run(graph, { ...base, view: "treemap", size: metricKeys.includes("loc") ? "loc" : metricKeys[0] });
+    if (sel.form === "scatter") return run(graph, { ...base, view: "scatter", x: metricKeys[0], y: metricKeys[1], size: metricKeys[2] || metricKeys[0], xLabel: metricKeys[0], yLabel: metricKeys[1] });
+    return run(graph, { ...base, view: "graph", layout: "layered", group: "layer" });
+  }
+
+  const Atlas = {
+    SCHEMA, ORDER, CATALOG, RECIPES, textWidth, index, validate, runDetectors, mergeFindings, tableGaps,
+    available, scopes, project, elementIds, kindsIn, relationKindsFor, recommend, projectCustom, nodeSize,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = Atlas;
+  else root.Atlas = Atlas;
+})(typeof globalThis !== "undefined" ? globalThis : this);
