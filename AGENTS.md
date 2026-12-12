@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- The prototype is one framework-free file, `public/atlas.html` (inline CSS, JS and JSON data, no external requests), because the user asked for a pure HTML prototype that opens offline. Edit that file directly; do not rebuild it in React.
+- `src/routes/index.tsx` only frames `/atlas.html` in an iframe so the preview shows it; keep app logic out of the React side.
+- In `atlas.html`, diagrams are drawn by one renderer per data `kind` (graph, grid, sequence, waterfall, flame, scatter); add a new diagram as data under `samples` plus `drawn: true` on its matrix cell, and add a renderer only for a new visual form.
+- Every issue's `targets` must name element ids that exist in its diagram, since list-to-diagram highlighting looks them up by `data-el`.

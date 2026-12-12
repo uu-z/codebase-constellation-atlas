@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图鉴 Atlas — 用图读懂项目</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1a2b'/%3E%3Cpath d='M9 9h14M9 9v14M9 23l14-14M23 9v14' fill='none' stroke='%234fd8e8' stroke-width='2'/%3E%3Ccircle cx='9' cy='9' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='9' cy='23' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%23f2b93b'/%3E%3C/svg%3E">
+<meta name="description" content="把架构与工程范式抽象成六种图形形态，问题直接标在图上。">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: oklch(0.17 0.028 252);
+  --panel: oklch(0.19 0.03 252);
+  --card: oklch(0.205 0.032 252);
+  --raised: oklch(0.25 0.035 250);
+  --fg: oklch(0.93 0.015 220);
+  --muted-fg: oklch(0.7 0.035 235);
+  --border: oklch(0.33 0.04 245);
+  --primary: oklch(0.83 0.125 200);
+  --critical: oklch(0.7 0.2 28);
+  --warn: oklch(0.84 0.15 82);
+  --info: oklch(0.76 0.11 285);
+  --line: color-mix(in oklab, var(--primary) 45%, transparent);
+  --grid: color-mix(in oklab, var(--primary) 6%, transparent);
+  --sans: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted-fg); }
+.blueprint { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
+[data-sev="critical"] { --c: var(--critical); }
+[data-sev="warn"] { --c: var(--warn); }
+[data-sev="info"] { --c: var(--info); }
+
+/* shared bits */
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: .02em; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.brand small { font-family: var(--mono); font-weight: 400; color: var(--muted-fg); font-size: 12px; }
+.counts { display: flex; gap: 14px; font-family: var(--mono); font-size: 12px; }
+.count { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-fg); white-space: nowrap; }
+.count b { color: var(--fg); font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+
+/* home */
+.home { min-height: 100%; padding: 0 28px 60px; max-width: 1480px; margin: 0 auto; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 20px 0; border-bottom: 1px solid var(--border); }
+.chip { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-fg); }
+.chip b { color: var(--primary); font-weight: 500; }
+.spacer { flex: 1; }
+.score { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); }
+.score strong { font-size: 30px; line-height: 1; color: var(--warn); font-weight: 700; }
+.score span { font-size: 12px; color: var(--muted-fg); }
+.lead { margin: 26px 0 14px; max-width: 760px; }
+.lead h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: .01em; }
+.lead p { margin: 0; color: var(--muted-fg); }
+.forms { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 30px; }
+.form { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--card); min-width: 0; }
+.form .glyph { color: var(--primary); }
+.form h3 { margin: 8px 0 2px; font-size: 15px; font-weight: 600; }
+.form p { margin: 0; font-size: 12px; color: var(--muted-fg); }
+.form p.ex { margin-top: 6px; font-family: var(--mono); font-size: 11px; opacity: .8; }
+.glyph { width: 56px; height: 36px; display: block; }
+.domain { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 1px dashed var(--border); }
+.domain-head .letter { font-family: var(--mono); font-size: 34px; line-height: 1; color: var(--primary); font-weight: 700; }
+.domain-head h2 { margin: 6px 0 2px; font-size: 16px; font-weight: 600; }
+.domain-head p { margin: 0; font-family: var(--mono); font-size: 11px; color: var(--muted-fg); }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
+.cell { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); min-height: 122px; }
+.cell .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cell .tag { font-family: var(--mono); font-size: 11px; color: var(--muted-fg); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+.cell h4 { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell .para { font-size: 12px; color: var(--muted-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell .foot { margin-top: auto; padding-top: 4px; font-family: var(--mono); font-size: 11px; display: flex; gap: 10px; color: var(--muted-fg); }
+.cell.drawn { border-color: color-mix(in oklab, var(--c, var(--primary)) 55%, var(--border)); transition: transform .15s, background .15s; }
+.cell.drawn .glyph { color: var(--c, var(--primary)); }
+.cell.drawn::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; border-radius: 8px 0 0 8px; background: var(--c, var(--primary)); }
+.cell.drawn:hover { background: var(--raised); transform: translateY(-2px); }
+.cell.todo { background: transparent; border-style: dashed; }
+.cell.todo .glyph, .cell.todo h4 { opacity: .45; }
+.cell.todo .para { opacity: .6; }
+
+/* view */
+.view { display: grid; grid-template-columns: 208px minmax(0, 1fr) 348px; height: 100vh; }
+.side { border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 18px 12px; }
+.side .brand { padding: 0 6px 16px; }
+.side h5 { margin: 14px 6px 4px; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--muted-fg); letter-spacing: .04em; }
+.side a.item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; font-size: 13px; color: var(--muted-fg); }
+.side a.item:hover { background: var(--raised); color: var(--fg); }
+.side a.item[aria-current="page"] { background: var(--raised); color: var(--fg); box-shadow: inset 2px 0 0 var(--primary); }
+.side a.item span.name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side a.item .f { font-family: var(--mono); font-size: 11px; opacity: .7; }
+.stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.stage-head .title { min-width: 0; flex: 1 1 260px; }
+.stage-head .crumb { font-family: var(--mono); font-size: 11px; color: var(--muted-fg); }
+.stage-head h1 { margin: 2px 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.stage-head h1 .tag { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--primary); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.stage-head p { margin: 0; font-size: 12.5px; color: var(--muted-fg); }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12.5px; }
+.seg a { padding: 5px 12px; color: var(--muted-fg); }
+.seg a[aria-current="page"] { background: var(--primary); color: var(--bg); font-weight: 600; }
+.canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.canvas.dragging { cursor: grabbing; }
+#inner { transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+#inner.anim { transition: transform 380ms cubic-bezier(.2,.7,.2,1); }
+.hint { position: absolute; left: 16px; bottom: 12px; font-family: var(--mono); font-size: 11px; color: var(--muted-fg); pointer-events: none; }
+.panel { border-left: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+.panel-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.panel-head h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+#issues { overflow-y: auto; padding: 10px; flex: 1; }
+.issue { border: 1px solid transparent; border-radius: 8px; margin-bottom: 6px; }
+.issue-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; width: 100%; padding: 10px 10px; border-radius: 8px; align-items: start; }
+.issue-head:hover { background: var(--raised); }
+.issue-head .dot { margin-top: 7px; }
+.issue-head .sev { font-family: var(--mono); font-size: 11px; color: var(--c); display: block; }
+.issue-head .ttl { font-size: 13.5px; font-weight: 500; }
+.issue.open { border-color: color-mix(in oklab, var(--c) 60%, var(--border)); background: var(--card); }
+.issue.open .issue-head:hover { background: none; }
+.detail { padding: 0 12px 12px 28px; font-size: 13px; }
+.detail dt { font-family: var(--mono); font-size: 11px; color: var(--muted-fg); margin-top: 10px; }
+.detail dd { margin: 2px 0 0; }
+.detail dd.loc { font-family: var(--mono); font-size: 12px; color: var(--primary); word-break: break-all; }
+.copy { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 6px; background: var(--primary); color: var(--bg); font-weight: 600; font-size: 12.5px; }
+.copy:hover { filter: brightness(1.08); }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* diagram */
+svg text { font-family: var(--mono); font-size: 12px; fill: var(--fg); }
+svg text.m { fill: var(--muted-fg); }
+svg text.s { font-size: 10.5px; fill: var(--muted-fg); }
+svg text.b { font-weight: 700; }
+svg text.halo { stroke: var(--bg); stroke-width: 5px; paint-order: stroke; }
+.el { transition: opacity .2s; }
+.el.dim { opacity: .28; }
+.el[data-pick] { cursor: pointer; outline: none; }
+.el.active[data-sev] { filter: drop-shadow(0 0 7px var(--c)); }
+.shape { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.ghost .shape { fill: transparent; stroke: var(--muted-fg); stroke-dasharray: 5 4; }
+.ghost text { fill: var(--muted-fg); }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.25; }
+.dash { stroke-dasharray: 5 4; }
+.hit { fill: transparent; stroke: transparent; }
+.bar { fill: color-mix(in oklab, var(--primary) 70%, transparent); }
+.bar.root { fill: color-mix(in oklab, var(--primary) 30%, transparent); }
+.frame { fill: color-mix(in oklab, var(--primary) 10%, transparent); stroke: color-mix(in oklab, var(--primary) 35%, transparent); }
+.pt { fill: color-mix(in oklab, var(--primary) 15%, transparent); stroke: color-mix(in oklab, var(--primary) 50%, transparent); }
+.c-on { fill: color-mix(in oklab, var(--primary) 10%, transparent); stroke: color-mix(in oklab, var(--primary) 40%, transparent); }
+.c-mute { fill: color-mix(in oklab, var(--card) 60%, transparent); stroke: var(--border); }
+.c-empty { fill: transparent; stroke: var(--border); }
+.c-diag { fill: var(--raised); stroke: var(--border); }
+svg text.pri { fill: var(--primary); }
+.el[data-sev] .shape, .el[data-sev] .frame, .el[data-sev] .pt, .el[data-sev] .cellbox { fill: color-mix(in oklab, var(--c) 15%, transparent); stroke: var(--c); stroke-width: 1.5; stroke-dasharray: none; }
+.el[data-sev] .edge { stroke: var(--c); stroke-width: 1.75; }
+.el[data-sev] .bar { fill: var(--c); }
+.el[data-sev] text.sv, .el[data-sev] text.s { fill: var(--c); }
+.el.active .shape, .el.active .edge, .el.active .frame, .el.active .pt, .el.active .cellbox { stroke-width: 2.5; }
+.badge { fill: var(--c); stroke: var(--bg); stroke-width: 2; }
+svg text.bang { fill: var(--bg); font-weight: 700; }
+.band { fill: color-mix(in oklab, var(--card) 40%, transparent); stroke: var(--border); stroke-dasharray: 3 5; }
+.ring { fill: color-mix(in oklab, var(--primary) 3.5%, transparent); stroke: var(--border); stroke-dasharray: 3 5; }
+.gridline { stroke: var(--border); stroke-dasharray: 2 6; }
+.danger { fill: color-mix(in oklab, var(--critical) 7%, transparent); stroke: color-mix(in oklab, var(--critical) 40%, transparent); stroke-dasharray: 5 5; }
+
+@media (max-width: 1400px) {
+  .view { grid-template-columns: minmax(0, 1fr) 340px; }
+  .side { display: none; }
+}
+@media (max-width: 1100px) {
+  .forms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .view { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42vh; }
+  .panel { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .home { padding: 0 14px 40px; }
+  .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .domain { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .domain-head { display: flex; align-items: baseline; gap: 10px; }
+  .domain-head .letter { font-size: 22px; }
+  .domain-head h2 { margin: 0; }
+  .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script id="atlas-data" type="application/json">{"project":{"name":"shopcore","desc":"电商订单系统（示例项目）"},"domains":[{"id":"A","name":"结构"},{"id":"B","name":"行为"},{"id":"C","name":"数据"},{"id":"D","name":"性能"},{"id":"E","name":"可靠性与安全"},{"id":"F","name":"演进与工程"},{"id":"G","name":"产品与界面"}],"forms":[{"form":"网","sees":"谁连着谁、有没有环、谁是中心","examples":"节点连线图 · 拓扑图 · 弦图"},{"form":"层","sees":"谁包含谁、有没有越界","examples":"分层带 · 同心环 · 嵌套框"},{"form":"轴","sees":"先后顺序、谁慢、谁在等","examples":"时序图 · 瀑布图 · 泳道"},{"form":"格","sees":"两个维度交叉处缺什么、多什么","examples":"矩阵 · 决策表 · 热力格"},{"form":"流","sees":"从哪来到哪去、哪里漏、哪里堵","examples":"流程图 · 桑基图 · 管线图"},{"form":"树","sees":"大小占比、层级深度、热点在哪枝","examples":"树图 · 火焰图 · 组件树"}],"cells":[{"id":"a-layers","domain":"A","paradigm":"分层架构","form":"层","chart":"分层带状图","reveals":"越层调用、反向依赖"},{"id":"dep-graph","domain":"A","paradigm":"模块依赖","form":"网","chart":"依赖图","reveals":"循环依赖、上帝模块、孤岛模块","drawn":true,"pair":"dep-matrix"},{"id":"dep-matrix","domain":"A","paradigm":"模块依赖（大规模）","form":"格","chart":"依赖矩阵","reveals":"对角线上方的反向依赖、耦合团块","drawn":true,"pair":"dep-graph"},{"id":"onion","domain":"A","paradigm":"六边形 / 洋葱 / 整洁架构","form":"层","chart":"同心环图","reveals":"核心业务依赖了外层技术细节","drawn":true},{"id":"a-services","domain":"A","paradigm":"微服务","form":"网","chart":"服务拓扑图","reveals":"分布式单体、链路过长、共享数据库"},{"id":"a-ddd","domain":"A","paradigm":"领域划分（DDD）","form":"层","chart":"上下文地图","reveals":"边界模糊、概念跨界泄漏"},{"id":"a-plugin","domain":"A","paradigm":"插件 / 微内核","form":"网","chart":"核心加卫星图","reveals":"插件之间私下互相依赖"},{"id":"a-class","domain":"A","paradigm":"类与继承","form":"树","chart":"类图","reveals":"继承过深、巨型类、接口臃肿"},{"id":"a-size","domain":"A","paradigm":"代码体量","form":"树","chart":"树图（面积=代码量）","reveals":"巨型文件、重复代码块"},{"id":"flow","domain":"B","paradigm":"函数控制流","form":"流","chart":"分支流程图","reveals":"走不到的分支、漏处理的情况、嵌套过深","drawn":true},{"id":"decision","domain":"B","paradigm":"业务规则","form":"格","chart":"决策表","reveals":"条件组合缺口、互相矛盾的规则、重复规则","drawn":true},{"id":"state-graph","domain":"B","paradigm":"状态机","form":"网","chart":"状态流转图","reveals":"死状态、到不了的状态、缺失的流转","drawn":true,"pair":"state-matrix"},{"id":"state-matrix","domain":"B","paradigm":"状态机（完备性）","form":"格","chart":"状态 × 事件矩阵","reveals":"哪些“状态+事件”组合没人管","drawn":true,"pair":"state-graph"},{"id":"sequence","domain":"B","paradigm":"服务间调用","form":"轴","chart":"时序图","reveals":"往返过多、没有超时的等待、重复调用","drawn":true},{"id":"b-saga","domain":"B","paradigm":"长事务 / Saga","form":"轴","chart":"泳道加补偿箭头图","reveals":"某一步失败后没有回滚路径"},{"id":"b-events","domain":"B","paradigm":"事件驱动","form":"网","chart":"发布订阅图","reveals":"没人订阅的事件、事件成环、隐式顺序依赖"},{"id":"b-pipeline","domain":"B","paradigm":"管道 / 中间件","form":"流","chart":"管线图","reveals":"顺序错误、某一环吞掉错误"},{"id":"b-threads","domain":"B","paradigm":"并发与锁","form":"轴","chart":"线程泳道时间线","reveals":"竞态窗口、长时间持锁"},{"id":"b-deadlock","domain":"B","paradigm":"并发与锁（死锁）","form":"网","chart":"锁等待图","reveals":"等待成环即死锁"},{"id":"b-retry","domain":"B","paradigm":"重试与幂等","form":"轴","chart":"带重试环的时序图","reveals":"重复扣款、重试风暴"},{"id":"b-cron","domain":"B","paradigm":"定时与后台任务","form":"轴","chart":"日程时间线","reveals":"任务重叠、同一时刻扎堆"},{"id":"erd","domain":"C","paradigm":"表关系","form":"网","chart":"表关系图","reveals":"缺索引的关联、孤立表、没人用的字段","drawn":true},{"id":"c-lineage","domain":"C","paradigm":"数据流向","form":"流","chart":"数据血缘图","reveals":"多处写同一份数据、来源不明的字段"},{"id":"c-cqrs","domain":"C","paradigm":"读写分离","form":"流","chart":"读写分叉图","reveals":"读到旧数据的窗口、写路径绕过校验"},{"id":"c-cache","domain":"C","paradigm":"缓存","form":"流","chart":"层级命中漏斗","reveals":"命中率低、失效时无人更新、击穿点"},{"id":"c-store","domain":"C","paradigm":"前端状态","form":"树","chart":"状态树加流向","reveals":"同一数据多份副本、层层透传、双向乱流"},{"id":"c-life","domain":"C","paradigm":"数据生命周期","form":"轴","chart":"生命周期带","reveals":"只增不删、敏感数据留存过久"},{"id":"c-contract","domain":"C","paradigm":"接口契约","form":"格","chart":"提供方 × 使用方矩阵","reveals":"没人用的接口、破坏性变更波及面"},{"id":"waterfall","domain":"D","paradigm":"单次请求","form":"轴","chart":"调用瀑布图","reveals":"循环内重复查询、可并行却串行、最慢一段","drawn":true},{"id":"flame","domain":"D","paradigm":"运行耗时","form":"树","chart":"火焰图","reveals":"最宽的那块就是热点","drawn":true},{"id":"d-sankey","domain":"D","paradigm":"耗时去向","form":"流","chart":"桑基图","reveals":"时间主要花在哪个下游"},{"id":"d-plan","domain":"D","paradigm":"数据库查询","form":"树","chart":"查询计划树","reveals":"全表扫描、缺索引的连接"},{"id":"d-render","domain":"D","paradigm":"页面渲染","form":"树","chart":"组件树重绘热力","reveals":"不必要的重复渲染"},{"id":"d-load","domain":"D","paradigm":"页面加载","form":"轴","chart":"资源加载瀑布","reveals":"阻塞首屏的资源、过大的包"},{"id":"d-memory","domain":"D","paradigm":"内存","form":"轴","chart":"占用曲线加对象树","reveals":"只涨不跌的泄漏"},{"id":"d-capacity","domain":"D","paradigm":"容量","form":"格","chart":"模块 × 指标热力格","reveals":"最先撑不住的瓶颈"},{"id":"blast","domain":"E","paradigm":"故障传播","form":"网","chart":"爆炸半径图","reveals":"一处挂掉波及多少、单点故障","drawn":true},{"id":"e-timeout","domain":"E","paradigm":"熔断 / 降级 / 超时","form":"轴","chart":"超时预算链","reveals":"下游超时比上游长、没有降级出口"},{"id":"e-errors","domain":"E","paradigm":"错误处理","form":"流","chart":"错误冒泡路径图","reveals":"被吞掉的错误、没人接的异常"},{"id":"e-trust","domain":"E","paradigm":"信任边界","form":"层","chart":"边界分区图","reveals":"未校验就跨界的输入、暴露的入口"},{"id":"permission","domain":"E","paradigm":"权限","form":"格","chart":"角色 × 资源矩阵","reveals":"越权格、漏配格","drawn":true},{"id":"e-pii","domain":"E","paradigm":"敏感数据","form":"流","chart":"敏感字段流向图","reveals":"流进日志、流向第三方"},{"id":"e-deps","domain":"E","paradigm":"外部依赖","form":"树","chart":"依赖版本树","reveals":"有漏洞的包、版本冲突、无人维护的包"},{"id":"hotspot","domain":"F","paradigm":"变更热点","form":"格","chart":"改动频率 × 复杂度散点","reveals":"又乱又常改的高危文件","drawn":true},{"id":"f-cochange","domain":"F","paradigm":"隐性耦合","form":"网","chart":"共同修改弦图","reveals":"没有依赖却总是一起改的文件"},{"id":"f-coverage","domain":"F","paradigm":"测试覆盖","form":"层","chart":"覆盖叠加在架构图上","reveals":"关键路径无测试"},{"id":"f-ci","domain":"F","paradigm":"构建与发布","form":"流","chart":"流水线图","reveals":"最慢环节、可并行却串行的步骤"},{"id":"f-deploy","domain":"F","paradigm":"部署","form":"网","chart":"部署拓扑图","reveals":"环境不一致、单可用区"},{"id":"f-flags","domain":"F","paradigm":"配置与开关","form":"格","chart":"开关 × 环境矩阵","reveals":"遗忘的开关、环境间漂移"},{"id":"f-owners","domain":"F","paradigm":"所有权","form":"树","chart":"归属树图","reveals":"无人负责的区域、只有一人懂的模块"},{"id":"f-debt","domain":"F","paradigm":"技术债","form":"树","chart":"代码城市（高度=复杂度）","reveals":"最高最旧的“危楼”"},{"id":"routes","domain":"G","paradigm":"路由","form":"树","chart":"路由地图","reveals":"到不了的页面、没有保护的页面","drawn":true},{"id":"g-journey","domain":"G","paradigm":"页面流","form":"流","chart":"用户旅程图","reveals":"死胡同、没有返回路径、步骤过多"},{"id":"g-components","domain":"G","paradigm":"组件结构","form":"树","chart":"组件树","reveals":"巨型组件、重复组件"},{"id":"g-forms","domain":"G","paradigm":"表单与校验","form":"格","chart":"字段 × 规则矩阵","reveals":"前后端校验不一致"}],"samples":{"dep-graph":{"diagram":{"kind":"graph","width":1180,"height":580,"bands":[{"label":"接口层","y":20,"h":120},{"label":"业务层","y":160,"h":120},{"label":"领域层","y":300,"h":120},{"label":"基础设施层","y":440,"h":120}],"nodes":[{"id":"api-gateway","label":"api-gateway","x":240,"y":80},{"id":"order-api","label":"order-api","x":480,"y":80},{"id":"admin-api","label":"admin-api","x":720,"y":80},{"id":"order-svc","label":"order-svc","x":300,"y":220},{"id":"payment-svc","label":"payment-svc","x":540,"y":220},{"id":"promo-svc","label":"promo-svc","x":760,"y":220},{"id":"notify-svc","label":"notify-svc","x":940,"y":220},{"id":"legacy-export","label":"legacy-export","x":1090,"y":220,"w":124},{"id":"order-domain","label":"order-domain","x":300,"y":360},{"id":"inventory","label":"inventory","x":540,"y":360},{"id":"pricing","label":"pricing","x":760,"y":360},{"id":"db","label":"db","x":240,"y":500},{"id":"cache","label":"cache","x":460,"y":500},{"id":"mq","label":"mq","x":680,"y":500},{"id":"utils","label":"utils","sub":"被 9 个模块依赖","x":940,"y":500,"w":150,"h":52}],"edges":[{"id":"e-gw-api","from":"api-gateway","to":"order-api"},{"id":"e-api-svc","from":"order-api","to":"order-svc"},{"id":"e-admin-svc","from":"admin-api","to":"order-svc"},{"id":"e-admin-db","from":"admin-api","to":"db","label":"越层","curve":-150},{"id":"e-order-pay","from":"order-svc","to":"payment-svc","curve":-26},{"id":"e-pay-order","from":"payment-svc","to":"order-svc","curve":-26},{"id":"e-order-promo","from":"order-svc","to":"promo-svc","curve":60},{"id":"e-order-domain","from":"order-svc","to":"order-domain"},{"id":"e-order-inv","from":"order-svc","to":"inventory"},{"id":"e-promo-pricing","from":"promo-svc","to":"pricing","curve":-18},{"id":"e-pricing-promo","from":"pricing","to":"promo-svc","label":"反向","curve":-18},{"id":"e-pay-mq","from":"payment-svc","to":"mq"},{"id":"e-notify-mq","from":"notify-svc","to":"mq"},{"id":"e-domain-db","from":"order-domain","to":"db"},{"id":"e-inv-db","from":"inventory","to":"db"},{"id":"e-inv-cache","from":"inventory","to":"cache"},{"id":"e-order-svc-utils","from":"order-svc","to":"utils","dashed":true},{"id":"e-payment-svc-utils","from":"payment-svc","to":"utils","dashed":true},{"id":"e-promo-svc-utils","from":"promo-svc","to":"utils","dashed":true},{"id":"e-notify-svc-utils","from":"notify-svc","to":"utils","dashed":true},{"id":"e-inventory-utils","from":"inventory","to":"utils","dashed":true},{"id":"e-pricing-utils","from":"pricing","to":"utils","dashed":true}]},"issues":[{"id":"cycle","severity":"critical","title":"order-svc 与 payment-svc 互相依赖","why":"两个模块成环后无法单独测试、单独发布，改任何一边都可能把另一边带坏。","location":"order-svc/checkout.ts:12 ⇄ payment-svc/callback.ts:8","fix":"把支付回调需要的“更新订单状态”抽成事件，payment-svc 只发事件，不再直接引用 order-svc。","targets":["e-order-pay","e-pay-order","order-svc","payment-svc"]},{"id":"skip-layer","severity":"critical","title":"admin-api 跳过业务层直接读写数据库","why":"绕开了业务层里的校验和权限检查，后台改出来的数据可能是前台流程不允许出现的状态。","location":"admin-api/orders.ts:41 → db/client.ts","fix":"后台的改单操作改为调用 order-svc 的方法，删除 admin-api 里的直连查询。","targets":["e-admin-db","admin-api"]},{"id":"reverse","severity":"warn","title":"领域层 pricing 反过来依赖业务层 promo-svc","why":"下层依赖上层会让定价规则无法被其他业务复用，并且已经与 promo-svc 形成了第二个环。","location":"pricing/rules.ts:5 → promo-svc/campaign.ts","fix":"把活动折扣作为参数传入 pricing，而不是让 pricing 自己去取。","targets":["e-pricing-promo","pricing"]},{"id":"god","severity":"warn","title":"utils 是“上帝模块”","why":"9 个模块依赖它，里面混着日期、金额、字符串、HTTP 四类工具；任何改动都要全量回归。","location":"utils/index.ts（1,840 行）","fix":"按职责拆成 utils/date、utils/money、utils/http，各模块只引用自己需要的那一个。","targets":["utils","e-order-svc-utils","e-payment-svc-utils","e-promo-svc-utils","e-notify-svc-utils","e-inventory-utils","e-pricing-utils"]},{"id":"island","severity":"info","title":"legacy-export 没有任何模块引用","why":"孤岛模块通常是忘了删的旧代码，仍然占用构建时间并可能带着过期依赖。","location":"legacy-export/（最后修改于 14 个月前）","fix":"确认无外部入口后整体删除。","targets":["legacy-export"]}]},"dep-matrix":{"diagram":{"kind":"grid","rowTitle":"谁依赖","colTitle":"被依赖","rows":["utils","db","cache","mq","pricing","inventory","order-domain","promo-svc","payment-svc","order-svc","admin-api","order-api"],"cols":["utils","db","cache","mq","pricing","inventory","order-domain","promo-svc","payment-svc","order-svc","admin-api","order-api"],"cells":{"11:9":{"text":"●","tone":"on"},"10:9":{"text":"●","tone":"on"},"10:1":{"text":"●","tone":"on"},"9:8":{"text":"●","tone":"on"},"9:7":{"text":"●","tone":"on"},"9:6":{"text":"●","tone":"on"},"9:5":{"text":"●","tone":"on"},"9:0":{"text":"●","tone":"on"},"8:9":{"text":"●","tone":"on"},"8:3":{"text":"●","tone":"on"},"8:0":{"text":"●","tone":"on"},"7:4":{"text":"●","tone":"on"},"7:0":{"text":"●","tone":"on"},"6:1":{"text":"●","tone":"on"},"5:1":{"text":"●","tone":"on"},"5:2":{"text":"●","tone":"on"},"5:0":{"text":"●","tone":"on"},"4:7":{"text":"●","tone":"on"},"4:0":{"text":"●","tone":"on"}},"cellW":96,"diagonal":true},"issues":[{"id":"cycle","severity":"critical","title":"对角线上方出现点：payment-svc → order-svc","why":"模块按从底层到上层排列，正常的依赖都落在对角线下方。上方的点说明下层反过来依赖了上层，并与下方的对应点构成环。","location":"payment-svc/callback.ts:8","fix":"用事件解耦，让 payment-svc 不再引用 order-svc。","targets":["8:9","9:8"]},{"id":"reverse","severity":"warn","title":"对角线上方出现点：pricing → promo-svc","why":"领域层依赖了业务层，同样与下方的 promo-svc → pricing 成环。","location":"pricing/rules.ts:5","fix":"把活动折扣作为参数传入 pricing。","targets":["4:7","7:4"]},{"id":"god","severity":"warn","title":"utils 一整列几乎被点满","why":"一列越满，说明越多模块依赖它；这一列是整张矩阵里最密的，改它等于改全局。","location":"utils/index.ts","fix":"按职责拆分 utils，让这一列的点分散到几个小模块上。","targets":["col:0"]},{"id":"skip","severity":"info","title":"admin-api → db 的点离对角线很远","why":"点离对角线越远，跨过的层数越多。接口层直接碰数据库跨了三层。","location":"admin-api/orders.ts:41","fix":"改为经由 order-svc 访问。","targets":["10:1"]}]},"onion":{"diagram":{"kind":"graph","width":860,"height":800,"rings":[{"cx":430,"cy":400,"r":385,"label":"外部世界"},{"cx":430,"cy":400,"r":295,"label":"适配器"},{"cx":430,"cy":400,"r":200,"label":"应用服务"},{"cx":430,"cy":400,"r":110,"label":"领域核心"}],"nodes":[{"id":"Order","label":"Order","shape":"pill","w":76,"h":34,"x":375,"y":400},{"id":"Money","label":"Money","shape":"pill","w":76,"h":34,"x":485,"y":400},{"id":"PlaceOrder","label":"PlaceOrder","shape":"pill","w":124,"h":34,"x":377,"y":254},{"id":"CancelOrder","label":"CancelOrder","shape":"pill","w":124,"h":34,"x":364,"y":540},{"id":"ApplyCoupon","label":"ApplyCoupon","shape":"pill","w":124,"h":34,"x":508,"y":534},{"id":"HttpController","label":"HttpController","shape":"pill","w":136,"h":34,"x":227,"y":258},{"id":"OrderRepo","label":"OrderRepo","shape":"pill","w":124,"h":34,"x":215,"y":524},{"id":"PaymentClient","label":"PaymentClient","shape":"pill","w":136,"h":34,"x":670,"y":464},{"id":"MqPublisher","label":"MqPublisher","shape":"pill","w":124,"h":34,"x":554,"y":185},{"id":"Web","label":"浏览器","shape":"pill","w":92,"h":34,"x":102,"y":312},{"id":"PostgreSQL","label":"PostgreSQL","shape":"pill","w":112,"h":34,"x":151,"y":595},{"id":"Stripe","label":"Stripe API","shape":"pill","w":104,"h":34,"x":749,"y":516},{"id":"Kafka","label":"Kafka","shape":"pill","w":84,"h":34,"x":625,"y":121}],"edges":[{"id":"o-web-http","from":"Web","to":"HttpController"},{"id":"o-http-place","from":"HttpController","to":"PlaceOrder"},{"id":"o-place-order","from":"PlaceOrder","to":"Order"},{"id":"o-cancel-order","from":"CancelOrder","to":"Order"},{"id":"o-coupon-money","from":"ApplyCoupon","to":"Money"},{"id":"o-repo-pg","from":"OrderRepo","to":"PostgreSQL"},{"id":"o-pay-stripe","from":"PaymentClient","to":"Stripe"},{"id":"o-mq-kafka","from":"MqPublisher","to":"Kafka"},{"id":"o-order-repo","from":"Order","to":"OrderRepo","label":"向外依赖"},{"id":"o-money-stripe","from":"Money","to":"Stripe","label":"向外依赖","curve":-50},{"id":"o-place-kafka","from":"PlaceOrder","to":"Kafka","label":"跳过适配器","curve":45}]},"issues":[{"id":"core-repo","severity":"critical","title":"领域核心 Order 直接调用数据库适配器","why":"箭头应该只朝圆心走。Order 向外依赖 OrderRepo 后，核心业务规则离开数据库就跑不起来，也无法做纯逻辑测试。","location":"domain/order.ts:67  this.repo.save(this)","fix":"把保存动作移到 PlaceOrder 里，由应用服务调用仓储；Order 只负责改变自己的状态。","targets":["o-order-repo","Order"]},{"id":"core-stripe","severity":"critical","title":"Money 引用了 Stripe 的金额类型","why":"核心里的金额概念绑定了某一家支付厂商，换支付渠道时要改动最内层的代码。","location":"domain/money.ts:3  import type { Stripe } from 'stripe'","fix":"Money 只用自己的币种和最小单位，在 PaymentClient 里做与 Stripe 的换算。","targets":["o-money-stripe","Money"]},{"id":"skip-adapter","severity":"warn","title":"PlaceOrder 绕过 MqPublisher 直接连 Kafka","why":"已有适配器却没用，消息格式和重试策略出现了两套写法。","location":"app/place-order.ts:88  new Kafka({...})","fix":"改为注入 MqPublisher，删除 PlaceOrder 中的 Kafka 客户端。","targets":["o-place-kafka","PlaceOrder"]}]},"state-graph":{"diagram":{"kind":"graph","width":1240,"height":500,"nodes":[{"id":"created","label":"待支付","shape":"pill","x":120,"y":130,"w":112},{"id":"paid","label":"已支付","shape":"pill","x":330,"y":130,"w":112},{"id":"packing","label":"备货中","shape":"pill","x":540,"y":130,"w":112},{"id":"shipped","label":"已发货","shape":"pill","x":750,"y":130,"w":112},{"id":"delivered","label":"已签收","shape":"pill","x":960,"y":130,"w":112},{"id":"done","label":"已完成","shape":"pill","x":1150,"y":130,"w":112},{"id":"cancelled","label":"已取消","shape":"pill","x":120,"y":360,"w":112},{"id":"frozen","label":"风控冻结","shape":"pill","x":330,"y":360,"w":112},{"id":"refunding","label":"退款中","shape":"pill","x":580,"y":360,"w":112},{"id":"refunded","label":"已退款","shape":"pill","x":800,"y":360,"w":112},{"id":"partial","label":"部分发货","shape":"pill","x":1040,"y":360,"w":112}],"edges":[{"id":"t-pay","from":"created","to":"paid","label":"支付成功"},{"id":"t-cancel","from":"created","to":"cancelled","label":"取消 / 超时"},{"id":"t-pack","from":"paid","to":"packing","label":"开始备货"},{"id":"t-freeze","from":"paid","to":"frozen","label":"风控命中"},{"id":"t-refund","from":"paid","to":"refunding","label":"申请退款"},{"id":"t-ship","from":"packing","to":"shipped","label":"发货"},{"id":"t-deliver","from":"shipped","to":"delivered","label":"签收"},{"id":"t-done","from":"delivered","to":"done","label":"7 天后"},{"id":"t-refunded","from":"refunding","to":"refunded","label":"退款成功"},{"id":"t-partial","from":"partial","to":"shipped","label":"补发完成"},{"id":"t-missing","from":"shipped","to":"refunding","label":"缺失：拒收 / 退货","dashed":true}]},"issues":[{"id":"dead","severity":"critical","title":"“风控冻结”进得去出不来","why":"这个状态只有进入的箭头，没有离开的箭头。订单一旦被冻结就永远卡住，钱已经收了却既不能发货也不能退款。","location":"order/state-machine.ts:34  frozen: {}","fix":"补上两条流转：人工审核通过 → 备货中；审核拒绝 → 退款中。","targets":["frozen","t-freeze"]},{"id":"missing","severity":"warn","title":"“已发货”之后无法退款","why":"用户拒收或退货是常见情况，但图上从“已发货”出发只有“签收”一条路，客服只能手工改数据库。","location":"order/state-machine.ts:41  shipped: { DELIVER }","fix":"增加 已发货 → 退款中（事件：拒收 / 退货入库）。","targets":["t-missing","shipped"]},{"id":"unreachable","severity":"warn","title":"“部分发货”永远到不了","why":"没有任何箭头指向它。代码里定义了这个状态和它的出口，却没有任何地方会把订单变成它。","location":"order/state-machine.ts:52  partial: { COMPLETE_SHIP }","fix":"如果需要拆单发货，补上 备货中 → 部分发货；否则删除这个状态。","targets":["partial","t-partial"]},{"id":"refund-fail","severity":"info","title":"“退款中”只考虑了成功","why":"退款被银行拒绝时没有对应的去向，订单会一直停在“退款中”。","location":"order/state-machine.ts:47","fix":"增加 退款中 → 已支付（事件：退款失败），并通知客服。","targets":["refunding","t-refunded"]}]},"state-matrix":{"diagram":{"kind":"grid","rowTitle":"当前状态","colTitle":"发生事件","rows":["待支付","已支付","风控冻结","备货中","已发货","已签收","退款中","已完成","已取消"],"cols":["支付成功","用户取消","支付超时","风控命中","发货","签收","申请退款","退款成功","退款失败"],"cells":{"0:0":{"text":"→ 已支付","tone":"on"},"0:1":{"text":"→ 已取消","tone":"on"},"0:2":{"text":"→ 已取消","tone":"on"},"0:3":{"text":"忽略","tone":"mute"},"0:4":{"text":"忽略","tone":"mute"},"0:5":{"text":"忽略","tone":"mute"},"0:6":{"text":"忽略","tone":"mute"},"0:7":{"text":"忽略","tone":"mute"},"0:8":{"text":"忽略","tone":"mute"},"1:1":{"text":"忽略","tone":"mute"},"1:2":{"text":"忽略","tone":"mute"},"1:3":{"text":"→ 风控冻结","tone":"on"},"1:4":{"text":"忽略","tone":"mute"},"1:5":{"text":"忽略","tone":"mute"},"1:6":{"text":"→ 退款中","tone":"on"},"1:7":{"text":"忽略","tone":"mute"},"1:8":{"text":"忽略","tone":"mute"},"3:0":{"text":"忽略","tone":"mute"},"3:1":{"text":"忽略","tone":"mute"},"3:2":{"text":"忽略","tone":"mute"},"3:3":{"text":"忽略","tone":"mute"},"3:4":{"text":"→ 已发货","tone":"on"},"3:5":{"text":"忽略","tone":"mute"},"3:6":{"text":"忽略","tone":"mute"},"3:7":{"text":"忽略","tone":"mute"},"3:8":{"text":"忽略","tone":"mute"},"4:0":{"text":"忽略","tone":"mute"},"4:1":{"text":"忽略","tone":"mute"},"4:2":{"text":"忽略","tone":"mute"},"4:3":{"text":"忽略","tone":"mute"},"4:4":{"text":"忽略","tone":"mute"},"4:5":{"text":"→ 已签收","tone":"on"},"4:7":{"text":"忽略","tone":"mute"},"4:8":{"text":"忽略","tone":"mute"},"5:0":{"text":"忽略","tone":"mute"},"5:1":{"text":"忽略","tone":"mute"},"5:2":{"text":"忽略","tone":"mute"},"5:3":{"text":"忽略","tone":"mute"},"5:4":{"text":"忽略","tone":"mute"},"5:5":{"text":"忽略","tone":"mute"},"5:6":{"text":"忽略","tone":"mute"},"5:7":{"text":"忽略","tone":"mute"},"5:8":{"text":"忽略","tone":"mute"},"6:0":{"text":"忽略","tone":"mute"},"6:1":{"text":"忽略","tone":"mute"},"6:2":{"text":"忽略","tone":"mute"},"6:3":{"text":"忽略","tone":"mute"},"6:4":{"text":"忽略","tone":"mute"},"6:5":{"text":"忽略","tone":"mute"},"6:6":{"text":"忽略","tone":"mute"},"6:7":{"text":"→ 已退款","tone":"on"},"7:0":{"text":"忽略","tone":"mute"},"7:1":{"text":"忽略","tone":"mute"},"7:2":{"text":"忽略","tone":"mute"},"7:3":{"text":"忽略","tone":"mute"},"7:4":{"text":"忽略","tone":"mute"},"7:5":{"text":"忽略","tone":"mute"},"7:6":{"text":"忽略","tone":"mute"},"7:7":{"text":"忽略","tone":"mute"},"7:8":{"text":"忽略","tone":"mute"},"8:1":{"text":"忽略","tone":"mute"},"8:2":{"text":"忽略","tone":"mute"},"8:3":{"text":"忽略","tone":"mute"},"8:4":{"text":"忽略","tone":"mute"},"8:5":{"text":"忽略","tone":"mute"},"8:6":{"text":"忽略","tone":"mute"},"8:7":{"text":"忽略","tone":"mute"},"8:8":{"text":"忽略","tone":"mute"}},"emptyText":"?","cellW":108},"issues":[{"id":"late-pay","severity":"critical","title":"已取消的订单又收到“支付成功”：没人管","why":"用户在超时前一秒付款、回调晚到，是真实会发生的情况。这一格是空的，意味着钱收了但订单仍是已取消，不会自动退款。","location":"order/state-machine.ts — cancelled 未处理 PAY_SUCCESS","fix":"已取消 + 支付成功 → 自动发起原路退款，并记录告警。","targets":["8:0"]},{"id":"dead-row","severity":"critical","title":"“风控冻结”整行都是空的","why":"一整行为空表示这个状态对任何事件都没有反应，是一个死状态。","location":"order/state-machine.ts:34","fix":"为审核通过、审核拒绝两个事件补上去向。","targets":["row:2"]},{"id":"dup-pay","severity":"warn","title":"已支付再次收到“支付成功”：未定义","why":"支付渠道会重复发送回调。没有明确写“忽略”，实际行为取决于代码碰巧怎么写，可能重复加积分或重复发通知。","location":"payment/callback.ts:22","fix":"明确标记为忽略，并用支付流水号做幂等判断。","targets":["1:0"]},{"id":"ship-refund","severity":"warn","title":"已发货 + 申请退款：未定义","why":"发货后的退款请求没有处理路径，与状态流转图上缺失的那条线是同一个问题。","location":"order/state-machine.ts:41","fix":"已发货 + 申请退款 → 退款中（需退货入库后再打款）。","targets":["4:6"]},{"id":"refund-fail","severity":"info","title":"退款中 + 退款失败：未定义","why":"退款被拒后订单没有去向。","location":"order/state-machine.ts:47","fix":"退款中 + 退款失败 → 已支付，并通知客服。","targets":["6:8"]}]},"flow":{"diagram":{"kind":"graph","width":1160,"height":980,"nodes":[{"id":"start","label":"calcDiscount(order, user)","shape":"pill","x":540,"y":50,"w":240},{"id":"d-coupon","label":"有优惠券？","shape":"diamond","x":540,"y":160},{"id":"d-expired","label":"券已过期？","shape":"diamond","x":280,"y":290},{"id":"n-err","label":"抛错：券已失效","x":100,"y":430,"w":150},{"id":"d-min","label":"金额 ≥ 券门槛？","shape":"diamond","x":360,"y":430,"w":190},{"id":"n-sub","label":"减去券面额","x":260,"y":570},{"id":"n-void","label":"未处理","sub":"落空，返回 undefined","x":470,"y":570,"w":170,"h":52,"ghost":true},{"id":"d-level","label":"会员等级？","shape":"diamond","x":800,"y":290},{"id":"n-vip","label":"VIP：9 折","x":640,"y":430,"w":110},{"id":"n-svip","label":"SVIP：8 折","x":780,"y":430,"w":116},{"id":"n-norm","label":"普通：不打折","x":920,"y":430,"w":120},{"id":"n-black","label":"黑金","sub":"没有对应分支","x":1070,"y":430,"w":130,"h":52,"ghost":true},{"id":"d-neg","label":"折后价 < 0？","shape":"diamond","x":600,"y":700},{"id":"n-zero","label":"置为 0","x":400,"y":820,"w":100},{"id":"d-big","label":"金额 > 1000 且 < 500？","shape":"diamond","x":800,"y":820,"w":250},{"id":"n-big","label":"大额立减 50","x":1020,"y":920,"w":130},{"id":"end","label":"返回折后价","shape":"pill","x":600,"y":930,"w":140}],"edges":[{"id":"f1","from":"start","to":"d-coupon"},{"id":"f2","from":"d-coupon","to":"d-expired","label":"是"},{"id":"f3","from":"d-coupon","to":"d-level","label":"否"},{"id":"f4","from":"d-expired","to":"n-err","label":"是"},{"id":"f5","from":"d-expired","to":"d-min","label":"否"},{"id":"f6","from":"d-min","to":"n-sub","label":"是"},{"id":"f7","from":"d-min","to":"n-void","label":"否","dashed":true},{"id":"f8","from":"d-level","to":"n-vip"},{"id":"f9","from":"d-level","to":"n-svip"},{"id":"f10","from":"d-level","to":"n-norm"},{"id":"f11","from":"d-level","to":"n-black","dashed":true},{"id":"f12","from":"n-sub","to":"d-neg"},{"id":"f13","from":"n-vip","to":"d-neg"},{"id":"f14","from":"n-svip","to":"d-neg"},{"id":"f15","from":"n-norm","to":"d-neg"},{"id":"f16","from":"d-neg","to":"n-zero","label":"是"},{"id":"f17","from":"d-neg","to":"d-big","label":"否"},{"id":"f18","from":"n-zero","to":"end"},{"id":"f19","from":"d-big","to":"n-big","label":"是"},{"id":"f20","from":"d-big","to":"end","label":"否"},{"id":"f21","from":"n-big","to":"end"}]},"issues":[{"id":"no-else","severity":"critical","title":"有券但金额不够门槛时，函数什么都不返回","why":"“金额 ≥ 券门槛”只写了“是”的分支。走“否”时落空返回 undefined，结算页会显示 NaN，订单金额写入数据库为空。","location":"pricing/discount.ts:48  if (total >= coupon.min) { ... }","fix":"补上 else：不使用优惠券，继续走会员折扣分支。","targets":["n-void","f7","d-min"]},{"id":"contradiction","severity":"critical","title":"“金额 > 1000 且 < 500”永远不成立","why":"两个条件互相矛盾，“大额立减 50”这段代码从上线起一次都没有执行过，运营以为活动在生效。","location":"pricing/discount.ts:71  if (total > 1000 && total < 500)","fix":"与运营确认本意（很可能是 > 500 且 < 1000），修正条件并补一条测试。","targets":["d-big","n-big","f19","f21"]},{"id":"no-default","severity":"warn","title":"会员等级没有兜底分支","why":"上个月新增的“黑金”等级在这里没有对应分支，黑金会员目前拿不到任何折扣，也不会报错。","location":"pricing/discount.ts:56  switch (user.level)","fix":"增加黑金分支，并加 default 抛出“未知等级”，新增等级时能第一时间发现。","targets":["n-black","f11","d-level"]},{"id":"exclusive","severity":"info","title":"有券就完全跳过会员折扣","why":"图上两条路在顶部就分开了，用券的会员反而比不用券更贵的情况会出现。","location":"pricing/discount.ts:44","fix":"确认产品规则；若可叠加，把会员折扣移到汇合点之后。","targets":["d-coupon","f2","f3"]}]},"decision":{"diagram":{"kind":"grid","rowTitle":"规则","colTitle":"条件","rows":["R1","R2","R3","R4","R5","R6","R7","R8","缺口"],"cols":["会员","金额 ≥ 99","偏远地区","生鲜","→ 运费"],"cells":{"0:0":{"text":"是","tone":"on"},"0:1":{"text":"任意","tone":"mute"},"0:2":{"text":"否","tone":"on"},"0:3":{"text":"任意","tone":"mute"},"0:4":{"text":"免运费","tone":"on"},"1:0":{"text":"否","tone":"on"},"1:1":{"text":"是","tone":"on"},"1:2":{"text":"否","tone":"on"},"1:3":{"text":"否","tone":"on"},"1:4":{"text":"免运费","tone":"on"},"2:0":{"text":"否","tone":"on"},"2:1":{"text":"是","tone":"on"},"2:2":{"text":"是","tone":"on"},"2:3":{"text":"任意","tone":"mute"},"2:4":{"text":"15 元","tone":"on"},"3:0":{"text":"否","tone":"on"},"3:1":{"text":"否","tone":"on"},"3:2":{"text":"否","tone":"on"},"3:3":{"text":"否","tone":"on"},"3:4":{"text":"8 元","tone":"on"},"4:0":{"text":"任意","tone":"mute"},"4:1":{"text":"是","tone":"on"},"4:2":{"text":"是","tone":"on"},"4:3":{"text":"是","tone":"on"},"4:4":{"text":"免运费","tone":"on"},"5:0":{"text":"否","tone":"on"},"5:1":{"text":"是","tone":"on"},"5:2":{"text":"否","tone":"on"},"5:3":{"text":"否","tone":"on"},"5:4":{"text":"免运费","tone":"on"},"6:0":{"text":"是","tone":"on"},"6:1":{"text":"任意","tone":"mute"},"6:2":{"text":"是","tone":"on"},"6:3":{"text":"任意","tone":"mute"},"6:4":{"text":"10 元","tone":"on"},"7:0":{"text":"否","tone":"on"},"7:1":{"text":"否","tone":"on"},"7:2":{"text":"否","tone":"on"},"7:3":{"text":"是","tone":"on"},"7:4":{"text":"12 元","tone":"on"},"8:0":{"text":"否","tone":"on"},"8:1":{"text":"否","tone":"on"},"8:2":{"text":"是","tone":"on"},"8:3":{"text":"任意","tone":"mute"}},"emptyText":"?","cellW":116},"issues":[{"id":"conflict","severity":"critical","title":"R3 与 R5 互相矛盾","why":"非会员、满 99、偏远地区、生鲜的订单同时满足两条规则：R3 收 15 元，R5 免运费。实际结果取决于代码里谁写在前面。","location":"shipping/rules.ts:18 与 :31","fix":"给 R3 加上“非生鲜”条件，或明确 R5 优先并在代码中按优先级排序。","targets":["row:2","row:4"]},{"id":"gap","severity":"warn","title":"非会员、不满 99、偏远地区：没有任何规则","why":"这种组合落不进任何一行，目前运费按 0 计算，等于白送。","location":"shipping/rules.ts — 无匹配时返回 0","fix":"补一条规则（建议 20 元），并让“无匹配”抛错而不是返回 0。","targets":["row:8"]},{"id":"dup","severity":"info","title":"R6 与 R2 完全相同","why":"两行的条件和结果一模一样，改运费时容易只改其中一条。","location":"shipping/rules.ts:36","fix":"删除 R6。","targets":["row:5","row:1"]}]},"sequence":{"diagram":{"kind":"sequence","actors":[{"id":"user","label":"用户"},{"id":"order","label":"订单服务"},{"id":"stock","label":"库存服务"},{"id":"pay","label":"支付服务"},{"id":"bank","label":"银行网关"},{"id":"mq","label":"消息队列"}],"messages":[{"id":"m1","from":"user","to":"order","label":"提交订单"},{"id":"m2","from":"order","to":"stock","label":"锁定库存"},{"id":"m3","from":"stock","to":"order","label":"已锁定，返回余量","dashed":true},{"id":"m4","from":"order","to":"pay","label":"发起扣款"},{"id":"m5","from":"pay","to":"bank","label":"扣款请求（未设超时）"},{"id":"m6","from":"order","to":"pay","label":"3 秒无响应，重试扣款"},{"id":"m7","from":"pay","to":"bank","label":"扣款请求（第 2 次，无幂等号）"},{"id":"m8","from":"bank","to":"pay","label":"扣款成功 × 2","dashed":true},{"id":"m9","from":"pay","to":"order","label":"支付成功","dashed":true},{"id":"m10","from":"order","to":"stock","label":"查询库存余量"},{"id":"m11","from":"order","to":"mq","label":"发布“订单已支付”"},{"id":"m12","from":"order","to":"user","label":"下单成功","dashed":true}]},"issues":[{"id":"double-charge","severity":"critical","title":"重试会让用户被扣两次钱","why":"第一次扣款请求其实还在银行处理中，订单服务等了 3 秒就重发。两次请求没有带同一个幂等号，银行当成两笔交易，都成功了。","location":"order/checkout.ts:102  retry(() => pay.charge(order))","fix":"每个订单生成一个幂等号，重试时带同一个；支付服务收到重复幂等号直接返回上次结果。","targets":["m6","m7","m8"]},{"id":"no-timeout","severity":"warn","title":"调用银行网关没有设置超时","why":"银行变慢时，支付服务的连接会被全部占住，其他订单也无法支付。","location":"payment/bank-client.ts:15  fetch(url, { body })","fix":"设置 2 秒超时，并保证它短于上游订单服务的 3 秒。","targets":["m5"]},{"id":"lost-event","severity":"warn","title":"订单已改成“已支付”，但消息可能没发出去","why":"写库和发消息是分开的两步。消息队列短暂不可用时，订单状态已提交，仓库和通知却永远收不到事件。","location":"order/checkout.ts:118","fix":"把待发消息与订单写在同一个事务里，由后台任务可靠投递。","targets":["m11"]},{"id":"redundant","severity":"info","title":"库存余量查了第二次","why":"第 3 步的返回里已经带了余量，这次往返是多余的。","location":"order/checkout.ts:112","fix":"复用锁库存时返回的余量。","targets":["m10"]}]},"erd":{"diagram":{"kind":"graph","width":1220,"height":640,"nodes":[{"id":"users","label":"users","shape":"table","x":120,"y":120,"fields":["id","email","level"]},{"id":"orders","label":"orders","shape":"table","x":500,"y":150,"fields":["id","user_id","coupon_id","status","total","legacy_flag"]},{"id":"coupons","label":"coupons","shape":"table","x":120,"y":380,"fields":["id","code","amount"]},{"id":"order_items","label":"order_items","shape":"table","x":840,"y":130,"fields":["id","order_id","sku_id","qty"]},{"id":"skus","label":"skus","shape":"table","x":1100,"y":130,"fields":["id","name","price","stock"]},{"id":"payments","label":"payments","shape":"table","x":500,"y":470,"fields":["id","order_id","amount","channel"]},{"id":"audit_log_old","label":"audit_log_old","shape":"table","x":960,"y":480,"fields":["id","payload","created_at"]}],"edges":[{"id":"r-orders-users","from":"orders","to":"users","label":"user_id · 无索引"},{"id":"r-orders-coupons","from":"orders","to":"coupons","label":"coupon_id"},{"id":"r-items-orders","from":"order_items","to":"orders","label":"order_id"},{"id":"r-items-skus","from":"order_items","to":"skus","label":"sku_id"},{"id":"r-pay-orders","from":"payments","to":"orders","label":"order_id · 不唯一"}]},"issues":[{"id":"no-index","severity":"critical","title":"orders.user_id 没有索引","why":"“我的订单”页面每次都按 user_id 查询。订单表 420 万行，没有索引就是整表扫一遍，这是该页面平均 2.3 秒的直接原因。","location":"orders 表 — user_id 列","fix":"在 orders(user_id, created_at) 上建联合索引。","targets":["r-orders-users","orders"]},{"id":"not-unique","severity":"warn","title":"一个订单可以有多条支付记录","why":"payments.order_id 没有唯一约束，重复回调会插入第二条，财务对账时金额翻倍。","location":"payments 表 — order_id 列","fix":"为 (order_id, channel) 加唯一约束，重复回调改为更新。","targets":["r-pay-orders","payments"]},{"id":"unused-field","severity":"info","title":"orders.legacy_flag 没有任何代码读写","why":"遗留字段每行都占空间，也让新同事误以为它有业务含义。","location":"orders 表 — legacy_flag 列","fix":"确认线上无读取后删除该列。","targets":["orders"]},{"id":"orphan-table","severity":"info","title":"audit_log_old 是孤立的表","why":"与任何表都没有关联，也没有代码引用，却有 1,900 万行。","location":"audit_log_old 表","fix":"归档后删除。","targets":["audit_log_old"]}]},"waterfall":{"diagram":{"kind":"waterfall","total":1840,"spans":[{"id":"root","label":"POST /orders","depth":0,"start":0,"dur":1840},{"id":"auth","label":"auth.verify","depth":1,"start":0,"dur":40},{"id":"user","label":"users.get","depth":1,"start":40,"dur":30},{"id":"coupon","label":"coupons.get","depth":1,"start":70,"dur":110},{"id":"address","label":"address.get","depth":1,"start":180,"dur":120},{"id":"stock","label":"checkStock（循环 12 件商品）","depth":1,"start":300,"dur":720},{"id":"sku-0","label":"SELECT * FROM skus WHERE id = ?  #1","depth":2,"start":300,"dur":58},{"id":"sku-1","label":"SELECT * FROM skus WHERE id = ?  #2","depth":2,"start":360,"dur":58},{"id":"sku-2","label":"SELECT * FROM skus WHERE id = ?  #3","depth":2,"start":420,"dur":58},{"id":"sku-3","label":"SELECT * FROM skus WHERE id = ?  #4","depth":2,"start":480,"dur":58},{"id":"sku-4","label":"SELECT * FROM skus WHERE id = ?  #5","depth":2,"start":540,"dur":58},{"id":"sku-5","label":"SELECT * FROM skus WHERE id = ?  #6","depth":2,"start":600,"dur":58},{"id":"sku-6","label":"SELECT * FROM skus WHERE id = ?  #7","depth":2,"start":660,"dur":58},{"id":"sku-7","label":"SELECT * FROM skus WHERE id = ?  #8","depth":2,"start":720,"dur":58},{"id":"sku-8","label":"SELECT * FROM skus WHERE id = ?  #9","depth":2,"start":780,"dur":58},{"id":"sku-9","label":"SELECT * FROM skus WHERE id = ?  #10","depth":2,"start":840,"dur":58},{"id":"sku-10","label":"SELECT * FROM skus WHERE id = ?  #11","depth":2,"start":900,"dur":58},{"id":"sku-11","label":"SELECT * FROM skus WHERE id = ?  #12","depth":2,"start":960,"dur":58},{"id":"price","label":"pricing.calc","depth":1,"start":1020,"dur":60},{"id":"gateway","label":"paymentGateway.charge","depth":1,"start":1080,"dur":620},{"id":"insert","label":"INSERT INTO orders","depth":1,"start":1700,"dur":60},{"id":"mail","label":"smtp.send 下单邮件","depth":1,"start":1760,"dur":80}]},"issues":[{"id":"n-plus-1","severity":"critical","title":"循环里逐件查商品：12 次查询花了 720 毫秒","why":"图上那一排阶梯状的小条就是特征：每件商品单独查一次数据库。购物车越大越慢，占了整个请求 39% 的时间。","location":"order/check-stock.ts:14  for (const item of items) await db.sku(item.id)","fix":"改成一次查询：WHERE id IN (...)，预计从 720 毫秒降到 60 毫秒左右。","targets":["stock","sku-0","sku-1","sku-2","sku-3","sku-4","sku-5","sku-6","sku-7","sku-8","sku-9","sku-10","sku-11"]},{"id":"serial","severity":"warn","title":"三次互不相关的查询排着队执行","why":"查用户、查优惠券、查地址彼此没有依赖，却一个等一个，共 260 毫秒；同时发出只需要最慢那个的 120 毫秒。","location":"order/checkout.ts:31-33","fix":"用 Promise.all 同时发起这三个查询。","targets":["user","coupon","address"]},{"id":"slow-gateway","severity":"warn","title":"最慢的一段：同步等待支付网关 620 毫秒","why":"这是单段最长的条。用户一直看着转圈，而网关偶尔会慢到 5 秒以上。","location":"order/checkout.ts:58","fix":"先返回“支付处理中”，由网关回调更新结果。","targets":["gateway"]},{"id":"sync-mail","severity":"info","title":"发邮件挡在响应前面","why":"用户不需要等邮件发完才看到下单成功。","location":"order/checkout.ts:74","fix":"放到后台任务里发送。","targets":["mail"]}]},"flame":{"diagram":{"kind":"flame","frames":[{"id":"handle","label":"handleRequest","depth":0,"start":0,"width":100},{"id":"build","label":"buildReport","depth":1,"start":0,"width":92},{"id":"respond","label":"respond","depth":1,"start":92,"width":8},{"id":"load","label":"loadOrders","depth":2,"start":0,"width":18},{"id":"format","label":"formatRows","depth":2,"start":18,"width":60},{"id":"csv","label":"writeCsv","depth":2,"start":78,"width":14},{"id":"query","label":"db.query","depth":3,"start":0,"width":14},{"id":"hydrate","label":"hydrate","depth":3,"start":14,"width":4},{"id":"date","label":"formatDate","depth":3,"start":18,"width":34},{"id":"totals","label":"calcTotals","depth":3,"start":52,"width":14},{"id":"escape","label":"escapeCell","depth":3,"start":66,"width":12},{"id":"concat","label":"字符串 +=","depth":3,"start":78,"width":12},{"id":"intl","label":"new Intl.DateTimeFormat","depth":4,"start":18,"width":31},{"id":"clone","label":"JSON.parse(JSON.stringify)","depth":4,"start":52,"width":11}]},"issues":[{"id":"intl","severity":"critical","title":"每一行都新建一次日期格式化器，占 31% 的时间","why":"最宽的那块就是热点。创建格式化器很贵，报表有 5 万行就创建了 5 万次，而它们的配置完全相同。","location":"report/format.ts:9  new Intl.DateTimeFormat('zh-CN', opts).format(d)","fix":"在函数外创建一次并复用，这一块会从 31% 降到 1% 以下。","targets":["intl","date"]},{"id":"clone","severity":"warn","title":"用序列化再解析的方式做深拷贝，占 11%","why":"为了“不改到原数据”把每个订单整个拷贝了一遍，但后面只读了两个字段。","location":"report/totals.ts:21","fix":"直接读取需要的字段，不做拷贝。","targets":["clone","totals"]},{"id":"concat","severity":"info","title":"用 += 拼接整份文件，占 12%","why":"字符串越拼越长，每次追加都要重新分配内存。","location":"report/csv.ts:33","fix":"把每行放进数组，最后 join 一次；或改为流式写出。","targets":["concat","csv"]}]},"blast":{"diagram":{"kind":"graph","width":880,"height":800,"rings":[{"cx":440,"cy":400,"r":385,"label":"不受影响"},{"cx":440,"cy":400,"r":300,"label":"间接受影响"},{"cx":440,"cy":400,"r":185,"label":"直接受影响"}],"nodes":[{"id":"redis","label":"Redis 会话缓存","sub":"单实例 · 无副本","x":440,"y":400,"w":156,"h":56},{"id":"login","label":"登录服务","w":128,"x":317,"y":314},{"id":"cart","label":"购物车服务","w":128,"x":563,"y":314},{"id":"limiter","label":"限流器","sub":"故障时全部拒绝","h":52,"w":128,"x":440,"y":520},{"id":"gateway","label":"API 网关","w":128,"x":440,"y":645},{"id":"order","label":"订单服务","sub":"可降级却没做","h":52,"w":128,"x":685,"y":400},{"id":"pay","label":"支付服务","w":128,"x":562,"y":188},{"id":"admin","label":"后台管理","w":128,"x":199,"y":443},{"id":"report","label":"报表服务","w":128,"x":704,"y":622},{"id":"search","label":"搜索服务","w":128,"x":176,"y":622}],"edges":[{"id":"b-login","from":"login","to":"redis"},{"id":"b-cart","from":"cart","to":"redis"},{"id":"b-limiter","from":"limiter","to":"redis"},{"id":"b-gateway","from":"gateway","to":"limiter"},{"id":"b-order","from":"order","to":"cart"},{"id":"b-pay","from":"pay","to":"cart","label":"只为读购物车金额"},{"id":"b-admin","from":"admin","to":"login"}]},"issues":[{"id":"spof","severity":"critical","title":"Redis 挂掉会带倒 9 个服务中的 7 个","why":"它是单实例、没有副本，却坐在图的正中心。一次重启就会让登录、购物车、下单、支付同时不可用。","location":"infra/redis.tf — replicas = 0","fix":"启用主从副本和自动切换；会话读取失败时回退到签名令牌。","targets":["redis","b-login","b-cart","b-limiter"]},{"id":"fail-closed","severity":"critical","title":"限流器读不到 Redis 时拒绝所有请求","why":"这让一个缓存故障升级成了全站不可用：网关的每个请求都被限流器挡住，连不依赖 Redis 的页面也打不开。","location":"gateway/rate-limit.ts:27  catch { return deny() }","fix":"故障时改为放行并打告警，或退回到网关本机的内存计数。","targets":["limiter","gateway","b-gateway"]},{"id":"needless","severity":"warn","title":"支付服务因为一个金额字段被拖进爆炸范围","why":"支付只是为了读购物车里的金额才依赖购物车服务，而这个金额在订单里已经有了。","location":"payment/charge.ts:19  cart.getTotal(userId)","fix":"改为使用订单上的金额，去掉对购物车服务的依赖。","targets":["pay","b-pay"]},{"id":"no-fallback","severity":"info","title":"订单服务可以降级但没有做","why":"购物车内容在数据库里也有一份，缓存不可用时本可以直接读库。","location":"order/cart-reader.ts:8","fix":"缓存读取失败时回退到数据库查询。","targets":["order","b-order"]}]},"permission":{"diagram":{"kind":"grid","rowTitle":"角色","colTitle":"能做什么","rows":["访客","买家","客服","仓库","运营","财务","管理员"],"cols":["查看商品","下单","查看他人订单","修改订单金额","退款","导出用户数据","改库存","配置优惠","管理账号"],"cells":{"0:0":{"text":"✓","tone":"on"},"1:0":{"text":"✓","tone":"on"},"1:1":{"text":"✓","tone":"on"},"2:0":{"text":"✓","tone":"on"},"2:2":{"text":"✓","tone":"on"},"2:3":{"text":"✓","tone":"on"},"2:4":{"text":"✓","tone":"on"},"3:0":{"text":"✓","tone":"on"},"3:2":{"text":"✓","tone":"on"},"3:4":{"text":"✓","tone":"on"},"3:6":{"text":"✓","tone":"on"},"4:0":{"text":"✓","tone":"on"},"4:5":{"text":"✓","tone":"on"},"4:7":{"text":"✓","tone":"on"},"5:0":{"text":"✓","tone":"on"},"5:2":{"text":"✓","tone":"on"},"6:0":{"text":"✓","tone":"on"},"6:1":{"text":"✓","tone":"on"},"6:2":{"text":"✓","tone":"on"},"6:3":{"text":"✓","tone":"on"},"6:4":{"text":"✓","tone":"on"},"6:5":{"text":"✓","tone":"on"},"6:6":{"text":"✓","tone":"on"},"6:7":{"text":"✓","tone":"on"},"6:8":{"text":"✓","tone":"on"}},"cellW":112},"issues":[{"id":"cs-amount","severity":"critical","title":"客服可以修改订单金额","why":"客服既能改金额又能退款，一个人就能把订单改成 0 元再退全款，没有第二个人复核。","location":"auth/policies.ts:44  support: ['order:amount:write']","fix":"收回客服的改金额权限；确需改价时走运营审批。","targets":["2:3"]},{"id":"warehouse-refund","severity":"warn","title":"仓库角色有退款权限","why":"仓库的工作不涉及资金，这个勾很可能是复制客服配置时带过来的。","location":"auth/policies.ts:51","fix":"移除仓库的退款权限。","targets":["3:4"]},{"id":"ops-export","severity":"warn","title":"运营可以导出全部用户数据","why":"导出包含手机号和地址，目前没有脱敏、没有数量上限，也没有留下操作记录。","location":"admin/export.ts:12","fix":"导出时脱敏，单次限制条数，并写入审计日志。","targets":["4:5"]},{"id":"finance-gap","severity":"warn","title":"财务反而不能退款","why":"这一格是空的：最应该处理退款的角色没有权限，所以大家才把退款权限发给了客服和仓库。","location":"auth/policies.ts:58","fix":"给财务加上退款权限，再回收其他角色的。","targets":["5:4"]}]},"hotspot":{"diagram":{"kind":"scatter","xLabel":"改动频率（近 90 天提交次数）→","yLabel":"复杂度 →","dangerLabel":"高危区：又乱又常改","points":[{"id":"order-service","label":"order-service.ts","x":88,"y":90,"r":26},{"id":"discount","label":"discount.ts","x":73,"y":76,"r":18},{"id":"payment-callback","label":"payment-callback.ts","x":60,"y":85,"r":16},{"id":"utils","label":"utils/index.ts","x":93,"y":38,"r":22},{"id":"legacy-export","label":"legacy-export.ts","x":6,"y":88,"r":20},{"id":"report","label":"report.ts","x":44,"y":54,"r":12},{"id":"coupon-repo","label":"coupon-repo.ts","x":27,"y":46,"r":9},{"id":"notify","label":"notify.ts","x":39,"y":33,"r":8},{"id":"db","label":"db.ts","x":14,"y":42,"r":8},{"id":"sku","label":"sku.ts","x":21,"y":27,"r":7},{"id":"cart","label":"cart.ts","x":31,"y":21,"r":9},{"id":"user","label":"user.ts","x":36,"y":12,"r":6},{"id":"routes","label":"routes.ts","x":56,"y":14,"r":10},{"id":"address","label":"address.ts","x":11,"y":10,"r":5}]},"issues":[{"id":"order-service","severity":"critical","title":"order-service.ts：最复杂，也改得最勤","why":"2,300 行，近 90 天被 9 个人改了 61 次，其中 14 次是修 bug。右上角的文件每次改动都在高风险地带施工。","location":"order/order-service.ts","fix":"先为下单主流程补测试，再按“创建 / 支付 / 取消”拆成三个文件。","targets":["order-service"]},{"id":"discount","severity":"critical","title":"discount.ts：分支多且每次活动都要改","why":"圈复杂度 48，每次促销都要进来加一个 if。分支流程图里的两个逻辑问题都出在这里。","location":"pricing/discount.ts","fix":"把折扣规则改成数据配置，代码只负责按规则计算。","targets":["discount"]},{"id":"payment-callback","severity":"warn","title":"payment-callback.ts 正在滑向高危区","why":"复杂度已经很高，最近一个月的改动频率翻了一倍。","location":"payment/payment-callback.ts","fix":"趁改动还不算多，先补上幂等和状态校验的测试。","targets":["payment-callback"]},{"id":"utils","severity":"warn","title":"utils/index.ts：不复杂但人人都在改","why":"改动频率全项目最高，合并冲突的头号来源。","location":"utils/index.ts","fix":"按职责拆分，减少多人同时改同一个文件。","targets":["utils"]},{"id":"legacy","severity":"info","title":"legacy-export.ts：很复杂但没人碰","why":"左上角的文件暂时不危险，但也没人敢动。依赖图显示它已没有引用。","location":"legacy-export/legacy-export.ts","fix":"确认后删除，而不是重构。","targets":["legacy-export"]}]},"routes":{"diagram":{"kind":"graph","width":1240,"height":560,"nodes":[{"id":"/","label":"/","x":520,"y":60,"w":176},{"id":"/products","label":"/products","x":120,"y":190,"w":176},{"id":"/cart","label":"/cart","x":360,"y":190,"w":176},{"id":"/orders","label":"/orders","x":600,"y":190,"w":176,"sub":"需登录","h":52},{"id":"/admin","label":"/admin","x":890,"y":190,"w":176,"sub":"需管理员","h":52},{"id":"/promo/2023-1111","label":"/promo/2023-1111","x":1130,"y":190,"w":176,"sub":"没有入口","h":52,"ghost":true},{"id":"/products/$id","label":"/products/$id","x":120,"y":330,"w":176},{"id":"/checkout","label":"/checkout","x":360,"y":330,"w":176,"sub":"需登录","h":52},{"id":"/orders/$id","label":"/orders/$id","x":600,"y":330,"w":176,"sub":"需登录","h":52},{"id":"/admin/orders","label":"/admin/orders","x":790,"y":330,"w":176,"sub":"需管理员","h":52},{"id":"/admin/refunds","label":"/admin/refunds","x":990,"y":330,"w":176,"sub":"未检查角色","h":52},{"id":"/checkout/pay","label":"/checkout/pay","x":360,"y":470,"w":176,"sub":"可直接打开","h":52},{"id":"/orders/$id/invoice","label":"/orders/$id/invoice","x":600,"y":470,"w":176,"sub":"未检查登录","h":52}],"edges":[{"id":"p1","from":"/","to":"/products"},{"id":"p2","from":"/","to":"/cart"},{"id":"p3","from":"/","to":"/orders"},{"id":"p4","from":"/","to":"/admin"},{"id":"p5","from":"/products","to":"/products/$id"},{"id":"p6","from":"/cart","to":"/checkout"},{"id":"p7","from":"/orders","to":"/orders/$id"},{"id":"p8","from":"/admin","to":"/admin/orders"},{"id":"p9","from":"/admin","to":"/admin/refunds"},{"id":"p10","from":"/checkout","to":"/checkout/pay"},{"id":"p11","from":"/orders/$id","to":"/orders/$id/invoice"}]},"issues":[{"id":"invoice","severity":"critical","title":"发票页不检查登录，改网址里的编号就能看别人的发票","why":"它的上级页面都要求登录，唯独这一页没有。发票上有姓名、地址和购买明细。","location":"routes/orders.$id.invoice.tsx — 缺少登录与归属校验","fix":"加上登录检查，并确认订单属于当前用户。","targets":["/orders/$id/invoice","p11"]},{"id":"refunds","severity":"critical","title":"退款管理页只要登录就能进","why":"/admin 下的其他页面都检查管理员身份，这一页漏了。普通买家知道网址就能操作退款。","location":"routes/admin.refunds.tsx:9","fix":"把管理员检查放到 /admin 这一层统一处理，子页面不再各写各的。","targets":["/admin/refunds","p9"]},{"id":"pay-direct","severity":"warn","title":"支付页可以跳过结算直接打开","why":"没有订单上下文时页面显示“应付 ¥NaN”，点击支付会报错。","location":"routes/checkout.pay.tsx","fix":"没有待支付订单时跳回购物车。","targets":["/checkout/pay","p10"]},{"id":"orphan","severity":"info","title":"两年前的活动页还在线上，但没有任何入口","why":"没有箭头指向它。页面仍会被搜索引擎收录，上面的价格早已失效。","location":"routes/promo.2023-1111.tsx","fix":"删除页面，并把旧网址跳转到首页。","targets":["/promo/2023-1111"]}]}}}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("atlas-data").textContent);
+const ORDER = { critical: 0, warn: 1, info: 2 };
+const SEVL = { critical: "严重", warn: "警告", info: "提示" };
+const SEVS = ["critical", "warn", "info"];
+const app = document.getElementById("app");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const cellById = Object.fromEntries(D.cells.map((c) => [c.id, c]));
+const domainName = (id) => (D.domains.find((d) => d.id === id) || {}).name || id;
+
+function countIssues(issues) {
+  const n = { critical: 0, warn: 0, info: 0 };
+  for (const i of issues) n[i.severity]++;
+  return n;
+}
+function worst(issues) {
+  let w = null;
+  for (const i of issues) if (w === null || ORDER[i.severity] < ORDER[w]) w = i.severity;
+  return w;
+}
+const sortIssues = (issues) => [...issues].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+function buildMarks(issues) {
+  const marks = {};
+  for (const i of issues) for (const t of i.targets) if (!marks[t] || ORDER[i.severity] < ORDER[marks[t]]) marks[t] = i.severity;
+  return marks;
+}
+function countsHtml(n) {
+  return `<div class="counts">${SEVS.map((s) => `<span class="count" data-sev="${s}"><i class="dot"></i>${SEVL[s]} <b>${n[s]}</b></span>`).join("")}</div>`;
+}
+
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--card)" stroke="var(--border)"/><g fill="none" stroke="var(--primary)" stroke-width="2"><path d="M9 9h14M9 9v14M9 23l14-14M23 9v14"/></g><circle cx="9" cy="9" r="3" fill="var(--primary)"/><circle cx="23" cy="9" r="3" fill="var(--primary)"/><circle cx="9" cy="23" r="3" fill="var(--primary)"/><circle cx="23" cy="23" r="3" fill="var(--warn)"/></svg>`;
+const G = (inner) => `<svg class="glyph" viewBox="0 0 56 36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${inner}</svg>`;
+const GLYPH = {
+  "网": G(`<path d="M10 9L28 19L45 8M28 19L12 29M28 19L46 28M10 9L12 29"/><g fill="currentColor"><circle cx="10" cy="9" r="3.5"/><circle cx="45" cy="8" r="3.5"/><circle cx="28" cy="19" r="4.5"/><circle cx="12" cy="29" r="3.5"/><circle cx="46" cy="28" r="3.5"/></g>`),
+  "层": G(`<rect x="3" y="3" width="50" height="30" rx="15"/><rect x="11" y="8" width="34" height="20" rx="10"/><rect x="20" y="13" width="16" height="10" rx="5" fill="currentColor"/>`),
+  "轴": G(`<path d="M4 3v30" opacity=".5"/><rect x="4" y="5" width="18" height="6" rx="1.5" fill="currentColor"/><rect x="16" y="15" width="26" height="6" rx="1.5" fill="currentColor"/><rect x="36" y="25" width="16" height="6" rx="1.5" fill="currentColor"/>`),
+  "格": G([0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${5 + c * 12}" y="${3 + r * 11}" width="9" height="8" rx="1.5"${(r * 4 + c) % 3 === 0 || (r === 1 && c === 2) ? ' fill="currentColor"' : ""}/>`).join("")).join("")),
+  "流": G(`<rect x="3" y="12" width="13" height="12" rx="2"/><path d="M16 18h6M34 18h6M28 24v6h12"/><path d="M28 12l6 6-6 6-6-6z" fill="currentColor"/><rect x="40" y="12" width="13" height="12" rx="2"/>`),
+  "树": G(`<rect x="3" y="3" width="28" height="30" rx="2" fill="currentColor"/><rect x="34" y="3" width="19" height="17" rx="2"/><rect x="34" y="23" width="8" height="10" rx="2"/><rect x="45" y="23" width="8" height="10" rx="2"/>`),
+};
+
+/* ---------- home: the matrix ---------- */
+function renderHome() {
+  const all = Object.values(D.samples).flatMap((s) => s.issues);
+  const n = countIssues(all);
+  const score = Math.max(0, Math.round(100 - (n.critical * 2.2 + n.warn * 0.9 + n.info * 0.3)));
+  const drawn = D.cells.filter((c) => c.drawn).length;
+  const forms = D.forms.map((f) => `<div class="form">${GLYPH[f.form]}<h3>${f.form}</h3><p>${esc(f.sees)}</p><p class="ex">${esc(f.examples)}</p></div>`).join("");
+  const domains = D.domains.map((d) => {
+    const cells = D.cells.filter((c) => c.domain === d.id);
+    const items = cells.map((c) => {
+      const head = `<div class="row">${GLYPH[c.form]}<span class="tag">${c.form}</span></div><h4>${esc(c.chart)}</h4><div class="para">${esc(c.paradigm)}</div>`;
+      if (!c.drawn) return `<div class="cell todo" title="${esc(c.reveals)}">${head}<div class="foot">待绘制</div></div>`;
+      const issues = D.samples[c.id].issues;
+      const k = countIssues(issues);
+      const w = worst(issues);
+      const foot = SEVS.filter((s) => k[s]).map((s) => `<span class="count" data-sev="${s}"><i class="dot"></i>${k[s]}</span>`).join("");
+      return `<a class="cell drawn" href="#/view/${c.id}"${w ? ` data-sev="${w}"` : ""} title="${esc(c.reveals)}" aria-label="${esc(c.chart)}：${issues.length} 个问题">${head}<div class="foot">${foot}</div></a>`;
+    }).join("");
+    return `<section class="domain" id="domain-${d.id}"><div class="domain-head"><div class="letter">${d.id}</div><h2>${esc(d.name)}</h2><p>${cells.length} 种图</p></div><div class="cells">${items}</div></section>`;
+  }).join("");
+  app.innerHTML = `<div class="home">
+    <header class="top">
+      <div class="brand">${LOGO}<span>图鉴 Atlas</span></div>
+      <span class="chip"><b>${esc(D.project.name)}</b> · ${esc(D.project.desc)}</span>
+      <span class="spacer"></span>
+      <div class="score"><strong>${score}</strong><span>/ 100 健康分</span></div>
+      ${countsHtml(n)}
+    </header>
+    <div class="lead"><h1>换一种形态，同一个项目就换一张图</h1><p>${D.domains.length} 个领域、${D.cells.length} 种工程范式，全部落到六种一眼能读懂的形态上。已绘制 ${drawn} 张，点开任意一张，问题直接标在图上。</p></div>
+    <div class="forms">${forms}</div>
+    ${domains}
+  </div>`;
+}
+
+/* ---------- diagram renderers: one per form ---------- */
+let ctx = { marks: {}, active: null };
+function el(ids, label, inner, extraClass) {
+  let sev, pick;
+  for (const id of ids) {
+    const s = ctx.marks[id];
+    if (s && (!sev || ORDER[s] < ORDER[sev])) { sev = s; pick = id; }
+  }
+  const isActive = ctx.active !== null && ids.some((id) => ctx.active.has(id));
+  const cls = ["el", extraClass || "", ctx.active !== null && !isActive ? "dim" : "", isActive ? "active" : ""].filter(Boolean).join(" ");
+  const a = sev ? ` data-sev="${sev}" data-pick="${esc(pick)}" role="button" tabindex="0" aria-label="${SEVL[sev]}：${esc(label)}"` : "";
+  return `<g class="${cls}" data-el="${esc(ids[0])}"${a}>${inner}</g>`;
+}
+const marker = (id) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${id.endsWith("none") ? "var(--line)" : `var(--${id.split("-")[1]})`}"/></marker>`;
+const MARKERS = `<defs>${["arrow-none", "arrow-critical", "arrow-warn", "arrow-info"].map(marker).join("")}</defs>`;
+const arrowFor = (id) => `url(#arrow-${ctx.marks[id] || "none"})`;
+const svgWrap = (w, h, inner) => ({ w, h, svg: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${MARKERS}${inner}</svg>` });
+
+function nodeDims(n) {
+  if (n.shape === "table") return { w: n.w || 190, h: 30 + (n.fields || []).length * 22 };
+  if (n.shape === "diamond") return { w: n.w || 170, h: n.h || 72 };
+  return { w: n.w || 132, h: n.h || 44 };
+}
+function borderPoint(n, to) {
+  const { w, h } = nodeDims(n);
+  const dx = to.x - n.x, dy = to.y - n.y;
+  if (!dx && !dy) return { x: n.x, y: n.y };
+  const hw = w / 2 + 5, hh = h / 2 + 5;
+  const t = n.shape === "diamond" ? 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh) : Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
+  return { x: n.x + dx * t, y: n.y + dy * t };
+}
+function edgeGeo(a, b, curve) {
+  if (!curve) {
+    const p0 = borderPoint(a, b), p1 = borderPoint(b, a);
+    return { d: `M${p0.x} ${p0.y}L${p1.x} ${p1.y}`, lx: (p0.x + p1.x) / 2, ly: (p0.y + p1.y) / 2 };
+  }
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const c = { x: (a.x + b.x) / 2 - ((b.y - a.y) / len) * curve, y: (a.y + b.y) / 2 + ((b.x - a.x) / len) * curve };
+  const p0 = borderPoint(a, c), p1 = borderPoint(b, c);
+  return { d: `M${p0.x} ${p0.y}Q${c.x} ${c.y} ${p1.x} ${p1.y}`, lx: 0.25 * p0.x + 0.5 * c.x + 0.25 * p1.x, ly: 0.25 * p0.y + 0.5 * c.y + 0.25 * p1.y };
+}
+function drawGraph(d) {
+  const byId = Object.fromEntries(d.nodes.map((n) => [n.id, n]));
+  let out = "";
+  for (const b of d.bands || []) out += `<rect class="band" x="10" y="${b.y}" width="${d.width - 20}" height="${b.h}" rx="8"/><text class="m" x="26" y="${b.y + 22}">${esc(b.label)}</text>`;
+  for (const r of d.rings || []) out += `<circle class="ring" cx="${r.cx}" cy="${r.cy}" r="${r.r}"/><text class="m" x="${r.cx}" y="${r.cy - r.r + 20}" text-anchor="middle">${esc(r.label)}</text>`;
+  for (const e of d.edges) {
+    const a = byId[e.from], b = byId[e.to];
+    if (!a || !b) continue;
+    const g = edgeGeo(a, b, e.curve);
+    out += el([e.id], e.label || `${a.label} → ${b.label}`,
+      `<path class="hit" d="${g.d}" stroke-width="14"/><path class="edge${e.dashed ? " dash" : ""}" d="${g.d}" marker-end="${arrowFor(e.id)}"/>` +
+      (e.label ? `<text class="m sv halo" x="${g.lx}" y="${g.ly}" text-anchor="middle" dominant-baseline="middle">${esc(e.label)}</text>` : ""));
+  }
+  for (const n of d.nodes) {
+    const { w, h } = nodeDims(n);
+    const x = n.x - w / 2, y = n.y - h / 2;
+    let body;
+    if (n.shape === "diamond") body = `<polygon class="shape" points="${n.x},${y} ${x + w},${n.y} ${n.x},${y + h} ${x},${n.y}"/>`;
+    else if (n.shape === "table") body = `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><line class="edge" x1="${x}" x2="${x + w}" y1="${y + 28}" y2="${y + 28}"/>` + (n.fields || []).map((f, i) => `<text class="m" x="${x + 12}" y="${y + 46 + i * 22}">${esc(f)}</text>`).join("");
+    else body = `<rect class="shape" x="${x}" y="${y}" width="${w}" height="${h}" rx="${n.shape === "pill" ? h / 2 : 6}"/>`;
+    const ly = n.shape === "table" ? y + 15 : n.sub ? n.y - 8 : n.y;
+    body += `<text class="${n.shape === "table" ? "b" : ""}" x="${n.x}" y="${ly}" text-anchor="middle" dominant-baseline="central">${esc(n.label)}</text>`;
+    if (n.sub) body += `<text class="s" x="${n.x}" y="${n.y + 11}" text-anchor="middle" dominant-baseline="central">${esc(n.sub)}</text>`;
+    if (ctx.marks[n.id]) body += `<circle class="badge" cx="${x + w - 2}" cy="${y + 2}" r="9"/><text class="bang" x="${x + w - 2}" y="${y + 2}" text-anchor="middle" dominant-baseline="central">!</text>`;
+    out += el([n.id], n.label, body, n.ghost ? "ghost" : "");
+  }
+  return svgWrap(d.width, d.height, out);
+}
+
+function drawGrid(d) {
+  const pad = 20, headW = 150, headH = 64, ch = 44, cw = d.cellW || 96;
+  const x0 = pad + headW, y0 = pad + headH;
+  const W = pad * 2 + headW + d.cols.length * cw, H = pad * 2 + headH + d.rows.length * ch;
+  let out = `<text class="m" x="${pad}" y="${y0 - 16}">${esc(d.rowTitle)} ↓</text><text class="m" x="${x0}" y="${pad + 14}">${esc(d.colTitle)} →</text>`;
+  d.cols.forEach((col, c) => {
+    out += el([`col:${c}`], col, `<rect x="${x0 + c * cw}" y="${y0}" width="${cw}" height="${d.rows.length * ch}" fill="transparent" pointer-events="none"/><text class="sv" x="${x0 + c * cw + cw / 2}" y="${y0 - 16}" text-anchor="middle">${esc(col)}</text>`);
+  });
+  d.rows.forEach((row, r) => {
+    out += el([`row:${r}`], row, `<rect x="${x0}" y="${y0 + r * ch}" width="${d.cols.length * cw}" height="${ch}" fill="transparent" pointer-events="none"/><text class="sv" x="${x0 - 14}" y="${y0 + r * ch + ch / 2}" text-anchor="end" dominant-baseline="central">${esc(row)}</text>`);
+  });
+  d.rows.forEach((row, r) => d.cols.forEach((col, c) => {
+    const id = `${r}:${c}`, cell = d.cells[id];
+    const diag = d.diagonal && r === c;
+    const text = cell ? cell.text : diag ? "" : d.emptyText || "";
+    const box = diag ? "c-diag" : cell ? (cell.tone === "on" ? "c-on" : "c-mute") : "c-empty";
+    const tcls = cell && cell.tone === "on" ? (cell.text === "●" ? "pri" : "") : "m";
+    out += el([id, `row:${r}`, `col:${c}`], `${row} × ${col}`,
+      `<rect class="cellbox ${box}${!cell && !diag && d.emptyText ? " dash" : ""}" x="${x0 + c * cw + 2}" y="${y0 + r * ch + 2}" width="${cw - 4}" height="${ch - 4}" rx="4"/><text class="sv ${tcls}" x="${x0 + c * cw + cw / 2}" y="${y0 + r * ch + ch / 2}" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`);
+  }));
+  return svgWrap(W, H, out);
+}
+
+function drawSequence(d) {
+  const x0 = 100, gap = 190, top = 120, step = 54;
+  const W = x0 * 2 + (d.actors.length - 1) * gap, H = top + d.messages.length * step + 20;
+  const xOf = (id) => x0 + Math.max(0, d.actors.findIndex((a) => a.id === id)) * gap;
+  let out = "";
+  for (const a of d.actors) {
+    const x = xOf(a.id);
+    out += `<line class="gridline" x1="${x}" x2="${x}" y1="60" y2="${H - 10}" style="stroke-dasharray:4 5"/><rect class="shape" x="${x - 65}" y="20" width="130" height="40" rx="6"/><text x="${x}" y="40" text-anchor="middle" dominant-baseline="central">${esc(a.label)}</text>`;
+  }
+  d.messages.forEach((m, i) => {
+    const y = top + i * step, x1 = xOf(m.from), x2 = xOf(m.to), dir = x2 > x1 ? 1 : -1;
+    out += el([m.id], m.label,
+      `<rect x="${Math.min(x1, x2)}" y="${y - 26}" width="${Math.abs(x2 - x1)}" height="34" fill="transparent"/><line class="edge${m.dashed ? " dash" : ""}" x1="${x1 + dir * 2}" x2="${x2 - dir * 4}" y1="${y}" y2="${y}" marker-end="${arrowFor(m.id)}"/><text class="sv halo" x="${(x1 + x2) / 2}" y="${y - 11}" text-anchor="middle">${i + 1}. ${esc(m.label)}</text>`);
+  });
+  return svgWrap(W, H, out);
+}
+
+function drawWaterfall(d) {
+  const pad = 20, labelW = 330, timeW = 820, top = 56, rowH = 28;
+  const W = pad * 2 + labelW + timeW + 70, H = top + d.spans.length * rowH + pad;
+  const t0 = pad + labelW, k = timeW / d.total;
+  let out = "";
+  for (let t = 0; t <= d.total; t += 200) out += `<line class="gridline" x1="${t0 + t * k}" x2="${t0 + t * k}" y1="${top - 12}" y2="${H - pad}"/><text class="m" style="font-size:11px" x="${t0 + t * k}" y="${top - 22}" text-anchor="middle">${t} ms</text>`;
+  d.spans.forEach((s, i) => {
+    const y = top + i * rowH, x = t0 + s.start * k, w = Math.max(3, s.dur * k);
+    out += el([s.id], s.label,
+      `<rect x="${pad}" y="${y}" width="${W - pad * 2}" height="${rowH}" fill="transparent"/><text class="sv${s.depth ? " m" : ""}" x="${pad + s.depth * 16}" y="${y + rowH / 2}" dominant-baseline="central">${esc(s.label)}</text><rect class="bar${s.depth ? "" : " root"}" x="${x}" y="${y + 6}" width="${w}" height="${rowH - 12}" rx="3"/><text class="m" style="font-size:11px" x="${x + w + 8}" y="${y + rowH / 2}" dominant-baseline="central">${s.dur} ms</text>`);
+  });
+  return svgWrap(W, H, out);
+}
+
+const textWidth = (s) => [...s].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? 12.5 : 7.3), 0);
+function fitLabel(label, room) {
+  if (textWidth(label) <= room) return label;
+  let out = "";
+  for (const ch of label) {
+    if (textWidth(out + ch + "…") > room) break;
+    out += ch;
+  }
+  return out.length >= 2 ? out + "…" : "";
+}
+function drawFlame(d) {
+  const pad = 20, top = 44, width = 1100, rowH = 36, unit = width / 100;
+  const depth = Math.max(...d.frames.map((f) => f.depth)) + 1;
+  let out = `<text class="m" x="${pad}" y="26">宽度 = 占用的 CPU 时间 · 越往下调用越深</text>`;
+  for (const f of d.frames) {
+    const x = pad + f.start * unit, y = top + f.depth * rowH, w = f.width * unit - 2;
+    const full = `${f.label} · ${f.width}%`;
+    out += el([f.id], full, `<title>${esc(full)}</title><rect class="frame" x="${x}" y="${y}" width="${w}" height="${rowH - 3}" rx="3"/><text class="sv" x="${x + 8}" y="${y + (rowH - 3) / 2}" dominant-baseline="central">${esc(fitLabel(full, w - 16) || fitLabel(f.label, w - 16))}</text>`);
+  }
+  return svgWrap(pad * 2 + width, top + depth * rowH + pad, out);
+}
+
+function drawScatter(d) {
+  const L = 70, T = 30, PW = 820, PH = 520;
+  const px = (x) => L + (x / 100) * PW, py = (y) => T + (1 - y / 100) * PH;
+  let out = `<rect class="band" style="stroke-dasharray:none" x="${L}" y="${T}" width="${PW}" height="${PH}"/>`;
+  for (const v of [25, 50, 75]) out += `<line class="gridline" x1="${px(v)}" x2="${px(v)}" y1="${T}" y2="${T + PH}"/><line class="gridline" x1="${L}" x2="${L + PW}" y1="${py(v)}" y2="${py(v)}"/>`;
+  out += `<rect class="danger" x="${px(50)}" y="${T}" width="${PW / 2}" height="${PH / 2}"/><text x="${px(50) + 12}" y="${T + 22}" style="fill:var(--critical)">${esc(d.dangerLabel)}</text>`;
+  out += `<text class="m" x="${L + PW}" y="${T + PH + 34}" text-anchor="end">${esc(d.xLabel)}</text><text class="m" x="${L - 22}" y="${T}" text-anchor="end" transform="rotate(-90 ${L - 22} ${T})">${esc(d.yLabel)}</text>`;
+  for (const p of d.points) {
+    const flip = p.x > 70;
+    out += el([p.id], p.label, `<circle class="pt" cx="${px(p.x)}" cy="${py(p.y)}" r="${p.r}"/><text class="m sv" x="${px(p.x) + (flip ? -(p.r + 8) : p.r + 8)}" y="${py(p.y)}" text-anchor="${flip ? "end" : "start"}" dominant-baseline="central">${esc(p.label)}</text>`);
+  }
+  return svgWrap(L + PW + 40, T + PH + 60, out);
+}
+const DRAW = { graph: drawGraph, grid: drawGrid, sequence: drawSequence, waterfall: drawWaterfall, flame: drawFlame, scatter: drawScatter };
+
+/* ---------- view page ---------- */
+const V = { id: null, issues: [], selected: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
+
+function renderView(id) {
+  const cell = cellById[id];
+  const sample = D.samples[id];
+  V.id = id;
+  V.issues = sortIssues(sample.issues);
+  V.selected = null;
+  ctx = { marks: buildMarks(sample.issues), active: null };
+  const side = D.domains.map((d) => {
+    const items = D.cells.filter((c) => c.domain === d.id && c.drawn);
+    if (!items.length) return "";
+    return `<h5>${d.id} · ${esc(d.name)}</h5>` + items.map((c) => {
+      const w = worst(D.samples[c.id].issues);
+      return `<a class="item" href="#/view/${c.id}"${c.id === id ? ' aria-current="page"' : ""}><i class="dot"${w ? ` data-sev="${w}"` : ""}></i><span class="name">${esc(c.chart)}</span><span class="f">${c.form}</span></a>`;
+    }).join("");
+  }).join("");
+  const pair = cell.pair ? cellById[cell.pair] : null;
+  const seg = pair ? `<nav class="seg" aria-label="切换形态">${[cell, pair].sort((a, b) => (a.form === "格") - (b.form === "格")).map((c) => `<a href="#/view/${c.id}"${c.id === id ? ' aria-current="page"' : ""}>${c.form} · ${esc(c.chart)}</a>`).join("")}</nav>` : "";
+  app.innerHTML = `<div class="view">
+    <nav class="side" aria-label="已绘制的图"><a class="brand" href="#/">${LOGO}<span>图鉴 Atlas</span></a><a class="item" href="#/"><span class="name">← 返回矩阵</span></a>${side}</nav>
+    <main class="stage">
+      <header class="stage-head">
+        <div class="title"><div class="crumb"><a href="#/">矩阵</a> / ${cell.domain} ${esc(domainName(cell.domain))} / ${esc(cell.paradigm)}</div>
+          <h1>${esc(cell.chart)}<span class="tag">${cell.form}</span></h1>
+          <p>这张图擅长看出：${esc(cell.reveals)}</p></div>
+        ${seg}
+      </header>
+      <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span> <span style="opacity:.4">|</span> 滚轮缩放 · 拖动平移 · 双击复位</div></div>
+    </main>
+    <aside class="panel"><div class="panel-head"><h2>问题清单 · ${V.issues.length}</h2>${countsHtml(countIssues(V.issues))}</div><div id="issues"></div></aside>
+  </div>`;
+  drawDiagram();
+  drawIssues();
+  initCanvas();
+}
+
+function drawDiagram() {
+  const out = DRAW[D.samples[V.id].diagram.kind](D.samples[V.id].diagram);
+  V.size = { w: out.w, h: out.h };
+  const inner = document.getElementById("inner");
+  inner.style.width = out.w + "px";
+  inner.style.height = out.h + "px";
+  inner.innerHTML = out.svg;
+}
+function drawIssues() {
+  document.getElementById("issues").innerHTML = V.issues.map((i) => {
+    const open = i.id === V.selected;
+    return `<div class="issue${open ? " open" : ""}" data-sev="${i.severity}" data-issue="${esc(i.id)}">
+      <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${SEVL[i.severity]}</span><span class="ttl">${esc(i.title)}</span></span></button>
+      ${open ? `<dl class="detail"><dt>为什么是问题</dt><dd>${esc(i.why)}</dd><dt>位置</dt><dd class="loc">${esc(i.location)}</dd><dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button></dl>` : ""}
+    </div>`;
+  }).join("");
+}
+function select(issueId, panTo) {
+  V.selected = issueId;
+  const issue = V.issues.find((i) => i.id === issueId);
+  ctx.active = issue ? new Set(issue.targets) : null;
+  drawDiagram();
+  drawIssues();
+  if (!issue) return;
+  const row = document.querySelector(`.issue[data-issue="${CSS.escape(issueId)}"]`);
+  if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (panTo) focusOn(issue.targets[0]);
+}
+
+/* ---------- canvas: pan, zoom about the cursor, pinch ---------- */
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function applyView(animate) {
+  const inner = document.getElementById("inner");
+  if (!inner) return;
+  inner.classList.toggle("anim", !!animate);
+  inner.style.transform = `translate(${V.view.x}px, ${V.view.y}px) scale(${V.view.k})`;
+  document.getElementById("zoom").textContent = Math.round(V.view.k * 100) + "%";
+}
+function fit(animate) {
+  const c = document.getElementById("canvas");
+  // Never start so small that labels are unreadable; a diagram that overflows starts at its top-left.
+  const k = clamp(Math.min((c.clientWidth - 64) / V.size.w, (c.clientHeight - 64) / V.size.h), 0.7, 1.25);
+  V.view = { k, x: Math.max(24, (c.clientWidth - V.size.w * k) / 2), y: Math.max(24, (c.clientHeight - V.size.h * k) / 2) };
+  applyView(animate);
+}
+function zoomAt(px, py, factor) {
+  const next = clamp(V.view.k * factor, 0.25, 3), r = next / V.view.k;
+  V.view = { k: next, x: px - (px - V.view.x) * r, y: py - (py - V.view.y) * r };
+  applyView(false);
+}
+function focusOn(elId) {
+  const c = document.getElementById("canvas");
+  const t = c.querySelector(`[data-el="${CSS.escape(elId)}"]`);
+  if (!t) return;
+  const a = c.getBoundingClientRect(), b = t.getBoundingClientRect();
+  V.view.x += a.left + a.width / 2 - (b.left + b.width / 2);
+  V.view.y += a.top + a.height / 2 - (b.top + b.height / 2);
+  applyView(true);
+}
+function initCanvas() {
+  const c = document.getElementById("canvas");
+  const pointers = new Map();
+  let drag = null, suppress = false;
+  fit(false);
+  c.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+    const r = c.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-dy * 0.0015));
+  }, { passive: false });
+  c.addEventListener("pointerdown", (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    suppress = false;
+    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  c.addEventListener("pointermove", (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const cur = { x: e.clientX, y: e.clientY };
+    if (pointers.size === 1 && drag) {
+      if (!drag.moved && Math.hypot(cur.x - drag.x, cur.y - drag.y) < 4) return;
+      if (!drag.moved) { drag.moved = true; c.setPointerCapture(e.pointerId); c.classList.add("dragging"); }
+      V.view.x += cur.x - prev.x;
+      V.view.y += cur.y - prev.y;
+      applyView(false);
+    } else if (pointers.size === 2) {
+      const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)[1];
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y), after = Math.hypot(cur.x - other.x, cur.y - other.y);
+      const r = c.getBoundingClientRect();
+      if (before > 0) zoomAt((cur.x + other.x) / 2 - r.left, (cur.y + other.y) / 2 - r.top, after / before);
+      if (drag) drag.moved = true;
+    }
+    pointers.set(e.pointerId, cur);
+  });
+  const end = (e) => {
+    pointers.delete(e.pointerId);
+    if (drag && drag.moved) suppress = true;
+    if (pointers.size === 0) { drag = null; c.classList.remove("dragging"); }
+  };
+  c.addEventListener("pointerup", end);
+  c.addEventListener("pointercancel", end);
+  c.addEventListener("click", (e) => {
+    if (suppress) { suppress = false; return; }
+    const g = e.target.closest("[data-pick]");
+    if (g) pick(g.dataset.pick);
+    else if (V.selected) select(null, false);
+  });
+  c.addEventListener("dblclick", () => fit(true));
+  c.addEventListener("keydown", (e) => {
+    const g = e.target.closest && e.target.closest("[data-pick]");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g.dataset.pick); }
+  });
+}
+function pick(elId) {
+  const issue = V.issues.find((i) => i.targets.includes(elId));
+  if (issue) select(issue.id, false);
+}
+
+/* ---------- panel clicks, copy, routing ---------- */
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove();
+    return ok;
+  }
+}
+function fixPrompt(issue) {
+  const cell = cellById[V.id];
+  return `请修复 ${D.project.name} 项目中的这个${SEVL[issue.severity]}问题（来自「${cell.chart}」）：\n\n问题：${issue.title}\n原因：${issue.why}\n位置：${issue.location}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
+}
+app.addEventListener("click", async (e) => {
+  const copy = e.target.closest("[data-copy]");
+  if (copy) {
+    const issue = V.issues.find((i) => i.id === copy.dataset.copy);
+    toast((await copyText(fixPrompt(issue))) ? "已复制，可以直接粘贴给 AI" : "复制失败，请手动选择文字复制");
+    return;
+  }
+  const head = e.target.closest(".issue-head");
+  if (head) {
+    const id = head.parentElement.dataset.issue;
+    select(V.selected === id ? null : id, true);
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && V.id && V.selected) select(null, false);
+});
+function route() {
+  const m = location.hash.match(/^#\/view\/([\w-]+)$/);
+  if (m && D.samples[m[1]]) renderView(m[1]);
+  else { V.id = null; renderHome(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+window.addEventListener("resize", () => { if (V.id) fit(false); });
+route();
+</script>
+</body>
+</html>
