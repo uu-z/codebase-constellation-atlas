@@ -138,3 +138,66 @@ describe("projection", () => {
     expect(Atlas.recommend(shopcore, "module", "depends").form).toBe("layered");
   });
 });
+
+describe("object directory and contextual projections", () => {
+  it("lists every entity, trace and rule table from each project", () => {
+    for (const graph of [shopcore, zustand]) {
+      const ids = Atlas.directory(graph).items.map((x) => x.id).sort();
+      const expected = [...graph.entities, ...(graph.traces || []), ...(graph.tables || [])].map((x: { id: string }) => x.id).sort();
+      expect(ids).toEqual(expected);
+    }
+  });
+
+  it("keeps domains distinct from chart categories and never invents them", () => {
+    expect(Atlas.directory(shopcore).groups.some((g) => g.kind === "domain")).toBe(false);
+    const graph = clone(zustand);
+    graph.entities.push({ id: "domain:core", kind: "domain", name: "Core", source: { file: "architecture.md" }, origin: "observed" });
+    graph.relations.push({ id: "owns:src", kind: "contains", from: "domain:core", to: "mod:src", source: { file: "architecture.md" }, origin: "observed" });
+    expect(Atlas.directory(graph).groups.find((g) => g.kind === "domain")?.items.map((x) => x.id)).toEqual(["domain:core"]);
+    expect(Atlas.objectScope(graph, "domain:core").has("file:src/vanilla.ts")).toBe(true);
+  });
+
+  it("includes recursive descendants without looping on cyclic containment", () => {
+    const graph = clone(zustand);
+    graph.entities.push({ id: "child:nested", kind: "function", name: "nested", parent: "file:src/vanilla.ts" });
+    graph.relations.push({ id: "cyclic:contains", kind: "contains", from: "child:nested", to: "mod:src" });
+    expect(Atlas.objectScope(graph, "mod:src").has("child:nested")).toBe(true);
+  });
+
+  it("preserves boundary relationships and marks outside objects", () => {
+    const result = Atlas.projectObject(shopcore, "mod:order-svc");
+    const nodes = result.diagram['nodes'] as { id: string; external?: boolean }[];
+    expect(nodes.find((n) => n.id === "mod:payment-svc")?.external).toBe(true);
+    expect(nodes.find((n) => n.id === "mod:order-svc")?.external).toBe(false);
+    expect(Atlas.elementIds(result.diagram).has("dep:order-svc>payment-svc")).toBe(true);
+  });
+
+  it("automatically chooses state, function, rule and trace views", () => {
+    expect(Atlas.projectObject(shopcore, "sm:order").view).toBe("state-graph");
+    expect(Atlas.projectObject(shopcore, "sm:order", "state-matrix").diagram.kind).toBe("grid");
+    expect(Atlas.projectObject(zustand, "fn:persist.hydrate").view).toBe("flow");
+    for (const t of shopcore.traces) {
+      expect(Atlas.projectObject(shopcore, t.id).diagram.kind).toBe(t.kind === "interaction" ? "sequence" : t.kind === "request" ? "waterfall" : "flame");
+    }
+    expect(Atlas.projectObject(shopcore, "tb:shipping").view).toBe("decision");
+  });
+
+  it("retains isolated entities without inventing edges", () => {
+    const graph = clone(zustand);
+    graph.entities.push({ id: "lonely", kind: "event", name: "Lonely" });
+    const result = Atlas.projectObject(graph, "lonely");
+    expect(Atlas.elementIds(result.diagram).has("lonely")).toBe(true);
+    expect(result.diagram['edges']).toEqual([]);
+  });
+
+  it("opens every collected object in both projects with its own target retained", () => {
+    for (const graph of [shopcore, zustand]) {
+      for (const item of Atlas.directory(graph).items) {
+        const result = Atlas.projectObject(graph, item.id);
+        expect(result.item?.id).toBe(item.id);
+        expect(result.targets, item.id).toContain(item.id);
+        expect(Atlas.elementIds(result.diagram).size, item.id).toBeGreaterThan(0);
+      }
+    }
+  });
+});

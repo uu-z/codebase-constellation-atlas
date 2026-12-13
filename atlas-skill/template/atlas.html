@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>图鉴 Atlas — 用图读懂项目</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1a2b'/%3E%3Cpath d='M9 9h14M9 9v14M9 23l14-14M23 9v14' fill='none' stroke='%234fd8e8' stroke-width='2'/%3E%3Ccircle cx='9' cy='9' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='9' cy='23' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%23f2b93b'/%3E%3C/svg%3E">
-<meta name="description" content="把架构与工程范式抽象成六种图形形态，问题直接标在图上。">
+<meta name="description" content="从项目目录浏览领域、模块与实体，自动查看相关关系、流程与问题。">
 <style>
 :root {
   color-scheme: dark;
@@ -214,6 +214,56 @@ select { font: inherit; color: var(--fg); background: var(--card); border: 1px s
 .el.active .tile { stroke-width: 2.5; }
 .tframe { fill: none; stroke: var(--border); }
 .empty { padding: 60px 20px; text-align: center; color: var(--muted-fg); }
+
+/* Directory-first workspace */
+.object-view { grid-template-columns: 272px minmax(0, 1fr) 288px; }
+.object-view .side { display: block; padding: 18px 12px; }
+.side #project { width: 100%; margin: 0 0 12px; }
+.directory-search { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; margin-bottom: 14px; color: var(--muted-fg); }
+.directory-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 12px; }
+.directory-search input::placeholder { color: var(--muted-fg); }
+.directory-group { margin: 8px 0; }
+.directory-group > summary { padding: 7px 6px; cursor: pointer; color: var(--muted-fg); font-size: 12px; }
+.directory-group > summary span { float: right; font-family: var(--mono); }
+.branch > summary { list-style: none; position: relative; padding-left: 10px; cursor: pointer; }
+.branch > summary::before { content: '›'; position: absolute; left: 0; top: 6px; color: var(--muted-fg); }
+.branch[open] > summary::before { content: '⌄'; }
+.branch-children { margin-left: 12px; padding-left: 5px; border-left: 1px solid var(--border); }
+.object-icon { color: var(--primary); flex: none; }
+.object-count { font: 11px var(--mono); color: var(--c); min-width: 18px; text-align: right; }
+.directory-empty { padding: 12px; color: var(--muted-fg); }
+.object-view .stage-head { padding: 15px 18px; gap: 10px; }
+.object-view .stage-head h1 { display: block; overflow-wrap: anywhere; font-size: 20px; }
+.object-view .stage-head h1 .tag { display: inline-block; margin-left: 8px; vertical-align: middle; }
+.source-line, .crumb { overflow-wrap: anywhere; }
+.object-toolbar { min-height: 45px; padding: 9px 18px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border-bottom: 1px solid var(--border); font-size: 12px; }
+.icon-button { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted-fg); }
+.icon-button:hover { background: var(--raised); color: var(--fg); }
+.directory-open, .directory-close { display: none; }
+.external .shape { stroke: var(--muted-fg); stroke-dasharray: 4 4; fill: var(--bg); }
+.external text { fill: var(--muted-fg); }
+.external[data-sev] .shape { stroke-dasharray: 4 4; }
+.object-view .panel-head { padding: 16px 12px; }
+.object-view .counts { gap: 10px; }
+* { letter-spacing: 0; }
+@media (max-width: 1000px) {
+  .object-view { grid-template-columns: 252px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 30vh; }
+  .object-view .side { grid-row: 1 / 3; }
+  .object-view .panel { grid-column: 2; border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .object-view { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 28vh; }
+  .object-view .side { display: none; }
+  .object-view .side.mobile-open { display: block; position: fixed; inset: 0 auto 0 0; width: min(320px, 90vw); z-index: 9; box-shadow: 16px 0 32px color-mix(in oklab, var(--bg) 70%, transparent); }
+  .object-view .panel { grid-column: 1; }
+  .directory-open, .directory-close { display: inline-flex; }
+  .directory-close { margin-left: auto; }
+  .object-view .stage-head { padding: 10px 12px; flex-wrap: nowrap; align-items: flex-start; }
+  .object-view .stage-head .title { flex: 1 1 0; }
+  .object-view .stage-head h1 { font-size: 18px; }
+  .object-toolbar { padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { *, #inner.anim { transition: none; scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -277,87 +327,6 @@ const GLYPH = {
   "树": G(`<rect x="3" y="3" width="28" height="30" rx="2" fill="currentColor"/><rect x="34" y="3" width="19" height="17" rx="2"/><rect x="34" y="23" width="8" height="10" rx="2"/><rect x="45" y="23" width="8" height="10" rx="2"/>`),
 };
 
-/* ---------- home: the matrix, lit by what the graph contains ---------- */
-function renderHome() {
-  const g = P.graph;
-  const n = countIssues(P.findings);
-  const score = Math.max(0, Math.round(100 - (n.critical * 2.2 + n.warn * 0.9 + n.info * 0.3)));
-  const lit = CAT.cells.filter((c) => P.avail[c.id].state === "ready").length;
-  const forms = CAT.forms.map((f) => `<div class="form">${GLYPH[f.form]}<h3>${f.form}</h3><p>${esc(f.sees)}</p><p class="ex">${esc(f.examples)}</p></div>`).join("");
-  const domains = CAT.domains.map((d) => {
-    const cells = CAT.cells.filter((c) => c.domain === d.id);
-    const items = cells.map((c) => {
-      const a = P.avail[c.id];
-      const head = `<div class="row">${GLYPH[c.form]}<span class="tag">${c.form}</span></div><h4>${esc(c.chart)}</h4><div class="para">${esc(c.paradigm)}</div>`;
-      if (a.state === "none") return `<div class="cell todo" title="${esc(c.reveals)}">${head}<div class="foot">暂无投影配方</div></div>`;
-      if (a.state === "missing") return `<div class="cell missing" title="图谱里还缺：${esc(a.missing)}">${head}<div class="foot"><span class="why">缺数据：${esc(a.missing)}</span></div></div>`;
-      const scopes = Atlas.scopes(g, c.id);
-      const issues = (scopes.length ? scopes : [{ id: undefined }]).flatMap((s) => findingsFor(Atlas.project(g, c.id, s.id)));
-      const uniqIssues = [...new Set(issues)];
-      const k = countIssues(uniqIssues);
-      const w = worst(uniqIssues);
-      const foot = SEVS.filter((s) => k[s]).map((s) => `<span class="count" data-sev="${s}"><i class="dot"></i>${k[s]}</span>`).join("") || "没有发现问题";
-      return `<a class="cell drawn" href="${viewHref(c.id)}"${w ? ` data-sev="${w}"` : ""} title="${esc(c.reveals)}" aria-label="${esc(c.chart)}：${uniqIssues.length} 个问题">${head}<div class="foot">${foot}${scopes.length > 1 ? `<span>· ${scopes.length} 份</span>` : ""}</div></a>`;
-    }).join("");
-    return `<section class="domain" id="domain-${d.id}"><div class="domain-head"><div class="letter">${d.id}</div><h2>${esc(d.name)}</h2><p>${cells.length} 种图</p></div><div class="cells">${items}</div></section>`;
-  }).join("");
-  const picker = GRAPHS.length > 1
-    ? `<label class="chip">项目 <select id="project" aria-label="切换项目">${GRAPHS.map((x, i) => `<option value="${i}"${i === P.i ? " selected" : ""}>${esc(x.meta.project)}</option>`).join("")}</select></label>`
-    : `<span class="chip"><b>${esc(g.meta.project)}</b></span>`;
-  const auto = P.findings.filter((f) => f.auto).length;
-  app.innerHTML = `<div class="home">
-    <header class="top">
-      <div class="brand">${LOGO}<span>图鉴 Atlas</span></div>
-      ${picker}
-      <span class="chip">${esc(g.meta.description || "")}${g.meta.synthetic ? " · 虚构数据" : ""}${g.meta.commit ? ` · ${esc(String(g.meta.commit).slice(0, 7))}` : ""}</span>
-      <span class="spacer"></span>
-      <div class="score"><strong>${score}</strong><span>/ 100 健康分</span></div>
-      ${countsHtml(n)}
-    </header>
-    <div class="lead"><h1>一份图谱，随意投影成图</h1><p>这个项目被采集成 ${g.entities.length} 个实体、${g.relations.length} 条关系、${(g.traces || []).length} 条轨迹、${(g.tables || []).length} 张规则表。${CAT.cells.length} 种图里点亮了 ${lit} 种；${P.findings.length} 个问题中 ${auto} 个由检测器直接从图谱算出。把另一份图谱文件拖进页面即可换项目。</p></div>
-    <div class="forms">${forms}</div>
-    ${customPanel()}
-    ${domains}
-  </div>`;
-  wireCustom();
-  const sel = document.getElementById("project");
-  if (sel) sel.addEventListener("change", () => (location.hash = `#/p/${sel.value}`));
-}
-
-/* ---------- custom projection: what, linked by what, in which form ---------- */
-const CUSTOM = { kind: null, rel: "", form: null };
-function customPanel() {
-  const kinds = Atlas.kindsIn(P.graph).entities;
-  if (!kinds.length) return "";
-  if (!kinds.some((k) => k.kind === CUSTOM.kind)) {
-    // Start from the kind with the most relations among its own members: that makes the most telling first picture.
-    const linked = (k) => Atlas.relationKindsFor(P.graph, k.kind).length;
-    CUSTOM.kind = [...kinds].sort((a, b) => linked(b) - linked(a) || b.n - a.n)[0].kind;
-    CUSTOM.rel = "";
-    CUSTOM.form = null;
-  }
-  const rels = Atlas.relationKindsFor(P.graph, CUSTOM.kind);
-  if (CUSTOM.rel && !rels.includes(CUSTOM.rel)) CUSTOM.rel = "";
-  if (!CUSTOM.rel && rels.length && CUSTOM.form === null) CUSTOM.rel = rels[0];
-  const rec = Atlas.recommend(P.graph, CUSTOM.kind, CUSTOM.rel);
-  const form = CUSTOM.form || rec.form;
-  const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
-  return `<section class="custom" aria-label="自定义投影">
-    <h3>自定义投影</h3>
-    <label>看什么 <select id="c-kind">${kinds.map((k) => opt(k.kind, `${k.kind}（${k.n}）`, CUSTOM.kind)).join("")}</select></label>
-    <label>连什么 <select id="c-rel">${opt("", "不连线", CUSTOM.rel)}${rels.map((r) => opt(r, r, CUSTOM.rel)).join("")}</select></label>
-    <label>形态 <select id="c-form">${Object.entries(FORM_NAMES).map(([v, label]) => opt(v, label + (v === rec.form ? "（推荐）" : ""), form)).join("")}</select></label>
-    <span class="why">推荐理由：${esc(rec.reason)}</span>
-    <a class="btn" id="c-go" href="${href(`/custom/${encodeURIComponent(CUSTOM.kind)}/${encodeURIComponent(CUSTOM.rel || "-")}/${form}`)}">生成这张图</a>
-  </section>`;
-}
-function wireCustom() {
-  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("change", () => { fn(el.value); renderHome(); }); };
-  on("c-kind", (v) => { CUSTOM.kind = v; CUSTOM.rel = ""; CUSTOM.form = null; });
-  on("c-rel", (v) => { CUSTOM.rel = v; CUSTOM.form = v ? null : "-"; if (!v) CUSTOM.form = Atlas.recommend(P.graph, CUSTOM.kind, "").form; });
-  on("c-form", (v) => { CUSTOM.form = v; });
-}
-
 /* ---------- diagram renderers: one per visual form ---------- */
 let ctx = { marks: {}, active: null };
 function el(ids, label, inner, extraClass) {
@@ -368,7 +337,8 @@ function el(ids, label, inner, extraClass) {
   }
   const isActive = ctx.active !== null && ids.some((id) => ctx.active.has(id));
   const cls = ["el", extraClass || "", ctx.active !== null && !isActive ? "dim" : "", isActive ? "active" : ""].filter(Boolean).join(" ");
-  const a = sev ? ` data-sev="${sev}" data-pick="${esc(pick)}" role="button" tabindex="0" aria-label="${SEVL[sev]}：${esc(label)}"` : "";
+  const object = ids.find((id) => P.graph.entities.some((e) => e.id === id));
+  const a = `${sev ? ` data-sev="${sev}"` : ""}${object || pick ? ` data-pick="${esc(object || pick)}" role="button" tabindex="0" aria-label="${esc(label)}"` : ""}`;
   return `<g class="${cls}" data-el="${esc(ids[0])}"${a}>${inner}</g>`;
 }
 const marker = (id) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${id.endsWith("none") ? "var(--line)" : `var(--${id.split("-")[1]})`}"/></marker>`;
@@ -427,7 +397,7 @@ function drawGraph(d) {
     body += `<text class="${n.shape === "table" ? "b" : ""}" x="${n.x}" y="${ly}" text-anchor="middle" dominant-baseline="central">${esc(n.label)}</text>`;
     if (n.sub) body += `<text class="s" x="${n.x}" y="${n.y + 11}" text-anchor="middle" dominant-baseline="central">${esc(n.sub)}</text>`;
     if (ctx.marks[n.id]) body += `<circle class="badge" cx="${x + w - 2}" cy="${y + 2}" r="9"/><text class="bang" x="${x + w - 2}" y="${y + 2}" text-anchor="middle" dominant-baseline="central">!</text>`;
-    out += el([n.id], n.label, body, n.ghost ? "ghost" : "");
+    out += el([n.id], n.label, body, [n.ghost ? "ghost" : "", n.external ? "external" : ""].join(" "));
   }
   return svgWrap(d.width, d.height, out);
 }
@@ -548,63 +518,77 @@ const DRAW = { graph: drawGraph, grid: drawGrid, sequence: drawSequence, waterfa
 /* ---------- view page ---------- */
 const V = { on: false, diagram: null, title: "", issues: [], selected: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
 
-function sideNav(current) {
-  return CAT.domains.map((d) => {
-    const items = CAT.cells.filter((c) => c.domain === d.id && P.avail[c.id].state === "ready");
-    if (!items.length) return "";
-    return `<h5>${d.id} · ${esc(d.name)}</h5>` + items.map((c) => `<a class="item" href="${viewHref(c.id)}"${c.id === current ? ' aria-current="page"' : ""}><span class="name">${esc(c.chart)}</span><span class="f">${c.form}</span></a>`).join("");
-  }).join("");
+const D = { query: "", project: -1 };
+let currentObject = null;
+const objectHref = (id, view) => href(id ? `/o/${encodeURIComponent(id)}${view ? "/" + view : ""}` : "");
+function objectRow(item) {
+  const scope = Atlas.objectScope(P.graph, item.id);
+  (item.steps || item.rules || []).forEach((x) => scope.add(x.id));
+  const rels = P.graph.relations.filter((r) => scope.has(r.from) || scope.has(r.to));
+  rels.forEach((r) => scope.add(r.id));
+  const issues = P.findings.filter((f) => f.targets.some((t) => scope.has(t)));
+  const severity = worst(issues);
+  return `<a class="item object-item" href="${objectHref(item.id)}" data-object="${esc(item.id)}" title="${esc(item.name)} · ${esc(item.source && item.source.file || '')}"><span class="object-icon">${item.category === "trace" ? "↝" : item.kind === "module" || item.kind === "domain" ? "▧" : "◇"}</span><span class="name">${esc(item.name)}</span><span class="f">${esc(Atlas.KIND_NAMES[item.kind] || item.kind)}</span>${issues.length ? `<span class="object-count" data-sev="${severity}">${issues.length}</span>` : ""}</a>`;
 }
-function shell({ current, crumb, title, tag, desc, controls, diagram }) {
-  V.on = true;
-  V.diagram = diagram;
-  V.title = title;
-  V.issues = findingsFor(diagram);
-  V.selected = null;
-  ctx = { marks: buildMarks(V.issues), active: null };
-  app.innerHTML = `<div class="view">
-    <nav class="side" aria-label="可查看的图"><a class="brand" href="${href("")}">${LOGO}<span>图鉴 Atlas</span></a><a class="item" href="${href("")}"><span class="name">← 返回矩阵</span></a>${sideNav(current)}</nav>
-    <main class="stage">
-      <header class="stage-head">
-        <div class="title"><div class="crumb"><a href="${href("")}">矩阵</a> / ${crumb}</div>
-          <h1>${esc(title)}<span class="tag">${esc(tag)}</span>${diagram.note ? `<span class="pill-note">${esc(diagram.note)}</span>` : ""}</h1>
-          <p>${desc}</p></div>
-        ${controls}
-      </header>
-      ${diagram.advice ? `<p class="advice">${esc(diagram.advice)}</p>` : ""}
-      <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span> <span style="opacity:.4">|</span> 滚轮缩放 · 拖动平移 · 双击复位</div></div>
-    </main>
-    <aside class="panel"><div class="panel-head"><h2>问题清单 · ${V.issues.length}</h2>${countsHtml(countIssues(V.issues))}</div><div id="issues"></div></aside>
-  </div>`;
-  drawDiagram();
-  drawIssues();
-  initCanvas();
-}
-function renderView(cellId, scope) {
-  const cell = cellById[cellId];
-  const scopes = Atlas.scopes(P.graph, cellId);
-  const sc = scopes.find((s) => s.id === scope) || scopes[0];
-  const pair = cell.pair && P.avail[cell.pair].state === "ready" ? cellById[cell.pair] : null;
-  let controls = "";
-  if (scopes.length > 1) controls += `<label class="muted" style="font-size:12.5px">查看 <select id="scope" aria-label="选择要看的对象">${scopes.map((s) => `<option value="${esc(s.id)}"${s.id === sc.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>`;
-  if (pair) controls += `<nav class="seg" aria-label="切换形态">${[cell, pair].sort((a, b) => (a.form === "格") - (b.form === "格")).map((c) => `<a href="${viewHref(c.id)}"${c.id === cellId ? ' aria-current="page"' : ""}>${c.form} · ${esc(c.chart)}</a>`).join("")}</nav>`;
-  shell({
-    current: cellId, crumb: `${cell.domain} ${esc(domainName(cell.domain))} / ${esc(cell.paradigm)}`, title: sc && scopes.length ? `${cell.chart} · ${sc.name}` : cell.chart, tag: cell.form,
-    desc: `这张图擅长看出：${esc(cell.reveals)}`, controls, diagram: Atlas.project(P.graph, cellId, sc && sc.id),
-  });
-  const sel = document.getElementById("scope");
-  if (sel) sel.addEventListener("change", () => (location.hash = viewHref(cellId, sel.value)));
-}
-function renderCustom(kind, rel, form) {
-  let diagram;
-  try { diagram = Atlas.projectCustom(P.graph, { kind, rel: rel === "-" ? "" : rel, form }); } catch (_) { diagram = null; }
-  const usable = diagram && (diagram.kind !== "graph" || diagram.nodes.length) && (diagram.kind !== "scatter" || diagram.points.length) && (diagram.kind !== "treemap" || diagram.tiles.length) && (diagram.kind !== "grid" || diagram.rows.length);
-  if (!usable) {
-    V.on = false;
-    app.innerHTML = `<div class="home"><header class="top"><a class="brand" href="${href("")}">${LOGO}<span>图鉴 Atlas</span></a></header><p class="empty">这个组合画不出图：所选实体没有这种形态需要的数据。<br><a class="btn" style="margin-top:16px" href="${href("")}">返回矩阵重新选择</a></p></div>`;
-    return;
+function directoryContents() {
+  const dir = Atlas.directory(P.graph);
+  const q = D.query.trim().toLowerCase();
+  if (q) {
+    const matches = dir.items.filter((x) => [x.name, x.kind, Atlas.KIND_NAMES[x.kind], x.source && x.source.file].filter(Boolean).join(" ").toLowerCase().includes(q));
+    return `<h5>搜索结果 · ${matches.length}</h5>${matches.map(objectRow).join("") || '<p class="directory-empty">没有匹配的对象</p>'}`;
   }
-  shell({ current: null, crumb: "自定义投影", title: `${kind}${rel !== "-" ? ` × ${rel}` : ""}`, tag: FORM_NAMES[form] || form, desc: `自定义投影：取全部 ${esc(kind)} 实体${rel !== "-" ? `，用 ${esc(rel)} 关系相连` : ""}。`, controls: "", diagram });
+  const nested = (item, seen) => {
+    if (seen.has(item.id)) return "";
+    const next = new Set([...seen, item.id]);
+    const children = dir.items.filter((x) => x.parent === item.id || P.graph.relations.some((r) => r.kind === "contains" && r.from === item.id && r.to === x.id || r.kind === "belongs-to" && r.from === x.id && r.to === item.id));
+    return children.length ? `<details class="branch"><summary>${objectRow(item)}</summary><div class="branch-children">${children.map((x) => nested(x, next)).join("")}</div></details>` : objectRow(item);
+  };
+  const roots = dir.items.filter((x) => ["domain", "module"].includes(x.kind) && !dir.items.some((p) => ["domain", "module"].includes(p.kind) && (p.id === x.parent || P.graph.relations.some((r) => r.kind === "contains" && r.from === p.id && r.to === x.id || r.kind === "belongs-to" && r.from === x.id && r.to === p.id))));
+  return `${roots.length ? `<details open class="directory-group"><summary>领域与模块 <span>${roots.length}</span></summary>${roots.map((x) => nested(x, new Set())).join("")}</details>` : ""}
+    <h5>全部实体 · ${P.graph.entities.length}</h5>${dir.groups.filter((g) => g.items[0].category === "entity").map((g) => `<details class="directory-group" data-kind="${esc(g.kind)}"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}
+    ${dir.items.some((x) => x.category !== "entity") ? `<h5>流程与规则</h5>${dir.groups.filter((g) => g.items[0].category !== "entity").map((g) => `<details class="directory-group"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}` : ""}`;
+}
+function syncDirectory() {
+  document.querySelectorAll("[data-object]").forEach((row) => {
+    const active = row.dataset.object === currentObject;
+    if (active) { row.setAttribute("aria-current", "page"); let parent = row.parentElement; while (parent && parent.id !== "directory-list") { if (parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; } }
+    else row.removeAttribute("aria-current");
+  });
+  document.getElementById("project-root").setAttribute("aria-current", currentObject ? "false" : "page");
+}
+function directoryNav() {
+  return `<nav class="side" aria-label="项目目录"><div class="brand">${LOGO}<span>图鉴 Atlas</span><button class="directory-close icon-button" aria-label="关闭目录">×</button></div>
+    <select id="project" aria-label="切换项目">${GRAPHS.map((g, i) => `<option value="${i}"${i === P.i ? " selected" : ""}>${esc(g.meta.project)}</option>`).join("")}</select>
+    <label class="directory-search"><span>⌕</span><input id="directory-search" aria-label="搜索项目对象" placeholder="搜索名称、类型、出处" value="${esc(D.query)}"></label>
+    <a class="item" id="project-root" href="${href('')}"><span class="object-icon">⊞</span><span class="name">整个项目</span><span class="f">${P.graph.entities.length}</span></a>
+    <div id="directory-list">${directoryContents()}</div></nav>`;
+}
+function renderObject(id, preferred) {
+  const result = Atlas.projectObject(P.graph, id, preferred);
+  const item = result.item;
+  currentObject = item && item.id;
+  V.on = true; V.diagram = result.diagram; V.title = item ? item.name : P.graph.meta.project; V.selected = null;
+  const targets = new Set(result.targets);
+  V.issues = P.findings.filter((f) => f.targets.some((t) => targets.has(t)));
+  ctx = { marks: buildMarks(V.issues), active: null };
+  const oldSide = D.project === P.i ? document.querySelector('.side') : null;
+  if (D.project !== P.i) D.query = "";
+  D.project = P.i;
+  const ancestors = [];
+  let parent = item && item.parent;
+  const seen = new Set();
+  while (parent && !seen.has(parent)) { seen.add(parent); const e = P.graph.entities.find((x) => x.id === parent); if (!e) break; ancestors.unshift(e); parent = e.parent; }
+  const path = `<a href="${href('')}">${esc(P.graph.meta.project)}</a>${ancestors.map((x) => ` / <a href="${objectHref(x.id)}">${esc(x.name)}</a>`).join("")}${item ? ` / ${esc(item.name)}` : " / 项目总览"}`;
+  const source = item && item.source ? `${item.source.file}${item.source.line ? ":" + item.source.line : ""}` : `${P.graph.entities.length} 个实体 · ${P.graph.relations.length} 条关系 · ${(P.graph.traces || []).length} 条轨迹 · ${(P.graph.tables || []).length} 张规则表`;
+  app.innerHTML = `<div class="view object-view">${oldSide ? '<nav id="side-slot"></nav>' : directoryNav()}
+    <main class="stage"><header class="stage-head"><button class="directory-open icon-button" aria-label="打开项目目录" title="项目目录">☰</button><div class="title"><div class="crumb">${path}</div><h1>${esc(V.title)}<span class="tag">${item ? esc(Atlas.KIND_NAMES[item.kind] || item.kind) : '项目总览'}</span></h1><p class="source-line">${esc(source)}${item ? ` · ${item.origin === "observed" ? "代码中读到" : "推断"}` : P.graph.meta.synthetic ? ' · 虚构示例' : ' · 真实仓库'}</p></div>
+    ${item ? `<a class="icon-button back-object" href="${objectHref(ancestors.length ? ancestors[ancestors.length - 1].id : null)}" title="返回上一级" aria-label="返回上一级">↑</a>` : ''}</header>
+    <div class="object-toolbar"><span>${esc(result.views.find((x) => x.id === result.view).name)}</span>${result.views.length > 1 ? `<nav class="seg" aria-label="对象视角">${result.views.map((x) => `<a href="${objectHref(id, x.id)}"${x.id === result.view ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>` : ''}<span class="spacer"></span>${result.diagram.note ? `<span class="pill-note">${esc(result.diagram.note)}</span>` : ''}${result.diagram.nodes && result.diagram.nodes.some((x) => x.external) ? '<span class="muted">虚线边框：边界外对象</span>' : ''}</div>
+    <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span></div></div></main>
+    <aside class="panel"><div class="panel-head"><h2>相关问题 · ${V.issues.length}</h2>${countsHtml(countIssues(V.issues))}</div><div id="issues"></div></aside></div>`;
+  if (oldSide) document.getElementById('side-slot').replaceWith(oldSide);
+  syncDirectory();
+  drawDiagram(); drawIssues(); initCanvas();
 }
 
 function drawDiagram() {
@@ -624,7 +608,7 @@ function drawIssues() {
       <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${SEVL[i.severity]}${who}</span><span class="ttl">${esc(i.title)}</span></span></button>
       ${open ? `<dl class="detail"><dt>为什么是问题</dt><dd>${esc(i.why)}</dd><dt>出处</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}<dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button></dl>` : ""}
     </div>`;
-  }).join("") : `<p class="empty">这张图上没有发现问题。</p>`;
+  }).join("") : `<p class="empty">当前范围没有已记录的问题。</p>`;
 }
 function select(issueId, panTo) {
   V.selected = issueId;
@@ -650,7 +634,7 @@ function applyView(animate) {
 function fit(animate) {
   const c = document.getElementById("canvas");
   // Never start so small that labels are unreadable; a diagram that overflows starts at its top-left.
-  const k = clamp(Math.min((c.clientWidth - 64) / V.size.w, (c.clientHeight - 64) / V.size.h), 0.7, 1.25);
+  const k = clamp(Math.min((c.clientWidth - 40) / V.size.w, (c.clientHeight - 40) / V.size.h), currentObject ? 0.55 : 0.3, 1.25);
   V.view = { k, x: Math.max(24, (c.clientWidth - V.size.w * k) / 2), y: Math.max(24, (c.clientHeight - V.size.h * k) / 2) };
   applyView(animate);
 }
@@ -724,6 +708,7 @@ function initCanvas() {
   });
 }
 function pick(elId) {
+  if (P.graph.entities.some((e) => e.id === elId) && elId !== currentObject) { location.hash = objectHref(elId); return; }
   const issue = V.issues.find((i) => i.targets.includes(elId));
   if (issue) select(issue.id, false);
 }
@@ -754,6 +739,9 @@ async function copyText(text) {
 }
 const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity]}问题（来自「${V.title}」）：\n\n问题：${issue.title}\n原因：${issue.why}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
 app.addEventListener("click", async (e) => {
+  if (e.target.closest('.directory-open')) { document.querySelector('.side').classList.toggle('mobile-open'); return; }
+  if (e.target.closest('.directory-close')) { document.querySelector('.side').classList.remove('mobile-open'); return; }
+  if (e.target.closest('[data-object], #project-root')) document.querySelector('.side').classList.remove('mobile-open');
   const copy = e.target.closest("[data-copy]");
   if (copy) {
     const issue = V.issues.find((i) => i.id === copy.dataset.copy);
@@ -766,6 +754,8 @@ app.addEventListener("click", async (e) => {
     select(V.selected === id ? null : id, true);
   }
 });
+app.addEventListener("change", (e) => { if (e.target.id === "project") location.hash = `#/p/${e.target.value}`; });
+app.addEventListener("input", (e) => { if (e.target.id === "directory-search") { D.query = e.target.value; document.getElementById("directory-list").innerHTML = directoryContents(); syncDirectory(); } });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && V.on && V.selected) select(null, false);
 });
@@ -798,9 +788,7 @@ function route() {
   const i = parts[0] === "p" && GRAPHS[+parts[1]] ? +parts[1] : 0;
   useProject(i);
   const [kind, a, b, c] = parts.slice(2);
-  if (kind === "v" && cellById[a] && P.avail[a].state === "ready") renderView(a, b);
-  else if (kind === "custom" && a) renderCustom(a, b || "-", c || "layered");
-  else { V.on = false; renderHome(); }
+  renderObject(kind === "o" ? a : null, kind === "o" ? b : null);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

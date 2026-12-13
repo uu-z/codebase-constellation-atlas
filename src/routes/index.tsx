@@ -4,9 +4,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "图鉴 Atlas — 用图读懂项目" },
-      { name: "description", content: "把架构与工程范式抽象成六种图形形态，问题直接标在图上。" },
+      { name: "description", content: "从项目目录浏览领域、模块与实体，自动查看相关关系、流程与问题。" },
       { property: "og:title", content: "图鉴 Atlas — 用图读懂项目" },
-      { property: "og:description", content: "把架构与工程范式抽象成六种图形形态，问题直接标在图上。" },
+      { property: "og:description", content: "从项目目录浏览领域、模块与实体，自动查看相关关系、流程与问题。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

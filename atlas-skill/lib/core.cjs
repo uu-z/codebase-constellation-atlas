@@ -981,8 +981,82 @@
     return run(graph, { ...base, view: "graph", layout: "layered", group: "layer" });
   }
 
+  /* Object browsing: the directory and all views derive from the same graph. */
+  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表" };
+  function objectScope(graph, id) {
+    const ids = new Set(id ? [id] : graph.entities.map((e) => e.id));
+    if (!id) return ids;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const e of graph.entities) if (ids.has(e.parent) && !ids.has(e.id)) { ids.add(e.id); changed = true; }
+      for (const r of graph.relations) {
+        const child = r.kind === "contains" && ids.has(r.from) ? r.to : r.kind === "belongs-to" && ids.has(r.to) ? r.from : null;
+        if (child && !ids.has(child)) { ids.add(child); changed = true; }
+      }
+    }
+    return ids;
+  }
+  function directory(graph) {
+    const items = graph.entities.map((e) => ({ ...e, category: "entity" }));
+    items.push(...(graph.traces || []).map((t) => ({ ...t, category: "trace" })));
+    items.push(...(graph.tables || []).map((t) => ({ ...t, kind: "rules", category: "rules" })));
+    const groups = new Map();
+    for (const item of items) { if (!groups.has(item.kind)) groups.set(item.kind, []); groups.get(item.kind).push(item); }
+    return { items, groups: [...groups].map(([kind, list]) => ({ kind, name: KIND_NAMES[kind] || kind, items: list })) };
+  }
+  function objectViews(graph, id) {
+    const item = directory(graph).items.find((e) => e.id === id);
+    if (item && item.category === "trace") return [{ id: item.kind === "interaction" ? "sequence" : item.kind === "request" ? "waterfall" : "flame", name: item.kind === "interaction" ? "调用往来" : item.kind === "request" ? "请求耗时" : "采样耗时" }];
+    if (item && item.category === "rules") return [{ id: "decision", name: "规则" }];
+    if (item && item.kind === "machine" && graph.entities.some((e) => e.parent === id && e.kind === "state")) {
+      const views = [{ id: "state-graph", name: "状态流转" }];
+      if (graph.entities.some((e) => e.parent === id && e.kind === "event")) views.push({ id: "state-matrix", name: "完备性" });
+      return views;
+    }
+    if (item && item.kind === "function" && graph.entities.some((e) => e.parent === id && e.kind === "step")) return [{ id: "flow", name: "控制流" }];
+    const views = [{ id: "relations", name: "关系" }];
+    const ids = objectScope(graph, id);
+    const sub = { ...graph, entities: graph.entities.filter((e) => ids.has(e.id)) };
+    if ((!item || ["module", "domain"].includes(item.kind)) && available(sub, "hotspot").state === "ready") views.push({ id: "hotspot", name: "改动热点" });
+    return views;
+  }
+  function projectObject(graph, id, view) {
+    const item = directory(graph).items.find((e) => e.id === id);
+    const choices = objectViews(graph, id);
+    const chosen = choices.find((v) => v.id === view) || choices[0];
+    const inside = objectScope(graph, id);
+    let diagram;
+    if (chosen.id !== "relations") {
+      const sub = chosen.id === "hotspot" ? { ...graph, entities: graph.entities.filter((e) => inside.has(e.id)) } : graph;
+      diagram = project(sub, chosen.id, id || undefined);
+    } else if (!id) {
+      const kinds = graph.entities.some((e) => e.kind === "module") ? ["module", "domain"] : graph.entities.some((e) => e.kind === "service") ? ["service", "domain"] : uniq(graph.entities.map((e) => e.kind));
+      diagram = projectGraph(graph, index(graph), { nodes: kinds, edges: uniq(graph.relations.map((r) => r.kind)), layout: "layered", group: "layer" });
+    } else {
+      const visible = new Set(inside);
+      for (const r of graph.relations) if (inside.has(r.from) || inside.has(r.to)) { visible.add(r.from); visible.add(r.to); }
+      const sub = { ...graph, entities: graph.entities.filter((e) => visible.has(e.id)), relations: graph.relations.filter((r) => visible.has(r.from) && visible.has(r.to) && (inside.has(r.from) || inside.has(r.to))) };
+      diagram = projectGraph(sub, index(sub), { nodes: uniq(sub.entities.map((e) => e.kind)), edges: uniq(sub.relations.map((r) => r.kind)), layout: "layered-lr" });
+      for (const n of diagram.nodes) {
+        const e = sub.entities.find((x) => x.id === n.id);
+        n.external = !inside.has(n.id);
+        n.sub = `${n.external ? "外部 · " : ""}${KIND_NAMES[e.kind] || e.kind}`;
+        Object.assign(n, nodeSize(n));
+      }
+      // Re-layout after adding type labels, whose widths can exceed names.
+      diagram = finishGraph(diagram.nodes, diagram.edges.map((e) => { const copy = { ...e }; delete copy.points; delete copy.curve; return copy; }), layoutLayered(diagram.nodes, diagram.edges, { dir: "LR" }), {});
+      if (!sub.relations.length) diagram.note = "未采集到相关关系";
+    }
+    const targets = new Set([...inside, ...elementIds(diagram)]);
+    if (item && item.category === "trace") item.steps.forEach((s) => targets.add(s.id));
+    if (item && item.category === "rules") item.rules.forEach((r) => targets.add(r.id));
+    return { diagram, item: item || null, view: chosen.id, views: choices, targets: [...targets] };
+  }
+
   const Atlas = {
     SCHEMA, ORDER, CATALOG, RECIPES, textWidth, index, validate, runDetectors, mergeFindings, tableGaps,
+    directory, objectScope, objectViews, projectObject, KIND_NAMES,
     available, scopes, project, elementIds, kindsIn, relationKindsFor, recommend, projectCustom, nodeSize,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = Atlas;

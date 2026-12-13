@@ -38,3 +38,4 @@ use the editor.
 - A new diagram is a recipe in `RECIPES` keyed by its matrix cell id plus, only for a new visual form, a renderer in the template; a new problem type is a detector in `runDetectors` with a test in `src/test/atlas-core.test.ts`.
 - Every entity, relation, trace, table and finding carries a source file and an `origin`; traces state `measured`. The validator rejects graphs that break this, since it is what keeps collected data honest.
 - `src/routes/index.tsx` only frames `/atlas.html` in an iframe so the preview shows it; keep app logic out of the React side.
+- Object directory indexing, recursive scopes and automatic view selection live in the shared core; the template only presents them, so offline and Node consumers use the same graph-derived decisions.
