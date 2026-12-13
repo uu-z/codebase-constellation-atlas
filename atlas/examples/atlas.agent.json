@@ -1,7 +1,7 @@
 {
  "meta": {
-  "project": "atlas-skill",
-  "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构"
+  "project": "atlas",
+  "description": "The Atlas skill collecting itself (real code), checked against the medallion architecture"
  },
  "entities": [
   {
@@ -42,7 +42,7 @@
    },
    "source": {
     "file": "SKILL.md",
-    "line": 59
+    "line": 45
    },
    "origin": "observed"
   },
@@ -305,7 +305,7 @@
    },
    "source": {
     "file": "SKILL.md",
-    "line": 30
+    "line": 48
    },
    "origin": "observed"
   }

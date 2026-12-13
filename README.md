@@ -1,97 +1,140 @@
-# Atlas — the project's panoramic projection OS
+<h1 align="center">Atlas</h1>
+<h3 align="center">Ask your agent to map a repository. Get one offline page that shows how it works and what is worth fixing first.</h3>
 
-**An engineering-focused, enhanced alternative to Archify, delivered as an agent skill.** Install once, ask your agent to understand a repository, and get a source-backed offline workspace—not a pile of separate diagrams.
+<p align="center"><img src="docs/assets/atlas-home.png" alt="Atlas panorama of a repository: modules on the left, what to fix first in the middle, conclusions on the right" width="960" /></p>
 
-One graph connects architecture, performance, complexity, tests, dependencies, model behavior, and repair acceptance. Atlas is independent of Archify; it extends the project-analysis loop, not every Archify feature. [Comparison and boundaries](atlas-skill/reference/archify.md).
+<p align="center">
+  An agent skill · one self-contained HTML file · no account, no server, no dependencies<br/>
+  <a href="#start"><strong>Get started</strong></a> &nbsp;·&nbsp;
+  <a href="#what-you-get"><strong>What you get</strong></a> &nbsp;·&nbsp;
+  <a href="#atlas-and-archify"><strong>Atlas and Archify</strong></a> &nbsp;·&nbsp;
+  <a href="./README_ZH.md"><strong>简体中文</strong></a>
+</p>
 
-## Install the agent skill
+<a id="start"></a>
 
-Download **atlas-agent-skill.zip** and extract it. It contains `atlas/SKILL.md` at the skill root, with all runtime scripts and references bundled.
+## Install, then ask
 
-Ask your agent:
+**1. Install.** Paste this to your agent:
 
-> Install the Atlas skill from this extracted atlas directory into your supported skills directory. Then use Atlas to analyze the current repository, generate its offline panorama, inspect high-value problems, and report testing and acceptance gaps.
-
-The included installer needs only Node.js **22 or 24**:
-
-```sh
-node atlas/scripts/install.cjs --target "/path/to/your/agent/skills"
+```text
+Install Atlas for me by reading https://raw.githubusercontent.com/<owner>/atlas/main/llms.txt
 ```
 
-Use the parent directory your agent recognizes; the installer creates `<target>/atlas` and refuses existing installations. Reload your agent's skills if needed. No npm installation, cloud account, API key, server or website is required. Git is optional.
+Or run the installer yourself (`cursor`, `codex`, `claude-code`, `opencode`, `github-copilot`):
 
-This is a downloadable skill, not an already-published marketplace listing. Your agent must support SKILL.md discovery; we do not claim to have tested every agent host.
-
-## One request, first result
-
-From the project you want analyzed:
-
-> Use Atlas to understand this repository. Generate the project panorama, inspect architecture, N+1 and complexity hotspots, dependencies and reinvented utilities, test gaps, and repair acceptance. Enrich the graph from real code; do not invent measurements or run the project's code.
-
-The agent runs the bundled launcher, reads actual source for semantic facts, updates the graph, and returns **`atlas-output/atlas.html`**. Double-click it. Search an object, open its dossier, inspect who uses it, what flows through it, and what a change reaches. Runnable state-machine models can be simulated and counterexamples replayed.
-
-Generated files:
-
-- `atlas-output/atlas.collected.json`: bronze, static collection.
-- `atlas.agent.json` at the project root: bronze, agent-supplied facts with sources.
-- `atlas-output/atlas.graph.json`: validated silver graph.
-- `atlas-output/atlas.html`: offline gold projection.
-
-Do not edit generated conclusions. Update source-backed bronze fragments and rebuild.
-
-## What is enhanced
-
-- **Panoramic understanding:** a directory of project objects and cross-relation dossiers, not chart-type navigation.
-- **High-value engineering work:** N+1 and algorithm-cost suspicions, complexity/change-cost hotspots, measured-trace findings, and gain/effort rankings in real units.
-- **Testing:** source-linked tests, existing coverage reports, named rules and transitions, missing protection and model-derived test plans.
-- **Dependencies:** declared/used libraries, replacement impact, and confirmed opportunities to reuse established libraries.
-- **Behavior and acceptance:** guarded simulation, exhaustive model checks within bounds, counterexamples, scenarios, before/after evidence and failing acceptance gates.
-- **Medallion pipeline:** seven streams share bronze → silver → gold, one graph and one evidence ladder.
-
-Archify also has explainer pages, story/video exports and PR/MR walkthroughs that Atlas does not replicate. See the comparison rather than treating “enhanced” as a universal superset claim.
-
-## Manual use from the source repository
-
-The source checkout keeps runtime in `atlas-skill/`. These commands work without installing the skill:
-
-```sh
-node atlas-skill/scripts/atlas.cjs "/path/to/project" --out "/path/to/project/atlas-output"
-node atlas-skill/scripts/query.cjs "/path/to/project/atlas-output/atlas.graph.json" --top --json
+```bash
+npx -y skills@latest add <owner>/atlas --skill atlas --agent claude-code --global --copy --yes
 ```
 
-From an installed skill, replace `atlas-skill/scripts` with the absolute installed `atlas/scripts` path. Never resolve bundled scripts relative to the target project's working directory.
+**2. Ask.** Open your project and send:
 
-For a fictional demo:
-
-```sh
-node atlas-skill/scripts/build.cjs atlas-skill/examples/shopcore.graph.json -o atlas-demo.html
+```text
+Use Atlas to map this repository and tell me what is worth fixing first.
 ```
 
-For change investigation:
+You get `atlas-output/atlas.html`. Double-click it.
 
-```sh
-node atlas-skill/scripts/query.cjs "/path/to/project/atlas-output/atlas.graph.json" "src/example.ts" impact --json
-node atlas-skill/scripts/query.cjs "/path/to/project/atlas-output/atlas.graph.json" "src/example.ts" tests --json
-node atlas-skill/scripts/atlas.cjs "/path/to/project" --out "/path/to/project/atlas-output" --check
+**3. Keep going.** Stay in the same chat:
+
+```text
+Use Atlas: why is checkout slow? Show me the N+1 queries.
+Use Atlas: what breaks if I change src/orders/service.ts?
+Use Atlas: which risky code has no test protecting it?
+Use Atlas: where are we reinventing a library we already have?
+Use Atlas: I fixed the refund bug. Verify it is really done.
 ```
 
-Use actual collected ids or file paths. Queries support `about`, `impact`, `rules`, `model`, `accept`, `tests`, `deps`, and `--top`. Establish a normal baseline **before** editing and checking. First checks without a baseline fail. Unmet/undecidable goals, new violations, weakened guarantees and downgraded evidence also fail. Without declared goals, a passing check means the three gates passed—not that every historical issue is fixed.
+<a id="what-you-get"></a>
 
-## Boundaries
+## What you get
 
-Static import analysis focuses on JS/TS/Python; other supported source languages have limited collection. No existing report, trace or model means an empty stream, not success. Static N+1, O(n²), dead-code and wheel hits need confirmation. No invented ROI or timing.
+| Every object is a dossier | Behaviour you can step through |
+|---|---|
+| ![A module's page: who uses it, what is inside, what it uses, the data it reads and writes](docs/assets/atlas-dossier.png) | ![An order state machine being stepped through, with rules checked at every step](docs/assets/atlas-machine.png) |
+| Who uses it, what is inside, what it touches, and what a change reaches. | Walk a state machine yourself; broken rules replay as counterexamples. |
 
-Scripts do not run the analyzed project's tests, builds, installs or code, and do not fetch remote data. Test plans are framework-neutral steps, not executable tests. Simulation and invariant checks concern a graph model, not proof of real code. CLI and offline-page labels currently remain Chinese; the skill's first-run instructions are English. Graphs can disclose private paths or architecture; review before sharing.
+- **What to fix first, in real units.** Milliseconds saved, change cost, deletable lines, blast radius. Each number says whether it was measured, computed or only suspected.
+- **Performance and cost.** N+1 queries, serial calls that could run in parallel, nested loops and costly algorithms, with file and line.
+- **Tests as protection.** Which rules and risky code have a test pinning them, and which only look safe.
+- **Dependencies.** Unused, duplicated and scattered libraries, and hand-written code a library you already have would replace.
+- **Done means done.** Every finding states how it counts as fixed; one command checks it after your change and fails if anything got worse.
+- **Honest by construction.** Every fact points at a source file. No data means "unknown", never "fine".
 
-## Development and releases
+<a id="atlas-and-archify"></a>
 
-```sh
-node --test atlas-skill/test/cli-e2e.test.cjs
-node --test atlas-skill/test/install.test.cjs
-python3 atlas-skill/scripts/pack.py --format skill --out /tmp/atlas-agent-skill.zip
-python3 atlas-skill/scripts/pack.py --format source --out /tmp/atlas-source.zip
+## Atlas and Archify
+
+Atlas follows [Archify](https://github.com/tt-a1i/archify)'s flow on purpose: install a skill, say one sentence, get an offline HTML file. It is an independent project that goes deeper on engineering and narrower on presentation.
+
+| | Archify | Atlas |
+|---|---|---|
+| Install and ask | One line to your agent | Same |
+| Output | One offline HTML per diagram or answer | One offline HTML for the whole repository |
+| Entry point | Pick a diagram type | Pick an object; the right view follows |
+| Diagnosis | Cycles, coupling, hotspots, layer breaks | Those, plus N+1, algorithm cost, duplication, dead code, test gaps, dependencies, ranked by gain |
+| Behaviour | Lifecycle and workflow diagrams | Runnable state-machine models, rule checking, counterexamples |
+| After a fix | — | Acceptance check with a pass or fail exit code |
+| Diagrams from a description, explainer pages, story video, PR walkthroughs | Yes | No |
+
+[Full comparison and its limits](atlas/references/archify.md)
+
+<details>
+<summary><strong>Use it without an agent</strong></summary>
+
+Needs Node.js 22 or newer. From a checkout of this repository:
+
+```bash
+node atlas/scripts/atlas.cjs /path/to/project --out /path/to/project/atlas-output
+node atlas/scripts/query.cjs /path/to/project/atlas-output/atlas.graph.json --top
+node atlas/scripts/atlas.cjs doctor
 ```
 
-Packaging uses Python 3 only for release development; installing and running the skill use Node only. Developer core tests use `bun install` then `bunx vitest run --maxWorkers=2`. Offline browser tests use Python Playwright; see [contribution instructions](CONTRIBUTING.md).
+Try the bundled fictional project first:
 
-[Skill entry](atlas-skill/SKILL.md) · [Installation](atlas-skill/README.md) · [Graph reference](atlas-skill/reference/graph.md) · [Acceptance](atlas-skill/ACCEPTANCE.md) · [Third-party notices](atlas-skill/THIRD_PARTY.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
+```bash
+node atlas/scripts/build.cjs atlas/examples/shopcore.graph.json -o atlas-demo.html
+```
+
+Without `npx`, copy the `atlas/` folder into your agent's skills directory.
+
+</details>
+
+<details>
+<summary><strong>Files it writes</strong></summary>
+
+| File | What it is |
+|---|---|
+| `atlas-output/atlas.html` | The page. Self-contained, works offline. |
+| `atlas-output/atlas.graph.json` | The validated project graph everything is read from. |
+| `atlas-output/atlas.collected.json` | What the scripts counted. |
+| `atlas.agent.json` | What your agent added after reading the code. Edit this, never the generated files. |
+
+</details>
+
+<details>
+<summary><strong>Limits</strong></summary>
+
+- Import analysis covers JavaScript, TypeScript and Python; other languages get file-level collection only.
+- Atlas never runs your code, tests or builds and never uses the network. Timings and coverage come only from traces and reports already in the repository.
+- Static N+1, cost, dead-code and reinvented-library hits are suspicions until your agent confirms them in source.
+- Rule checking and simulation describe a model of the code, not the code itself.
+- Labels inside the page are currently Chinese.
+- A graph can reveal private paths and architecture. Review it before sharing.
+
+</details>
+
+<details>
+<summary><strong>Development</strong></summary>
+
+```bash
+node --test tests/cli-e2e.test.cjs tests/skill.test.cjs
+bun install && bunx vitest run --maxWorkers=2
+python3 tests/offline-e2e.py
+```
+
+`atlas/` is the skill exactly as it is installed. [Contributing](CONTRIBUTING.md) · [What was verified](docs/acceptance.md) · [Graph format](atlas/references/graph.md) · [Security](SECURITY.md) · [Third-party notices](atlas/THIRD_PARTY.md)
+
+</details>
+
+[MIT License](LICENSE)

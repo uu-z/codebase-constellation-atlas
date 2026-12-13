@@ -1,6 +1,6 @@
-# atlas-skill rules
+# Kernel and release rules
 
-The project-wide rules are in the root `AGENTS.md`; these are the ones that only concern this folder.
+The project-wide rules are in the root `AGENTS.md`; these concern the kernel in `atlas/lib` and `atlas/scripts`, and releases.
 
 - An object page is `dossier()`: facts, one diagram across every relation kind, what passes through it, what a change reaches. Add a fact or a block there rather than a new per-object diagram, because single-relation diagrams were rejected as too thin; a block without data is omitted, never filled in.
 - Leaf kinds (`LEAF_KINDS`) have no page: `pageOf()` sends them to their holder with a focus, so the route, tree and search all go through it.
@@ -14,5 +14,9 @@ The project-wide rules are in the root `AGENTS.md`; these are the ones that only
 - Entity ids must not contain line numbers, or shifting lines would read as one problem fixed and another added.
 - Scripts never run the project's tests and never touch the network; coverage and audit data are read only from reports already in the repository.
 
-- Release packaging uses `scripts/pack.py`: source mode keeps repository paths; skill mode puts SKILL.md and runtime directly under atlas/ for discovery without website dependencies.
-- Resolve runtime scripts from the installed SKILL.md directory, never the analyzed project; installation copies a fixed payload and refuses existing targets to protect user data.
+- `tools/pack.py` zips `atlas/` unchanged as a fallback for hosts without the skills installer; it must not add or drop files, so the zip and a direct install are the same skill.
+- Resolve runtime scripts from the installed SKILL.md directory, never the analyzed project.
+- `atlas/examples/atlas.graph.json` is collected from `atlas/` alone, so its test stream is empty by design: the tests live in `tests/`, outside the installed skill.
+- Rules (`invariants`) are checked by the exhaustive checker in the core; a rule is reported as passing only when every reachable case was explored, and anything else (undeclared variables, hitting the limit) is `unchecked`, so the page never claims more than was verified.
+- A paradigm is an entry in `PARADIGMS`: roles plus rule functions that return hits, an unchecked reason, or neither. Results reach the page through `claims()` rule by rule; there is no alignment score, because a percentage cannot be acted on.
+- Simulation runs on `simulator()`, which shares `machineModel` and the expression evaluator with the checker, so what a person can step through is exactly what was verified; the page only presents it.

@@ -1,17 +1,18 @@
-# 贡献 Atlas
+# Contributing to Atlas
 
-运行时只需要 Node 22/24；不要为技能引入第三方运行依赖。改采集器、内核或模板，不能手改生成的 HTML。
+`atlas/` is the skill exactly as a host installs it: runtime scripts, `SKILL.md`, references and bundled examples only. Tests live in `tests/`, release tooling in `tools/`. The runtime needs Node.js 22 or newer and must stay free of third-party dependencies. Never hand-edit generated HTML or graphs; change the collector, the kernel or the template.
 
-## 验证
+## Verify
 
-```sh
-node --test atlas-skill/test/cli-e2e.test.cjs atlas-skill/test/install.test.cjs
-bun install
-bunx vitest run --maxWorkers=2
+```bash
+node --test tests/cli-e2e.test.cjs tests/skill.test.cjs
+bun install && bunx vitest run --maxWorkers=2
 ```
 
-浏览器回归为开发工具：Python 3，`python3 -m pip install playwright`，`python3 -m playwright install chromium`，然后 `python3 atlas-skill/test/offline-e2e.py`。它直接打开临时生成的离线页面，截图写临时目录，不需要网站服务。
+Offline browser regression is a development tool: `python3 -m pip install playwright`, `python3 -m playwright install chromium`, then `python3 tests/offline-e2e.py`. It opens the generated page from `file://`, blocks all network requests and needs no server.
 
-新规则需具体输入与失败断言；脚本不运行被分析项目的测试。提交时附环境、复现步骤、验证结果和证据边界，不把静态推断写成实测。
+A new detector needs a concrete input and a failing assertion. Scripts never run the analysed project's tests. In a pull request, state the environment, the steps, the result and what was not verified; never present a static inference as a measurement.
 
-源码打包：`python3 atlas-skill/scripts/pack.py --format source --out /tmp/atlas-source.zip`。可安装 skill 打包：`python3 atlas-skill/scripts/pack.py --format skill --out /tmp/atlas-agent-skill.zip`。解压到干净目录，重新执行 README 的示例与 CLI 测试。
+## Release
+
+The skills installer takes `atlas/` straight from the repository. For hosts without it, `python3 tools/pack.py --out /tmp/atlas-agent-skill.zip` zips the same folder reproducibly. After any change to `README.md`, run every command it prints once, exactly as written, and keep `README_ZH.md` in step.

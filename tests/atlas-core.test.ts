@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import Atlas from "../lib/core.cjs";
+import Atlas from "../atlas/lib/core.cjs";
 
 const load = (name: string) =>
-  JSON.parse(readFileSync(path.resolve(__dirname, "../examples", name), "utf8"));
+  JSON.parse(readFileSync(path.resolve(__dirname, "../atlas/examples", name), "utf8"));
 const shopcore = load("shopcore.graph.json");
 const zustand = load("zustand.graph.json");
 const atlas = load("atlas.graph.json");

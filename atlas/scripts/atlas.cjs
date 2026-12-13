@@ -4,6 +4,7 @@
  * then one screen of what matters. The other scripts are its steps and can still be run alone.
  *
  *   node atlas.cjs <repo> [--days 365] [--out <dir>] [--check]
+ *   node atlas.cjs doctor        self-check of an installed skill; touches no project
  *
  * Reads <repo>/atlas.agent.json when it exists. --check exits with 1 when this run has violations the
  * previous run did not have, a guarantee got weaker, a conclusion lost the test or measurement behind it,
@@ -16,6 +17,49 @@ const { execFileSync } = require("child_process");
 const Atlas = require("../lib/core.cjs");
 
 const cli = require("./cli.cjs");
+
+/* doctor: is this installation complete and able to produce a page? One line per check. */
+if (process.argv[2] === "doctor") {
+  const rest = process.argv.slice(3);
+  const usage = "Usage: node atlas.cjs doctor";
+  if (rest.includes("--help") || rest.includes("-h")) { console.log(usage); process.exit(0); }
+  if (rest.length) { console.error(`doctor takes no arguments\n${usage}`); process.exit(2); }
+  const root = path.resolve(__dirname, "..");
+  let failed = 0;
+  const check = (name, run) => {
+    try { const note = run(); console.log(`ok    ${name}${note ? ` (${note})` : ""}`); }
+    catch (error) { failed++; console.log(`FAIL  ${name}: ${String(error.stderr || error.message).trim().split("\n")[0]}`); }
+  };
+  check("Node.js 22 or newer", () => {
+    const major = Number(process.versions.node.split(".")[0]);
+    if (major < 22) throw new Error(`found ${process.versions.node}`);
+    return process.versions.node;
+  });
+  check("skill files", () => {
+    const need = ["SKILL.md", "lib/core.cjs", "template/atlas.html", "schema/atlas.graph.schema.json", "references/graph.md", "references/workflow.md", "examples/shopcore.graph.json",
+      ...["atlas", "build", "cli", "collect", "merge", "query", "simulate", "tests", "validate", "export-tla", "page"].map((n) => `scripts/${n}.cjs`)];
+    const missing = need.filter((f) => !fs.existsSync(path.join(root, f)));
+    if (missing.length) throw new Error(`missing ${missing.join(", ")}`);
+    return `${need.length} files`;
+  });
+  check("graph kernel", () => {
+    const errors = Atlas.validate(cli.readJson(path.join(root, "examples/shopcore.graph.json"))).errors;
+    if (errors.length) throw new Error(errors[0]);
+    return "bundled example validates";
+  });
+  check("offline page", () => {
+    const dir = cli.temporary();
+    try {
+      const out = path.join(dir, "atlas.html");
+      execFileSync(process.execPath, [path.join(__dirname, "build.cjs"), path.join(root, "examples/shopcore.graph.json"), "-o", out], { stdio: ["ignore", "pipe", "pipe"] });
+      const size = fs.statSync(out).size;
+      if (size < 10000) throw new Error("page is empty");
+      return `built ${Math.round(size / 1024)} KB`;
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+  console.log(failed ? `\nAtlas is not ready: ${failed} check${failed > 1 ? "s" : ""} failed.` : `\nAtlas is ready: ${root}`);
+  process.exit(failed ? 1 : 0);
+}
 const { positional: [repoArg], options } = cli.parse("用法：node atlas.cjs <项目目录> [--days 365] [--out 目录] [--agent 片段.json] [--check]", ["--days", "--out", "--agent"], ["--check"], 1, 1);
 const repo = fs.realpathSync(path.resolve(repoArg));
 if (!fs.statSync(repo).isDirectory()) throw new Error("项目路径必须是目录");

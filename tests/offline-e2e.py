@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--skill-root', type=Path, default=Path(__file__).resolve().parents[1])
+parser.add_argument('--skill-root', type=Path, default=Path(__file__).resolve().parents[1] / 'atlas')
 ROOT = parser.parse_args().skill_root.resolve()
 
 async def main():

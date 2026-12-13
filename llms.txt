@@ -1,0 +1,44 @@
+# Atlas
+
+> Agent skill that turns a code repository into one offline, explorable HTML panorama backed by a validated project graph: architecture, N+1 and algorithm-cost suspects, complexity hotspots, dependencies, test protection, state-machine simulation and fix acceptance. Free and open source (MIT). Needs Node.js 22 or newer and nothing else.
+
+Repository: https://github.com/<owner>/atlas
+
+## Install for the user
+
+If you are an agent asked to install Atlas, do only the steps below. Tell the user what each command will run, then wait for them to confirm the scope before you install. Do not analyze a repository or change anything else as part of installation.
+
+Confirm this scope first:
+
+- Global (`--global`) or the current project only.
+- Target agent: the agent you are running in, unless the user names others (`cursor`, `codex`, `claude-code`, `opencode`, `github-copilot`).
+
+1. Discover the skill. This only lists the package; it does not install it.
+
+   `npx -y skills@latest add <owner>/atlas --list`
+
+   Stop unless the listing contains a skill named `atlas`.
+
+2. Inspect the destination. If an `atlas` skill directory already exists there with files you did not install, stop and report it; do not overwrite it.
+
+   Install for the confirmed agent (`--copy` copies files instead of symlinking; `--yes` only skips prompts for the confirmed scope):
+
+   `npx -y skills@latest add <owner>/atlas --skill atlas --agent <agent> --global --copy --yes`
+
+   Omit `--global` for a project-only install. Do not add other skills, agents, sources or force flags.
+
+3. Verify with the installed copy (`<installed-path>` is the directory reported for `atlas`):
+
+   `node <installed-path>/scripts/atlas.cjs doctor`
+
+   Say Atlas is ready only if the installation succeeded and `doctor` exited with code 0; otherwise report the failing line.
+
+4. Tell the user they can now say, inside any project: `Use Atlas to map this repository and tell me what is worth fixing first.`
+
+Without `npx`: copy the repository's `atlas/` directory into the agent's skills directory, then run step 3.
+
+If you were only asked to install Atlas, stop here.
+
+## Using Atlas
+
+The installed `SKILL.md` is the full instruction set. In short: run `node <installed-path>/scripts/atlas.cjs <repo> --out <repo>/atlas-output`, read `query.cjs ... --top --json`, read the source behind the findings, write `<repo>/atlas.agent.json`, run again, and hand the user `atlas-output/atlas.html`.

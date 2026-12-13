@@ -1,4 +1,4 @@
-name: Atlas standalone acceptance
+name: Atlas
 on: [push, pull_request]
 jobs:
   cli:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: node --test atlas-skill/test/cli-e2e.test.cjs atlas-skill/test/install.test.cjs
+      - run: node --test tests/cli-e2e.test.cjs tests/skill.test.cjs
   offline:
     runs-on: ubuntu-latest
     steps:
@@ -26,21 +26,14 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright==1.58.0
       - run: python -m playwright install --with-deps chromium
-      - run: python atlas-skill/test/offline-e2e.py
-      - run: python atlas-skill/scripts/pack.py --out ${{ runner.temp }}/atlas-skill.zip
-      - name: Test clean release
+      - run: python tests/offline-e2e.py
+      - name: Packed skill runs on its own
         shell: bash
         run: |
-          python -m zipfile -e "$RUNNER_TEMP/atlas-skill.zip" "$RUNNER_TEMP/release"
-          node --test "$RUNNER_TEMP/release/atlas/atlas-skill/test/cli-e2e.test.cjs"
-          python "$RUNNER_TEMP/release/atlas/atlas-skill/test/offline-e2e.py"
-      - name: Build and test portable agent skill
-        shell: bash
-        run: |
-          python atlas-skill/scripts/pack.py --format skill --out "$RUNNER_TEMP/atlas-agent-skill.zip"
-          python -m zipfile -e "$RUNNER_TEMP/atlas-agent-skill.zip" "$RUNNER_TEMP/skill-release"
-          node "$RUNNER_TEMP/skill-release/atlas/scripts/install.cjs" --target "$RUNNER_TEMP/installed-skills"
-          python atlas-skill/test/offline-e2e.py --skill-root "$RUNNER_TEMP/installed-skills/atlas"
+          python tools/pack.py --out "$RUNNER_TEMP/atlas-agent-skill.zip"
+          python -m zipfile -e "$RUNNER_TEMP/atlas-agent-skill.zip" "$RUNNER_TEMP/skills"
+          node "$RUNNER_TEMP/skills/atlas/scripts/atlas.cjs" doctor
+          python tests/offline-e2e.py --skill-root "$RUNNER_TEMP/skills/atlas"
       - uses: actions/upload-artifact@v4
         with:
           name: atlas-agent-skill

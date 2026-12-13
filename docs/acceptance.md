@@ -18,12 +18,20 @@
 - 不执行被分析项目的测试，不运行 TLC，不自动生成可运行业务测试，不把模型检查当作代码证明。
 - 真实性能依赖用户提供的轨迹；虚构示例不作为实测证据。
 
-## Portable agent-skill release
+## Agent-skill release (2026-12-13, Archify's flow)
 
-The archive places `SKILL.md` directly under `atlas/`, with its scripts, core, template, schema and references. English first-run instructions resolve scripts from the installed skill, not the target project's working directory. Existing CLI and offline labels remain Chinese.
+The skill is the `atlas/` folder exactly as it sits in the repository; there is no installer of our own.
 
-Installation is tested without runtime packages: discover the manifest, install in a skills parent directory, analyze a separate repository, query its generated graph and rerun acceptance. Existing destinations and source-overlapping paths are refused. The downloadable package is not an already-activated skill or a public marketplace listing.
+Verified on Linux, Node 24:
 
-Archify alignment is an independent, engineering-focused positioning, not a complete feature-superset claim. Comparison basis and known presentation/language differences are in `reference/archify.md`.
+- The standard skills installer (`npx skills add`) run against a local checkout lists exactly one skill, `atlas`, and installs it for the `claude-code` target with `--copy`.
+- `atlas.cjs doctor` passes in that installed copy; a fresh project in a path with a space was analysed from it, queried with `--top`, and the result browsed offline with 0 external requests and 0 page errors.
+- 17 CLI and skill tests pass (including: the skill folder holds only runtime files, every link and script named in `SKILL.md` exists, `doctor` fails with the missing file named). 115 kernel and site tests pass.
+- Every command printed in `README.md` was run once as written.
+- The fallback zip is byte-identical across two runs and passes `doctor` after extraction.
 
-Verified for this release: all 18 CLI/installation tests pass on Linux Node 24; the four new installation tests also pass on Node 22. The actual skill ZIP was extracted, installed into a separate host directory, and used to generate and browse offline output with zero external requests and zero uncaught page errors. Existing 115 regression tests pass. No claim is made that a named third-party agent host has been exercised.
+Not verified:
+
+- Installing from the public GitHub address: the repository address is still a placeholder (`<owner>/atlas`) in `README.md` and `llms.txt`.
+- Agent targets other than `claude-code`; an agent actually following `llms.txt` end to end.
+- macOS and Windows, which run only in CI.

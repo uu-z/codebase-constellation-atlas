@@ -5,7 +5,7 @@
 
 ## 阅读与运行方式
 
-这是详细参考；英文入口、首次运行与安装方式以同一技能目录下的 `SKILL.md` 和 `README.md` 为准。
+这是详细参考；英文入口、首次运行与安装方式以同一技能目录下的 `SKILL.md` 为准。
 下面的命令在技能根目录执行，或由助手把 scripts 的路径改成安装后的绝对路径。
 
 ## 四层
@@ -75,17 +75,17 @@ node scripts/atlas.cjs <repo>
 ### 2. 你来读代码，写 `atlas.agent.json`
 
 按下面的清单逐项看；项目里没有的就跳过，**不要为了点亮某张图而硬凑**。
-数据结构和每种图需要什么，见 `reference/graph.md`。
+数据结构和每种图需要什么，见 `references/graph.md`。
 
 | 看什么 | 去哪找 | 写成什么 |
 | --- | --- | --- |
 | 分层 | 目录约定、架构文档、lint 规则 | `layers`，并给模块补上 `layer`。只有项目自己声明了“谁能依赖谁”时才写 `allow` |
 | 服务与外部依赖 | 部署配置、docker-compose、客户端初始化 | `service` 实体和它们之间的 `depends`；单实例的写 `attrs.replicas: 1` |
 | 状态机 | 状态枚举、reducer、状态流转表、工作流定义 | `machine` + `state` + `event` 实体，`transition` 关系（`attrs.event`），明确不处理的写 `ignores` |
-| 架构范式与角色 | 架构文档、目录约定、README 里写明的“我们用某某架构” | `paradigms`：声明项目采用的范式，并把模块标到它的角色上。写法见 `reference/graph.md` 的“范式”一节。**项目没有明说就不写，不靠名字猜** |
+| 架构范式与角色 | 架构文档、目录约定、README 里写明的“我们用某某架构” | `paradigms`：声明项目采用的范式，并把模块标到它的角色上。写法见 `references/graph.md` 的“范式”一节。**项目没有明说就不写，不靠名字猜** |
 | 数据管线 | 读写文件、表、队列的脚本和任务 | `dataset` 实体，以及任务到它们的 `reads` / `writes` 关系 |
-| 状态机必须满足的规则 | 测试断言、注释、文档、代码里的校验 | 状态机上的 `attrs.vars`，流转上的 `attrs.guard` / `attrs.effect`，以及 `invariants`。写法见 `reference/graph.md` 的“规则”一节 |
-| 测试在验证什么 | 测试文件：用例名、断言、注释 | 从测试文件到状态机的 `verifies` 关系，`attrs.rules` / `transitions` / `rejects` / `scenarios` 写明它钉住的规则、走过的流转。写法见 `reference/graph.md` 的“测试”一节。**找不到对应的测试就不写** |
+| 状态机必须满足的规则 | 测试断言、注释、文档、代码里的校验 | 状态机上的 `attrs.vars`，流转上的 `attrs.guard` / `attrs.effect`，以及 `invariants`。写法见 `references/graph.md` 的“规则”一节 |
+| 测试在验证什么 | 测试文件：用例名、断言、注释 | 从测试文件到状态机的 `verifies` 关系，`attrs.rules` / `transitions` / `rejects` / `scenarios` 写明它钉住的规则、走过的流转。写法见 `references/graph.md` 的“测试”一节。**找不到对应的测试就不写** |
 | 验收场景 | 需求文档、issue、用户故事 | `scenarios`：依次做哪些动作、最后应当满足什么。出处写文档或 issue |
 | 关键函数的分支 | 最复杂或最常改的几个函数（看第 1 步的度量） | `function` + `step` 实体，`flow` 关系 |
 | 业务规则 | 定价、运费、权限判断等成组的 if | `tables`（条件、规则、结果） |
@@ -217,6 +217,6 @@ node scripts/atlas.cjs <repo> --check
 - 应用：`scripts/build.cjs`（离线页面）、`scripts/simulate.cjs`（单块功能的仿真原型）、`scripts/tests.cjs`（按模型算出的测试清单）、`scripts/query.cjs`（回答关于某个对象的问题）、`scripts/export-tla.cjs`（TLA+）。
 - `test/`：内核自己的测试。
 - 桌面：`template/atlas.html`。
-- `reference/graph.md`：图谱结构，以及每种图需要的数据。
+- `references/graph.md`：图谱结构，以及每种图需要的数据。
 - `schema/atlas.graph.schema.json`：结构定义。
 - `examples/`：`shopcore.graph.json`（虚构示例，覆盖最全）、`zustand.agent.json` 与 `zustand.graph.json`（真实项目的 agent 片段与合并结果）、`atlas.agent.json` 与 `atlas.graph.json`（本技能包采集自己，对照奖牌架构）。
