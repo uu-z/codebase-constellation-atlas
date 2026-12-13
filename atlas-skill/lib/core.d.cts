@@ -59,8 +59,63 @@ export interface Claim {
   targets: string[];
   scope?: string;
   counterexample?: ReplayStep[] | null;
+  paradigm?: string;
+  partOf?: string;
+  parts?: string[];
+  hits?: AlignmentHit[];
 }
 export function parseExpr(text: string): unknown;
 export function checkInvariants(graph: unknown, opt?: { limit?: number }): RuleResult[];
 export function claims(graph: unknown, opt?: { limit?: number }): Claim[];
 export function toTLA(graph: unknown, machineId: string): string;
+export interface AlignmentHit {
+  text: string;
+  targets: string[];
+  source?: { file: string; line?: number } | null;
+}
+export interface AlignmentRule {
+  id: string;
+  rule: string;
+  name: string;
+  status: "proved" | "refuted" | "unchecked";
+  reason: string | null;
+  hits: AlignmentHit[];
+  checked: number;
+}
+export interface Alignment {
+  id: string;
+  paradigm: string;
+  name: string;
+  roles: { id: string; name: string; members: string[] }[];
+  rules: AlignmentRule[];
+}
+export const PARADIGMS: Record<string, { name: string; summary: string; rules: { id: string; name: string }[] }>;
+export function alignment(graph: unknown, opt?: { limit?: number }): Alignment[];
+export function openParadigms(graph: unknown): { id: string; name: string }[];
+export function mergeParts(parts: { name: string; digest?: string; graph: unknown }[]): any;
+export interface SimAction {
+  id: string;
+  label: string;
+  to: string;
+  toName: string;
+  enabled: boolean;
+  guard: string | null;
+}
+export interface Simulator {
+  ok: true;
+  vars: { name: string; values: unknown[]; init: unknown }[];
+  inferred: number;
+  current(): ReplayStep;
+  history(): ReplayStep[];
+  ahead(): number;
+  actions(): SimAction[];
+  step(id: string): { ok: true } | { ok: false; reason: string };
+  back(): boolean;
+  forward(): boolean;
+  reset(): void;
+  load(path: ReplayStep[]): void;
+  violations(): { id: string; name: string }[];
+  status(): { final: boolean; stuck: boolean };
+}
+export function simulator(graph: unknown, machineId: string): Simulator | { ok: false; reason: string };
+export function machineSlice(graph: unknown, machineId: string): any;

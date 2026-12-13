@@ -1,11 +1,26 @@
 {
  "meta": {
-  "schema": "atlas.graph/1",
+  "schema": "atlas.graph/3",
+  "historyDays": 2000,
   "commit": "e76346b36c1e29e4de747996748fda3b22cda6d9",
   "project": "zustand",
   "description": "pmndrs/zustand · React 状态管理库（真实开源项目）",
   "repository": "https://github.com/pmndrs/zustand",
-  "generatedAt": "2026-12-12"
+  "inputs": [
+   {
+    "file": "zustand.collected.json",
+    "by": "collect.cjs",
+    "items": 163,
+    "digest": "d876a818b843"
+   },
+   {
+    "file": "zustand.agent.json",
+    "by": "agent",
+    "items": 58,
+    "digest": "a5c64006aa85"
+   }
+  ],
+  "generatedAt": "2026-12-13"
  },
  "layers": [
   {
@@ -519,8 +534,8 @@
    "metrics": {
     "loc": 2,
     "complexity": 1,
-    "churn": 23,
-    "authors": 6
+    "churn": 11,
+    "authors": 1
    },
    "attrs": {
     "lang": "ts"
@@ -671,8 +686,8 @@
    "metrics": {
     "loc": 17,
     "complexity": 1,
-    "churn": 56,
-    "authors": 21
+    "churn": 25,
+    "authors": 7
    },
    "attrs": {
     "lang": "ts"
@@ -728,8 +743,8 @@
    "metrics": {
     "loc": 2,
     "complexity": 1,
-    "churn": 19,
-    "authors": 10
+    "churn": 14,
+    "authors": 6
    },
    "attrs": {
     "lang": "ts"
@@ -785,8 +800,8 @@
    "metrics": {
     "loc": 84,
     "complexity": 12,
-    "churn": 42,
-    "authors": 14
+    "churn": 33,
+    "authors": 9
    },
    "attrs": {
     "lang": "ts"
@@ -804,8 +819,8 @@
    "metrics": {
     "loc": 627,
     "complexity": 6,
-    "churn": 45,
-    "authors": 13
+    "churn": 31,
+    "authors": 7
    },
    "attrs": {
     "lang": "tsx",
@@ -864,8 +879,8 @@
    "metrics": {
     "loc": 814,
     "complexity": 5,
-    "churn": 41,
-    "authors": 13
+    "churn": 40,
+    "authors": 12
    },
    "attrs": {
     "lang": "tsx",
@@ -884,8 +899,8 @@
    "metrics": {
     "loc": 1086,
     "complexity": 11,
-    "churn": 41,
-    "authors": 16
+    "churn": 33,
+    "authors": 15
    },
    "attrs": {
     "lang": "tsx",
@@ -924,8 +939,8 @@
    "metrics": {
     "loc": 661,
     "complexity": 5,
-    "churn": 33,
-    "authors": 15
+    "churn": 27,
+    "authors": 13
    },
    "attrs": {
     "lang": "tsx",
@@ -964,8 +979,8 @@
    "metrics": {
     "loc": 156,
     "complexity": 2,
-    "churn": 19,
-    "authors": 10
+    "churn": 18,
+    "authors": 9
    },
    "attrs": {
     "lang": "tsx",
@@ -1004,8 +1019,8 @@
    "metrics": {
     "loc": 106,
     "complexity": 4,
-    "churn": 11,
-    "authors": 5
+    "churn": 8,
+    "authors": 4
    },
    "attrs": {
     "lang": "tsx",
@@ -1044,8 +1059,8 @@
    "metrics": {
     "loc": 222,
     "complexity": 11,
-    "churn": 23,
-    "authors": 7
+    "churn": 22,
+    "authors": 6
    },
    "attrs": {
     "lang": "tsx",
@@ -3002,6 +3017,8 @@
  ],
  "traces": [],
  "tables": [],
+ "invariants": [],
+ "paradigms": [],
  "findings": [
   {
    "id": "f:persist:drop-old-version",

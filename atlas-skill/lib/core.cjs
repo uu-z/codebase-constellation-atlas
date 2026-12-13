@@ -7,8 +7,8 @@
 (function (root) {
   "use strict";
 
-  const SCHEMA = "atlas.graph/2";
-  const SCHEMAS = ["atlas.graph/1", SCHEMA];
+  const SCHEMA = "atlas.graph/3";
+  const SCHEMAS = ["atlas.graph/1", "atlas.graph/2", SCHEMA];
   const ORDER = { critical: 0, warn: 1, info: 2 };
 
   /* ---------- helpers ---------- */
@@ -56,7 +56,7 @@
     const warnings = [];
     const err = (m) => errors.push(m);
     if (!graph || typeof graph !== "object") return { errors: ["图谱不是一个对象"], warnings };
-    if (!graph.meta || !SCHEMAS.includes(graph.meta.schema)) err(`meta.schema 必须是 "${SCHEMA}"（仍接受 "${SCHEMAS[0]}"）`);
+    if (!graph.meta || !SCHEMAS.includes(graph.meta.schema)) err(`meta.schema 必须是 "${SCHEMA}"（仍接受旧版 ${SCHEMAS.slice(0, -1).join("、")}）`);
     if (!graph.meta || !graph.meta.project) err("meta.project 缺失");
     const seen = new Set();
     const claim = (id, what) => {
@@ -139,6 +139,21 @@
       if (v.expr !== undefined && v.expr !== "") tryExpr(v.expr, `规则 ${v.id} 的 expr`);
       needSource(v, `规则 ${v.id}`);
     }
+    for (const p of graph.paradigms || []) {
+      claim(p.id, "范式");
+      const def = PARADIGMS[p.paradigm];
+      if (!def) { err(`范式 ${p.id} 的 paradigm 必须是 ${Object.keys(PARADIGMS).join("、")} 之一`); continue; }
+      needSource(p, `范式 ${p.id}`);
+      if (p.roles && typeof p.roles === "object" && !Array.isArray(p.roles)) {
+        for (const [role, ids] of Object.entries(p.roles)) {
+          if (def.roles && !def.roles.some((r) => r.id === role)) err(`范式 ${p.id} 的角色 ${role} 不属于${def.name}（可用：${def.roles.map((r) => r.id).join("、")}）`);
+          if (!Array.isArray(ids)) err(`范式 ${p.id} 的角色 ${role} 必须是实体 id 的数组`);
+          else for (const id of ids) if (!ents.has(id)) err(`范式 ${p.id} 的角色 ${role} 指向不存在的实体 ${id}`);
+        }
+      } else if (p.scheme) {
+        if (!(graph.layers || []).some((l) => l.scheme === p.scheme)) err(`范式 ${p.id} 的 scheme 没有对应的分层：${p.scheme}`);
+      } else err(`范式 ${p.id} 需要 roles（角色 → 实体 id）或 scheme（一套分层的名称）`);
+    }
     for (const t of graph.tables || []) for (const g of tableGaps(t)) seen.add(g.id);
     const targetOk = (t) => {
       if (seen.has(t)) return true;
@@ -157,6 +172,8 @@
     if (!errors.length) {
       for (const f of mergeFindings(graph)) if (f.unconfirmed) warnings.push(`发现 ${f.id} 声称来自检测器 ${f.detector}，但检测器没有在图谱里算出它`);
       for (const c of checkInvariants(graph)) if (c.status === "unchecked") warnings.push(`规则 ${c.id} 未检查：${c.reason}`);
+      for (const a of alignment(graph)) for (const r of a.rules) if (r.status === "unchecked") warnings.push(`${a.name}的“${r.name}”未检查：${r.reason}`);
+      for (const c of graph.meta.conflicts || []) warnings.push(`合并时 ${c.from} 想改写脚本实测的 ${c.id} 的 ${c.field}（${JSON.stringify(c.kept)} → ${JSON.stringify(c.rejected)}），已保留实测值`);
     }
     return { errors, warnings };
   }
@@ -468,6 +485,58 @@
     return out.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   }
 
+  /**
+   * Bronze to silver: lays graph fragments over each other into one graph. Every section is carried over,
+   * the inputs are recorded, and a later fragment cannot silently change what a script measured.
+   */
+  const SECTIONS = ["layers", "entities", "relations", "traces", "tables", "invariants", "paradigms", "findings"];
+  const MEASURED = ["kind", "from", "to", "source", "origin"];
+  function mergeParts(parts) {
+    const graph = { meta: { schema: SCHEMA } };
+    for (const key of SECTIONS) graph[key] = [];
+    const at = {}, measured = new Set(), conflicts = [], inputs = [];
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const { name, digest, graph: part } of parts) {
+      const collector = (part.meta || {}).collector || null;
+      const meta = { ...(part.meta || {}) };
+      delete meta.collector; delete meta.inputs; delete meta.conflicts;
+      Object.assign(graph.meta, meta);
+      const input = { file: name, by: collector || "agent", items: SECTIONS.reduce((n, k) => n + (part[k] || []).length, 0) };
+      if (digest) input.digest = digest;
+      inputs.push(input);
+      for (const key of SECTIONS) {
+        at[key] = at[key] || new Map();
+        for (const item of part[key] || []) {
+          const old = at[key].get(item.id);
+          if (!old) {
+            const copy = { ...item };
+            at[key].set(item.id, copy);
+            graph[key].push(copy);
+            if (collector) measured.add(`${key}:${item.id}`);
+            continue;
+          }
+          const guarded = !collector && measured.has(`${key}:${item.id}`);
+          const reject = (field, kept, rejected) => conflicts.push({ id: item.id, field, kept, rejected, from: name });
+          for (const [k, v] of Object.entries(item)) {
+            if (k === "metrics" || k === "attrs") {
+              const next = { ...(old[k] || {}) };
+              for (const [mk, mv] of Object.entries(v || {})) {
+                if (guarded && k === "metrics" && mk in next && !same(next[mk], mv)) reject(`metrics.${mk}`, next[mk], mv);
+                else next[mk] = mv;
+              }
+              old[k] = next;
+            } else if (guarded && MEASURED.includes(k) && k in old && !same(old[k], v)) reject(k, old[k], v);
+            else old[k] = v;
+          }
+        }
+      }
+    }
+    graph.meta.schema = SCHEMA;
+    graph.meta.inputs = inputs;
+    if (conflicts.length) graph.meta.conflicts = conflicts;
+    return graph;
+  }
+
   /* ---------- rules (invariants): a tiny expression language and an exhaustive checker ---------- */
   const TOKEN = /\s*(=>|\|\||&&|==|!=|<=|>=|[()<>!+\-]|\d+(?:\.\d+)?|'[^']*'|"[^"]*"|[A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)/y;
   /** Parses `state == '已发货' => paid && count <= 1` into a small tree. Throws with a readable message. */
@@ -706,8 +775,245 @@
         counterexample: res.counterexample, explored: res.explored, exhausted: res.exhausted,
       });
     }
+    for (const a of alignment(graph, opt)) {
+      for (const r of a.rules) {
+        // Detector findings that are instances of this rule are listed under it instead of beside it.
+        const parts = [];
+        if (r.status === "refuted" && r.absorbs.length) {
+          const match = new Set(r.hits.flatMap((h) => h.match || h.targets));
+          for (const f of out) {
+            if (f.partOf || !f.auto || !r.absorbs.includes(f.detector) || !f.targets.some((t) => match.has(t))) continue;
+            f.partOf = r.id;
+            parts.push(f);
+          }
+        }
+        const severity = parts.reduce((w, f) => (ORDER[f.severity] < ORDER[w] ? f.severity : w), parts.length ? "info" : r.severity);
+        const evidence = [];
+        for (const h of r.hits) if (h.source && h.source.file && evidence.length < 5 && !evidence.some((e) => e.file === h.source.file && e.line === h.source.line)) evidence.push(h.source);
+        out.push({
+          id: r.id, paradigm: a.id, paradigmName: a.name, status: r.status,
+          severity: r.status === "refuted" ? severity : r.status === "unchecked" ? "info" : null,
+          category: "范式", title: r.name,
+          why: r.status === "refuted" ? `对照${a.name}，有 ${r.hits.length} 处不符合：${r.hits.slice(0, 3).map((h) => h.text).join("；")}${r.hits.length > 3 ? " 等" : ""}。`
+            : r.status === "proved" ? `对照${a.name}，检查了全部 ${r.checked} ${r.unit}，没有一处不符合。` : `未检查：${r.reason}。`,
+          fix: r.status === "refuted" ? r.fix : r.status === "unchecked" ? "在图谱里补上这条规则需要的数据后重新检查；补不出来就保持未检查。" : "",
+          targets: uniq([r.id, a.id, ...r.hits.flatMap((h) => h.targets)]),
+          evidence: evidence.length ? evidence : [a.binding.source], origin: a.binding.origin, reason: r.reason,
+          hits: r.hits.map((h) => ({ text: h.text, source: h.source || null, targets: h.targets })), parts: parts.map((f) => f.id),
+        });
+      }
+    }
     const rank = (c) => (c.severity ? ORDER[c.severity] : 9);
     return out.sort((a, b) => rank(a) - rank(b));
+  }
+
+  /* ---------- paradigms: a named pack of rules, checked against the roles a project declares ---------- */
+  /** Roles of a declared paradigm in order, with their members; a `scheme` takes them from that set of layers. */
+  function paradigmRoles(graph, ix, p) {
+    const def = PARADIGMS[p.paradigm];
+    if (p.roles) {
+      const order = def.roles ? def.roles.filter((r) => p.roles[r.id]) : Object.keys(p.roles).map((id) => ({ id, name: id }));
+      return order.map((r) => ({ id: r.id, name: r.name, members: uniq(p.roles[r.id] || []).filter((id) => ix.ent.has(id)), allow: null }));
+    }
+    return (graph.layers || []).filter((l) => l.scheme === p.scheme).sort(by("order"))
+      .map((l) => ({ id: l.id, name: l.name, members: graph.entities.filter((e) => e.layer === l.id).map((e) => e.id), allow: Array.isArray(l.allow) ? l.allow : null }));
+  }
+  function paradigmContext(graph, ix, p) {
+    const roles = paradigmRoles(graph, ix, p);
+    const roleAt = new Map();
+    roles.forEach((r, i) => r.members.forEach((id) => { if (!roleAt.has(id)) roleAt.set(id, i); }));
+    // An entity acts for the nearest declared member above it, so file-level relations count for their module.
+    const memberOf = (id) => {
+      const seen = new Set();
+      for (let e = ix.ent.get(id); e && !seen.has(e.id); e = e.parent && ix.ent.get(e.parent)) { if (roleAt.has(e.id)) return e.id; seen.add(e.id); }
+      return null;
+    };
+    const deps = new Map();
+    for (const r of relsOf(graph, ["depends"])) {
+      const from = memberOf(r.from), to = memberOf(r.to);
+      if (!from || !to || from === to) continue;
+      const key = `${from}>${to}`, typeOnly = !!(r.attrs || {}).typeOnly;
+      const old = deps.get(key);
+      if (old) { old.ids.push(r.id); old.typeOnly = old.typeOnly && typeOnly; if (r.from === from && r.to === to) { old.id = r.id; old.source = r.source; } }
+      else deps.set(key, { id: r.id, ids: [r.id], kind: "depends", from, to, i: roleAt.get(from), j: roleAt.get(to), typeOnly, source: r.source, origin: r.origin });
+    }
+    const tier = (i) => TIER[roles[i].id];
+    const flows = [];
+    for (const r of relsOf(graph, ["reads", "writes"])) {
+      const job = memberOf(r.from), data = memberOf(r.to);
+      if (!job || !data || job === data) continue;
+      flows.push({ id: r.id, kind: r.kind, job, data, i: roleAt.get(job), j: roleAt.get(data), a: tier(roleAt.get(job)), b: tier(roleAt.get(data)), attrs: r.attrs || {}, source: r.source, origin: r.origin });
+    }
+    return { graph, ix, p, roles, roleAt, members: [...roleAt.keys()], deps: [...deps.values()], flows, nameOf: (id) => (ix.ent.get(id) || {}).name || id };
+  }
+
+  const TIER = { bronze: 0, silver: 1, gold: 2 };
+  const allowedBy = (ctx, e) => { const a = ctx.roles[e.i].allow; return a ? a.includes(ctx.roles[e.j].id) : null; };
+  const noDeps = (ctx) => (ctx.deps.length ? null : "成员之间没有采集到依赖关系（depends）");
+  const noAllow = (ctx) => noDeps(ctx) || (ctx.roles.some((r) => r.allow) ? null : "项目没有声明每一层允许依赖哪些层（layers[].allow）");
+  const depHit = (ctx, e) => ({ targets: [...e.ids, e.from, e.to], match: e.ids, text: `${ctx.nameOf(e.from)}（${ctx.roles[e.i].name}）依赖 ${ctx.nameOf(e.to)}（${ctx.roles[e.j].name}）`, source: e.source });
+  const depRule = (id, name, severity, fix, pick, why) => ({
+    id, name, severity, fix, absorbs: ["layer"], unit: "条依赖",
+    check: (ctx) => ({ hits: ctx.deps.filter((e) => e.i !== e.j && pick(ctx, e)).map((e) => depHit(ctx, e)), checked: ctx.deps.length, unchecked: (why || noDeps)(ctx) }),
+  });
+  const acyclic = {
+    id: "acyclic", name: "成员之间没有循环依赖", severity: "critical", absorbs: ["cycle"], unit: "个成员",
+    fix: "找出环上最弱的一条依赖，改成事件、回调，或把共用的部分抽到更靠里（靠下）的一层。",
+    check(ctx) {
+      const edges = ctx.deps.filter((e) => !e.typeOnly);
+      const hits = sccs(ctx.members, edges).map((comp) => {
+        const set = new Set(comp);
+        const loop = edges.filter((e) => set.has(e.from) && set.has(e.to));
+        const ids = [...loop.flatMap((e) => e.ids), ...comp];
+        return { targets: ids, match: ids, text: `${comp.map(ctx.nameOf).join("、")} 互相依赖成环`, source: loop[0] && loop[0].source };
+      });
+      return { hits, checked: ctx.members.length, unchecked: noDeps(ctx) };
+    },
+  };
+  const flowHit = (ctx, f, tail) => ({ targets: [f.id, f.job, f.data], text: `${ctx.nameOf(f.job)}（${ctx.roles[f.i].name}）${f.kind === "reads" ? "读" : "写"} ${ctx.nameOf(f.data)}（${ctx.roles[f.j].name}）${tail}`, source: f.source });
+  const noFlow = (ctx) => (ctx.flows.length ? null : "没有采集到角色之间的数据流（reads / writes 关系）");
+  /** A rule over some of the data flows, judged by an attribute the collector recorded: true, false or not recorded. */
+  const flowRule = (id, name, severity, fix, pick, judge, none, absent) => ({
+    id, name, severity, fix, unit: "条数据流",
+    check(ctx) {
+      const list = ctx.flows.filter(pick);
+      const hits = [];
+      let pending = 0;
+      for (const f of list) {
+        const verdict = judge(ctx, f);
+        if (verdict === null) pending++;
+        else if (verdict !== true) hits.push(flowHit(ctx, f, verdict));
+      }
+      return { hits, checked: list.length, unchecked: noFlow(ctx) || (list.length ? (pending ? absent : null) : none) };
+    },
+  });
+  const stateIdsOf = (ctx) => new Set(ctx.members.flatMap((m) => kids(ctx.ix, m, "state").map((s) => s.id)));
+  const machinesOf = (ctx) => ctx.members.map((id) => ctx.ix.ent.get(id)).filter((e) => e.kind === "machine");
+  const noMachine = (ctx) => (machinesOf(ctx).length ? null : "声明的角色里没有状态机");
+  const fromDetectors = (ctx, names) => {
+    const states = stateIdsOf(ctx);
+    const inside = (t) => states.has(t) || states.has((/^pair:(.+?)\|/.exec(t) || [])[1]);
+    return ctx.auto().filter((f) => names.includes(f.detector) && f.targets.some(inside)).map((f) => ({ targets: f.targets, text: f.title, source: f.evidence[0] }));
+  };
+
+  /** Each paradigm: the roles a project maps its parts onto, and rules that can be decided on the graph. */
+  const PARADIGMS = {
+    medallion: {
+      name: "奖牌架构", summary: "数据分铜、银、金三层单向流动：铜层原样保存，银层校验并统一，金层只从银层取数给人看。",
+      roles: [{ id: "bronze", name: "铜 · 原始采集" }, { id: "silver", name: "银 · 校验统一" }, { id: "gold", name: "金 · 给人看的结论" }],
+      applies: (g) => hasRel(g, "reads") || hasRel(g, "writes"),
+      rules: [
+        flowRule("forward", "数据只往下游流：铜 → 银 → 金", "critical", "让下游只读上游；需要改上游数据时回到上游那一步重新生成，而不是从下游写回去。",
+          () => true, (ctx, f) => (f.kind === "writes" ? (f.b < f.a ? "，下游回写了上游" : true) : f.b > f.a ? "，上游读了下游的产物" : true)),
+        flowRule("no-skip", "金层只从银层取数，不直接碰铜层", "critical", "让它改读银层的产物；银层缺什么就在银层补，而不是绕过去读原始数据。",
+          () => true, (ctx, f) => (Math.abs(f.a - f.b) >= 2 ? "，跳过了银层" : true)),
+        flowRule("gate", "进入银层的数据都先过校验", "critical", "在写入银层之前运行校验，不合格就不写。",
+          (f) => f.kind === "writes" && f.b === 1, (ctx, f) => (f.attrs.validated === true ? true : f.attrs.validated === false ? "，写入前没有校验" : null),
+          "没有采集到写入银层的数据流", "没有写明写入银层前是否校验（writes 关系的 attrs.validated）"),
+        {
+          id: "lineage", name: "银层和金层的产物都记得自己从哪来", severity: "warn", unit: "份产物", fix: "生成产物时把输入文件、版本和生成它的脚本一并写进去。",
+          check(ctx) {
+            const data = uniq(ctx.flows.filter((f) => f.kind === "writes" && f.b >= 1).map((f) => f.data)).map((id) => ctx.ix.ent.get(id));
+            const hits = data.filter((e) => (e.attrs || {}).lineage === false).map((e) => ({ targets: [e.id], text: `${e.name} 没有记录自己由哪些输入生成`, source: e.source }));
+            const pending = data.some((e) => typeof (e.attrs || {}).lineage !== "boolean");
+            return { hits, checked: data.length, unchecked: noFlow(ctx) || (data.length ? (pending ? "没有写明产物是否记录了来源（产物的 attrs.lineage）" : null) : "没有采集到银层或金层的产物") };
+          },
+        },
+        flowRule("no-drop", "银层不丢数据：上游有的每一类都接住", "critical", "让银层接住上游的每一类数据；确实不要的，明确报出来而不是悄悄丢掉。",
+          (f) => f.kind === "reads" && f.a === 1 && f.b === 0,
+          (ctx, f) => {
+            const has = (ctx.ix.ent.get(f.data).attrs || {}).sections, took = f.attrs.sections;
+            if (!Array.isArray(has) || !Array.isArray(took)) return null;
+            const lost = has.filter((x) => !took.includes(x));
+            return lost.length ? `，丢掉了 ${lost.join("、")}` : true;
+          }, "没有采集到银层读铜层的数据流", "没有写明上游有哪几类数据、银层接了哪几类（attrs.sections）"),
+        flowRule("no-overwrite", "银层不无声改写铜层的实测值", "warn", "实测值只能由采集它的那一步更新；其他来源想改时保留实测值并报出冲突。",
+          (f) => f.kind === "writes" && f.b === 1, (ctx, f) => (f.attrs.overwrite === "silent" ? "，后来的输入会无声覆盖先前实测的值" : f.attrs.overwrite === "reported" || f.attrs.overwrite === "never" ? true : null),
+          "没有采集到写入银层的数据流", "没有写明合并时如何处理冲突（writes 关系的 attrs.overwrite：never、reported 或 silent）"),
+      ],
+    },
+    layered: {
+      name: "分层架构", summary: "上层可以用下层，下层不知道上层；不越过中间层直接往下抓。", roles: null,
+      applies: (g) => !depNeeds("module", "模块")(g),
+      rules: [
+        depRule("down", "只向下依赖，下层不依赖上层", "critical", "把下层需要的能力做成接口或回调，由上层传进来。", (ctx, e) => e.j < e.i && allowedBy(ctx, e) !== true),
+        depRule("no-skip", "不越层：只依赖声明允许的层", "warn", "通过中间那一层间接使用，或把需要的能力作为参数传入。", (ctx, e) => e.j > e.i && allowedBy(ctx, e) === false, noAllow),
+        acyclic,
+      ],
+    },
+    onion: {
+      name: "洋葱 / 六边形", summary: "业务内核在最里面，谁也不依赖；外层通过适配器接进来，依赖一律指向里面。", roles: null,
+      applies: (g) => !depNeeds("class", "类")(g),
+      rules: [
+        depRule("core", "内核不认识任何外层", "critical", "在内核里定义接口，由外层的适配器来实现，再从外面注入。", (ctx, e) => e.i === 0 && allowedBy(ctx, e) !== true),
+        depRule("inward", "依赖一律指向里面", "critical", "把方向反过来：里层定义接口，外层实现。", (ctx, e) => e.i > 0 && e.j > e.i && allowedBy(ctx, e) !== true),
+        depRule("through", "外面只经适配层进来，不跳环", "warn", "让最外层只和适配层打交道，由适配层去调用里面的用例。", (ctx, e) => e.j < e.i && allowedBy(ctx, e) === false, noAllow),
+        acyclic,
+      ],
+    },
+    machine: {
+      name: "状态机规范", summary: "有起点有终点，每个状态进得去出得来，每种事件都有交代，并且带着被穷举检查过的规则。",
+      roles: [{ id: "machine", name: "状态机" }],
+      applies: (g) => has(g, "machine"),
+      rules: [
+        {
+          id: "ends", name: "标出了起点和终点", severity: "warn", unit: "个状态机", fix: "在初始状态上写 attrs.initial，在正常结束的状态上写 attrs.final。",
+          check(ctx) {
+            const hits = [];
+            for (const m of machinesOf(ctx)) {
+              const states = kids(ctx.ix, m.id, "state");
+              if (!states.some((s) => (s.attrs || {}).initial)) hits.push({ targets: [m.id], text: `${m.name}没有标出初始状态`, source: m.source });
+              if (!states.some((s) => (s.attrs || {}).final)) hits.push({ targets: [m.id], text: `${m.name}没有标出终态`, source: m.source });
+            }
+            return { hits, checked: machinesOf(ctx).length, unchecked: noMachine(ctx) };
+          },
+        },
+        { id: "reach", name: "每个状态都进得去，也出得来", severity: "critical", unit: "个状态", absorbs: ["dead-state", "unreachable-state"], fix: "给卡死的状态补上离开的流转或标成终态；删掉到不了的状态，或补上进入它的流转。",
+          check: (ctx) => ({ hits: fromDetectors(ctx, ["dead-state", "unreachable-state"]), checked: stateIdsOf(ctx).size, unchecked: noMachine(ctx) }) },
+        { id: "total", name: "每个状态对每种事件都有交代", severity: "warn", unit: "个状态", absorbs: ["state-gap"], fix: "为每个空格写明去向，或明确标记为忽略。",
+          check: (ctx) => ({ hits: fromDetectors(ctx, ["state-gap"]), checked: stateIdsOf(ctx).size, unchecked: noMachine(ctx) || (machinesOf(ctx).some((m) => kids(ctx.ix, m.id, "event").length) ? null : "没有采集到事件（event），无法判断每种事件是否都有交代") }) },
+        {
+          id: "ruled", name: "带着规则，且每条都得出了结论", severity: "warn", unit: "条规则", fix: "从测试断言、注释或文档里读出这块功能必须满足的规则；未检查的规则按提示补齐变量和流转数据。",
+          check(ctx) {
+            const hits = [];
+            let n = 0;
+            for (const m of machinesOf(ctx)) {
+              const mine = ctx.inv().filter((r) => r.machine === m.id && !String(r.id).startsWith("type:"));
+              n += mine.length;
+              if (!mine.length) hits.push({ targets: [m.id], text: `${m.name}还没有任何规则`, source: m.source });
+              for (const r of mine) if (r.status === "unchecked") hits.push({ targets: [r.id, m.id], text: `规则“${r.invariant.name}”未检查：${r.reason}`, source: r.invariant.source });
+            }
+            return { hits, checked: n, unchecked: noMachine(ctx) };
+          },
+        },
+      ],
+    },
+  };
+
+  /** Every declared paradigm with the result of each of its rules: proved, refuted (with the hits) or unchecked (with the reason). */
+  function alignment(graph, opt) {
+    const list = (graph.paradigms || []).filter((p) => PARADIGMS[p.paradigm]);
+    if (!list.length) return [];
+    const ix = index(graph);
+    let auto = null, inv = null;
+    return list.map((p) => {
+      const def = PARADIGMS[p.paradigm];
+      const ctx = paradigmContext(graph, ix, p);
+      ctx.auto = () => auto || (auto = runDetectors(graph));
+      ctx.inv = () => inv || (inv = checkInvariants(graph, opt));
+      const empty = ctx.members.length ? null : "声明的角色里没有任何成员";
+      const rules = def.rules.map((rule) => {
+        const res = empty ? { hits: [], checked: 0, unchecked: empty } : rule.check(ctx);
+        const status = res.hits.length ? "refuted" : res.unchecked ? "unchecked" : "proved";
+        return { id: `${p.id}:${rule.id}`, rule: rule.id, name: rule.name, status, reason: status === "unchecked" ? res.unchecked : null, hits: res.hits, checked: res.checked || 0, unit: rule.unit, severity: rule.severity, absorbs: rule.absorbs || [], fix: rule.fix };
+      });
+      return { id: p.id, paradigm: p.paradigm, name: p.name || def.name, summary: def.summary, binding: p, roles: ctx.roles.map((r) => ({ id: r.id, name: r.name, members: r.members })), rules };
+    });
+  }
+  /** Paradigms the project has the data for but declared no roles for: offered, never judged. */
+  function openParadigms(graph) {
+    const used = new Set((graph.paradigms || []).map((p) => p.paradigm));
+    return Object.entries(PARADIGMS).filter(([id, def]) => !used.has(id) && def.applies(graph)).map(([id, def]) => ({ id, name: def.name }));
   }
 
   /** The machine and its rules as a TLA+ module, for checking larger ranges or fairness with TLC. */
@@ -721,7 +1027,7 @@
     const name = new Map(model.states.map((s) => [s.id, s.name]));
     const mod = String(machineId).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Machine";
     const names = ["state", ...model.vars.map((v) => v.name)];
-    const lines = [`---- MODULE ${mod} ----`, `\\* ${m.name} — 由 Atlas 从图谱导出（${srcText(m.source)}）`, "EXTENDS Integers", "", `VARIABLES ${names.join(", ")}`, `vars == <<${names.join(", ")}>>`, ""];
+    const lines = [`---- MODULE ${mod} ----`, `\\* ${m.name} — 由 Atlas 从图谱导出（${srcText(m.source)}）`, `\\* 来源图谱：${graph.meta.project}${graph.meta.commit ? ` @ ${String(graph.meta.commit).slice(0, 12)}` : ""}${(graph.meta.inputs || []).length ? `，由 ${graph.meta.inputs.map((i) => `${i.file}${i.digest ? `#${i.digest}` : ""}`).join(" + ")} 合并` : ""}`, "EXTENDS Integers", "", `VARIABLES ${names.join(", ")}`, `vars == <<${names.join(", ")}>>`, ""];
     lines.push("TypeOK ==", `  /\\ state \\in {${model.states.map((s) => lit(s.name)).join(", ")}}`, ...model.vars.map((v) => `  /\\ ${v.name} \\in {${v.values.map(lit).join(", ")}}`), "");
     lines.push("Init ==", `  /\\ state \\in {${model.initial.map((s) => lit(s.name)).join(", ")}}`, ...model.vars.map((v) => `  /\\ ${v.name} = ${lit(v.init)}`), "");
     const acts = model.trans.map((t, i) => {
@@ -752,6 +1058,85 @@
     });
     lines.push("\\* TLC 配置（存为同名 .cfg）：", "\\*   SPECIFICATION Spec", ...["TypeOK", ...invs].map((x) => `\\*   INVARIANT ${x}`), ...props.map((x) => `\\*   PROPERTY ${x}`), "====", "");
     return lines.join("\n");
+  }
+
+  /**
+   * The same model the checker explores, driven one step at a time: what can be done now, what a step changes,
+   * and which rules the current situation breaks. `ok: false` with the reason when there is nothing to run.
+   */
+  function simulator(graph, machineId) {
+    const ix = index(graph);
+    const m = ix.ent.get(machineId);
+    const no = (reason) => ({ ok: false, reason });
+    if (!m || m.kind !== "machine") return no("这块功能还没有可仿真的模型：需要它的状态、动作，以及动作的前提和对变量的修改");
+    const model = machineModel(graph, ix, m);
+    if (model.problem) return no(model.problem);
+    const name = new Map(model.states.map((s) => [s.id, s.name]));
+    const final = new Set(model.states.filter((s) => (s.attrs || {}).final).map((s) => s.id));
+    const safety = [];
+    for (const inv of graph.invariants || []) {
+      if (inv.scope !== machineId || inv.kind !== "safety" || !inv.expr) continue;
+      try {
+        const tree = parseExpr(inv.expr);
+        if ([...exprRefs(tree)].every((r) => model.known.has(r))) safety.push({ id: inv.id, name: inv.name, tree });
+      } catch (_) { /* reported by the validator */ }
+    }
+    const start = () => ({ state: model.initial[0].id, name: name.get(model.initial[0].id), vars: Object.fromEntries(model.vars.map((x) => [x.name, x.init])), via: null, label: null });
+    let past = [start()], future = [];
+    const cur = () => past[past.length - 1];
+    const env = (c) => ({ ...c.vars, state: c.name });
+    const open = (t) => !t.guard || !!evalExpr(t.guard, env(cur()));
+    const labelOf = (t) => t.r.label || ix_event(model, t.r) || name.get(t.r.to);
+    const actions = () => model.trans.filter((t) => t.r.from === cur().state)
+      .map((t) => ({ id: t.r.id, label: labelOf(t), to: t.r.to, toName: name.get(t.r.to), enabled: open(t), guard: (t.r.attrs || {}).guard === undefined ? null : String(t.r.attrs.guard), origin: t.r.origin }));
+    return {
+      ok: true, machine: m, vars: model.vars,
+      inferred: model.trans.filter((t) => t.r.origin === "inferred").length,
+      current: cur,
+      history: () => past.slice(),
+      ahead: () => future.length,
+      actions,
+      step(id) {
+        const t = model.trans.find((x) => x.r.id === id && x.r.from === cur().state);
+        if (!t) return no("当前状态下没有这个动作");
+        if (!open(t)) return no(`前提不满足：${t.r.attrs.guard}`);
+        const vars = { ...cur().vars };
+        for (const [k, tree] of t.effect) vars[k] = evalExpr(tree, env(cur()));
+        past.push({ state: t.r.to, name: name.get(t.r.to), vars, via: t.r.id, label: labelOf(t) });
+        future = [];
+        return { ok: true };
+      },
+      back() { if (past.length < 2) return false; future.push(past.pop()); return true; },
+      forward() { if (!future.length) return false; past.push(future.pop()); return true; },
+      reset() { past = [start()]; future = []; },
+      /** Puts a recorded path (a counterexample) into the run, so it can be stepped through and continued. */
+      load(path) { if (path && path.length) { past = path.map((st) => ({ ...st, vars: { ...st.vars } })); future = []; } },
+      violations() {
+        const c = cur();
+        const out = model.vars.filter((x) => !x.values.includes(c.vars[x.name])).map((x) => ({ id: `type:${machineId}`, name: `${x.label || x.name} 超出了声明的取值范围` }));
+        for (const r of safety) if (!evalExpr(r.tree, env(c))) out.push({ id: r.id, name: r.name });
+        return out;
+      },
+      status() { const done = final.has(cur().state); return { final: done, stuck: !done && !actions().some((a) => a.enabled) }; },
+    };
+  }
+
+  /** One machine with its states, events, transitions, rules and findings as a graph of its own, for a standalone prototype. */
+  function machineSlice(graph, machineId) {
+    const m = (graph.entities || []).find((e) => e.id === machineId && e.kind === "machine");
+    if (!m) throw new Error(`${machineId} 不是状态机`);
+    const entities = graph.entities.filter((e) => e.id === machineId || e.parent === machineId);
+    const ids = new Set(entities.map((e) => e.id));
+    const relations = graph.relations.filter((r) => ids.has(r.from) && ids.has(r.to));
+    const invariants = (graph.invariants || []).filter((v) => v.scope === machineId);
+    const known = new Set([...ids, ...relations.map((r) => r.id), ...invariants.map((v) => v.id)]);
+    const inside = (t) => { const pair = /^pair:(.+)\|(.+)$/.exec(t); return known.has(t) || (!!pair && ids.has(pair[1]) && ids.has(pair[2])); };
+    return {
+      meta: { ...graph.meta, schema: SCHEMA, project: `${graph.meta.project} · ${m.name}`, solo: machineId },
+      layers: [], entities, relations, traces: [], tables: [], invariants,
+      paradigms: (graph.paradigms || []).filter((p) => p.paradigm === "machine" && p.roles && Object.values(p.roles).every((list) => list.every((id) => id === machineId))),
+      findings: (graph.findings || []).filter((f) => f.targets.every(inside)),
+    };
   }
 
   /* ---------- layout ---------- */
@@ -1001,6 +1386,7 @@
     const e = { id: r.id, from: r.from, to: r.to };
     if (r.label) e.label = r.label;
     if (r.origin === "inferred") e.dashed = true;
+    if (r.ids) e.ids = r.ids;
     return e;
   };
   function finishGraph(nodes, edges, lay, extra) {
@@ -1037,7 +1423,10 @@
     for (const e of edges.filter((x) => ids.has(x.from) && ids.has(x.to) && x.from !== x.to)) {
       const first = merged.get(`${e.from}>${e.to}`);
       if (!first) merged.set(`${e.from}>${e.to}`, e);
-      else if (e.label && !String(first.label || "").split(" / ").includes(e.label)) first.label = first.label ? `${first.label} / ${e.label}` : e.label;
+      else {
+        if (e.label && !String(first.label || "").split(" / ").includes(e.label)) first.label = first.label ? `${first.label} / ${e.label}` : e.label;
+        if (first.ids || e.ids) first.ids = uniq([...(first.ids || [first.id]), ...(e.ids || [e.id])]);
+      }
     }
     edges = [...merged.values()];
     const extra = {};
@@ -1245,7 +1634,7 @@
   /** Ids a diagram draws, so findings can be matched to the diagrams that show them. */
   function elementIds(d) {
     const ids = new Set();
-    if (d.kind === "graph") { d.nodes.forEach((n) => ids.add(n.id)); d.edges.forEach((e) => ids.add(e.id)); }
+    if (d.kind === "graph") { d.nodes.forEach((n) => ids.add(n.id)); d.edges.forEach((e) => (e.ids || [e.id]).forEach((id) => ids.add(id))); }
     else if (d.kind === "grid") {
       d.rows.forEach((row, i) => { if (d.inherit) ids.add(row.id); d.cols.forEach((col, j) => { const c = d.cells[`${i}:${j}`]; ids.add(c && c.id ? c.id : pairId(row.id, col.id)); }); });
     } else if (d.kind === "sequence") d.messages.forEach((m) => ids.add(m.id));
@@ -1262,7 +1651,7 @@
   }
 
   /* Object browsing: the directory and all views derive from the same graph. */
-  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表", invariant: "规则" };
+  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表", invariant: "规则", paradigm: "范式", dataset: "数据产物" };
   function objectScope(graph, id) {
     const ids = new Set(id ? [id] : graph.entities.map((e) => e.id));
     if (!id) return ids;
@@ -1282,13 +1671,39 @@
     items.push(...(graph.traces || []).map((t) => ({ ...t, category: "trace" })));
     items.push(...(graph.tables || []).map((t) => ({ ...t, kind: "rules", category: "rules" })));
     items.push(...(graph.invariants || []).map((v) => ({ ...v, rule: v.kind, kind: "invariant", category: "invariant", parent: v.scope })));
+    items.push(...(graph.paradigms || []).filter((p) => PARADIGMS[p.paradigm]).map((p) => ({ ...p, name: p.name || PARADIGMS[p.paradigm].name, kind: "paradigm", category: "paradigm" })));
     const groups = new Map();
     for (const item of items) { if (!groups.has(item.kind)) groups.set(item.kind, []); groups.get(item.kind).push(item); }
     return { items, groups: [...groups].map(([kind, list]) => ({ kind, name: KIND_NAMES[kind] || kind, items: list })) };
   }
+  /** A paradigm declared on exactly one machine is looked at on that machine's own diagram. */
+  function soleMachine(graph, p) {
+    const ids = p.paradigm === "machine" && p.roles ? uniq(Object.values(p.roles).flat()) : [];
+    return ids.length === 1 && graph.entities.some((e) => e.id === ids[0] && e.kind === "machine" && graph.entities.some((s) => s.parent === e.id && s.kind === "state")) ? ids[0] : null;
+  }
+  /** The members of a paradigm in one band per role, with the dependencies and data flows between them. */
+  function paradigmDiagram(graph, p) {
+    const ix = index(graph);
+    const ctx = paradigmContext(graph, ix, p);
+    const kinds = uniq(ctx.members.map((id) => ix.ent.get(id).kind));
+    const sub = {
+      layers: ctx.roles.map((r, i) => ({ id: `role:${i}`, name: r.name, scheme: "role", order: i })),
+      entities: ctx.members.map((id) => { const e = ix.ent.get(id); const copy = { ...e, layer: `role:${ctx.roleAt.get(id)}` }; delete copy.parent; if (kinds.length > 1) copy.note = KIND_NAMES[e.kind] || e.kind; else delete copy.note; return copy; }),
+      // Reads are drawn in the direction the data moves: from the dataset to the job that reads it.
+      relations: [
+        ...ctx.deps.map((e) => ({ id: e.id, ids: e.ids, kind: "link", from: e.from, to: e.to, origin: e.origin })),
+        ...ctx.flows.map((f) => ({ id: f.id, kind: "link", from: f.kind === "reads" ? f.data : f.job, to: f.kind === "reads" ? f.job : f.data, label: f.kind === "reads" ? "读" : "写", origin: f.origin })),
+      ],
+    };
+    const diagram = projectGraph(sub, index(sub), { nodes: kinds, edges: ["link"], layout: "layered", group: "layer" });
+    if (!sub.entities.length) diagram.note = "声明的角色里没有任何成员";
+    else if (!sub.relations.length) diagram.note = "成员之间没有采集到关系";
+    return diagram;
+  }
   function objectViews(graph, id) {
     const item = directory(graph).items.find((e) => e.id === id);
     if (item && item.category === "invariant") return objectViews(graph, item.scope).slice(0, 1);
+    if (item && item.category === "paradigm") { const one = soleMachine(graph, item); return one ? objectViews(graph, one).slice(0, 1) : [{ id: "roles", name: "按角色分层" }]; }
     if (item && item.category === "trace") return [{ id: item.kind === "interaction" ? "sequence" : item.kind === "request" ? "waterfall" : "flame", name: item.kind === "interaction" ? "调用往来" : item.kind === "request" ? "请求耗时" : "采样耗时" }];
     if (item && item.category === "rules") return [{ id: "decision", name: "规则" }];
     if (item && item.kind === "machine" && graph.entities.some((e) => e.parent === id && e.kind === "state")) {
@@ -1309,6 +1724,12 @@
     if (item && item.category === "invariant") {
       const base = projectObject(graph, item.scope);
       return { ...base, item, views: base.views.slice(0, 1), view: base.views[0].id, targets: [...base.targets, id] };
+    }
+    if (item && item.category === "paradigm") {
+      const one = soleMachine(graph, item);
+      if (one) { const base = projectObject(graph, one); return { ...base, item, views: base.views.slice(0, 1), view: base.views[0].id, targets: [...base.targets, id] }; }
+      const diagram = paradigmDiagram(graph, item);
+      return { diagram, item, view: "roles", views: objectViews(graph, id), targets: [id, ...elementIds(diagram)] };
     }
     const choices = objectViews(graph, id);
     const chosen = choices.find((v) => v.id === view) || choices[0];
@@ -1338,12 +1759,14 @@
     const targets = new Set([...inside, ...elementIds(diagram)]);
     if (item && item.category === "trace") item.steps.forEach((s) => targets.add(s.id));
     if (item && item.category === "rules") item.rules.forEach((r) => targets.add(r.id));
-    return { diagram, item: item || null, view: chosen.id, views: choices, targets: [...targets] };
+    // `machine` names the model the page can simulate on this diagram.
+    return { diagram, item: item || null, view: chosen.id, views: choices, targets: [...targets], ...(chosen.id === "state-graph" ? { machine: id } : {}) };
   }
 
   const Atlas = {
     SCHEMA, SCHEMAS, ORDER, RECIPES, textWidth, index, validate, runDetectors, mergeFindings, tableGaps,
-    parseExpr, checkInvariants, claims, toTLA,
+    parseExpr, checkInvariants, claims, toTLA, simulator, machineSlice,
+    PARADIGMS, alignment, openParadigms, mergeParts,
     directory, objectScope, objectViews, projectObject, KIND_NAMES,
     available, scopes, project, elementIds, kindsIn, nodeSize,
   };

@@ -158,12 +158,15 @@ for (const d of fileDeps.values()) {
 for (const d of modDeps.values()) relations.push({ id: `dep:${d.a}>${d.b}`, kind: "depends", from: `mod:${d.a}`, to: `mod:${d.b}`, attrs: { count: d.count, ...(d.typeOnly ? { typeOnly: true } : {}) }, source: { file: d.file, line: d.line }, origin: "observed" });
 
 /* ---- 7. evolution: git history ---- */
-const meta = {};
+// `collector` marks this fragment as script-measured: merging keeps these values when a later fragment disagrees.
+const meta = { collector: "collect.cjs", historyDays: days };
 let history = "未读取到提交历史";
 try {
   const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   meta.commit = git("rev-parse", "HEAD").trim();
-  const log = git("log", `--since=${days}.days`, "--no-merges", "--name-only", "--pretty=format:\x01%an");
+  // Line numbers come from the working tree, so say when it differs from that commit.
+  if (git("status", "--porcelain", "--", ".").trim()) meta.dirty = true;
+  const log = git("log", `--since=${days}.days`, "--no-merges", "--relative", "--name-only", "--pretty=format:\x01%an");
   const commits = log.split("\x01").filter(Boolean).map((chunk) => { const [author, ...names] = chunk.split("\n"); return { author, files: names.filter((n) => known.has(n)) }; });
   const churn = new Map(), authors = new Map(), pairs = new Map();
   for (const c of commits) {

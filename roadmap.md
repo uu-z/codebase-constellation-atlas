@@ -13,6 +13,7 @@ Deferred:
 
 - Running the skill inside a real coding assistant (only exercised here, by this agent, on zustand)
 - Rule checking across several machines at once (today: export to TLA+)
+- Simulating several machines together, or anything involving time and the network
 
 Atlas object directory:
 - [x] Complete searchable directory of entities, domains/modules, traces and rule tables
@@ -27,3 +28,10 @@ Atlas rules and verification:
 - [x] TLA+ export script
 - [x] Removed the chart matrix catalog, custom projection and form advice
 - [x] Tests and browser verification
+
+Paradigm alignment and simulation:
+- [x] Medallion fixes in the pipeline: merge keeps rules and paradigms, records inputs, protects script-measured values, refuses invalid output
+- [x] `PARADIGMS` (medallion, layered, onion, machine), `alignment()`, results in `claims()`, directory group and role-banded view
+- [x] Atlas collected on itself as third example; zustand re-run through the pipeline
+- [x] Simulator in the core, simulation bar replacing the replay bar, `simulate.cjs` standalone export
+- [x] Tests, docs, schema /3, rebuilt page, browser verification

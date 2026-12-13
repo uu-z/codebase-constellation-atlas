@@ -1,0 +1,582 @@
+{
+ "meta": {
+  "schema": "atlas.graph/3",
+  "historyDays": 365,
+  "commit": "481a7a4eb9d1be714e3c69fd854049215bea3565",
+  "dirty": true,
+  "project": "atlas-skill",
+  "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构",
+  "inputs": [
+   {
+    "file": "atlas.collected.json",
+    "by": "collect.cjs",
+    "items": 18,
+    "digest": "f11c6d7bc1d2"
+   },
+   {
+    "file": "atlas.agent.json",
+    "by": "agent",
+    "items": 18,
+    "digest": "736360f2a794"
+   }
+  ],
+  "generatedAt": "2026-12-13"
+ },
+ "layers": [],
+ "entities": [
+  {
+   "id": "mod:lib",
+   "kind": "module",
+   "name": "lib",
+   "metrics": {
+    "loc": 1718,
+    "files": 1
+   },
+   "source": {
+    "file": "lib"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "mod:scripts",
+   "kind": "module",
+   "name": "scripts",
+   "metrics": {
+    "loc": 368,
+    "files": 7
+   },
+   "attrs": {
+    "auxiliary": true
+   },
+   "source": {
+    "file": "scripts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:lib/core.cjs",
+   "kind": "file",
+   "name": "lib/core.cjs",
+   "parent": "mod:lib",
+   "metrics": {
+    "loc": 1718,
+    "complexity": 1095,
+    "churn": 3,
+    "authors": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "lib/core.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/build.cjs",
+   "kind": "file",
+   "name": "scripts/build.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 25,
+    "complexity": 6,
+    "churn": 2,
+    "authors": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/build.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/collect.cjs",
+   "kind": "file",
+   "name": "scripts/collect.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 186,
+    "complexity": 124,
+    "churn": 1,
+    "authors": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/collect.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/export-tla.cjs",
+   "kind": "file",
+   "name": "scripts/export-tla.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 22,
+    "complexity": 10,
+    "churn": 1,
+    "authors": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/export-tla.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/merge.cjs",
+   "kind": "file",
+   "name": "scripts/merge.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 33,
+    "complexity": 11,
+    "churn": 1,
+    "authors": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/merge.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/page.cjs",
+   "kind": "file",
+   "name": "scripts/page.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 10,
+    "complexity": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/page.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/simulate.cjs",
+   "kind": "file",
+   "name": "scripts/simulate.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 26,
+    "complexity": 9
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/simulate.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/validate.cjs",
+   "kind": "file",
+   "name": "scripts/validate.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 66,
+    "complexity": 31,
+    "churn": 2,
+    "authors": 1
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/validate.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "data:collected",
+   "kind": "dataset",
+   "name": "atlas.collected.json",
+   "note": "脚本数出来的事实",
+   "attrs": {
+    "sections": [
+     "meta",
+     "entities",
+     "relations"
+    ]
+   },
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 191
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "data:agent",
+   "kind": "dataset",
+   "name": "atlas.agent.json",
+   "note": "agent 读代码写下的片段",
+   "attrs": {
+    "sections": [
+     "meta",
+     "layers",
+     "entities",
+     "relations",
+     "traces",
+     "tables",
+     "invariants",
+     "paradigms",
+     "findings"
+    ]
+   },
+   "source": {
+    "file": "SKILL.md",
+    "line": 45
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "data:graph",
+   "kind": "dataset",
+   "name": "atlas.graph.json",
+   "note": "统一图谱",
+   "attrs": {
+    "lineage": true
+   },
+   "source": {
+    "file": "scripts/merge.cjs",
+    "line": 34
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "data:html",
+   "kind": "dataset",
+   "name": "atlas.html",
+   "note": "离线图集",
+   "attrs": {
+    "lineage": true
+   },
+   "source": {
+    "file": "scripts/build.cjs",
+    "line": 25
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "data:sim",
+   "kind": "dataset",
+   "name": "*.sim.html",
+   "note": "单块功能的仿真原型",
+   "attrs": {
+    "lineage": true
+   },
+   "source": {
+    "file": "scripts/simulate.cjs",
+    "line": 26
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "data:tla",
+   "kind": "dataset",
+   "name": "*.tla",
+   "note": "TLA+ 规格",
+   "attrs": {
+    "lineage": true
+   },
+   "source": {
+    "file": "scripts/export-tla.cjs",
+    "line": 22
+   },
+   "origin": "observed"
+  }
+ ],
+ "relations": [
+  {
+   "id": "imp:scripts/build.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/build.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/build.cjs",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/build.cjs>scripts/page.cjs",
+   "kind": "depends",
+   "from": "file:scripts/build.cjs",
+   "to": "file:scripts/page.cjs",
+   "source": {
+    "file": "scripts/build.cjs",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/export-tla.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/export-tla.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/export-tla.cjs",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/merge.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/merge.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/merge.cjs",
+    "line": 13
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/simulate.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/simulate.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/simulate.cjs",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/simulate.cjs>scripts/page.cjs",
+   "kind": "depends",
+   "from": "file:scripts/simulate.cjs",
+   "to": "file:scripts/page.cjs",
+   "source": {
+    "file": "scripts/simulate.cjs",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/validate.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/validate.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/validate.cjs",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "dep:scripts>lib",
+   "kind": "depends",
+   "from": "mod:scripts",
+   "to": "mod:lib",
+   "attrs": {
+    "count": 5
+   },
+   "source": {
+    "file": "scripts/build.cjs",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "w:collect>collected",
+   "kind": "writes",
+   "from": "file:scripts/collect.cjs",
+   "to": "data:collected",
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 191
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "r:merge<collected",
+   "kind": "reads",
+   "from": "file:scripts/merge.cjs",
+   "to": "data:collected",
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 492
+   },
+   "origin": "observed",
+   "attrs": {
+    "sections": [
+     "meta",
+     "layers",
+     "entities",
+     "relations",
+     "traces",
+     "tables",
+     "invariants",
+     "paradigms",
+     "findings"
+    ]
+   }
+  },
+  {
+   "id": "r:merge<agent",
+   "kind": "reads",
+   "from": "file:scripts/merge.cjs",
+   "to": "data:agent",
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 492
+   },
+   "origin": "observed",
+   "attrs": {
+    "sections": [
+     "meta",
+     "layers",
+     "entities",
+     "relations",
+     "traces",
+     "tables",
+     "invariants",
+     "paradigms",
+     "findings"
+    ]
+   }
+  },
+  {
+   "id": "w:merge>graph",
+   "kind": "writes",
+   "from": "file:scripts/merge.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/merge.cjs",
+    "line": 27
+   },
+   "origin": "observed",
+   "attrs": {
+    "validated": true,
+    "overwrite": "reported"
+   }
+  },
+  {
+   "id": "r:validate<graph",
+   "kind": "reads",
+   "from": "file:scripts/validate.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/validate.cjs",
+    "line": 14
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "r:build<graph",
+   "kind": "reads",
+   "from": "file:scripts/build.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/build.cjs",
+    "line": 16
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "w:build>html",
+   "kind": "writes",
+   "from": "file:scripts/build.cjs",
+   "to": "data:html",
+   "source": {
+    "file": "scripts/build.cjs",
+    "line": 25
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "r:simulate<graph",
+   "kind": "reads",
+   "from": "file:scripts/simulate.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/simulate.cjs",
+    "line": 17
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "w:simulate>sim",
+   "kind": "writes",
+   "from": "file:scripts/simulate.cjs",
+   "to": "data:sim",
+   "source": {
+    "file": "scripts/simulate.cjs",
+    "line": 26
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "r:tla<graph",
+   "kind": "reads",
+   "from": "file:scripts/export-tla.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/export-tla.cjs",
+    "line": 16
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "w:tla>tla",
+   "kind": "writes",
+   "from": "file:scripts/export-tla.cjs",
+   "to": "data:tla",
+   "source": {
+    "file": "scripts/export-tla.cjs",
+    "line": 22
+   },
+   "origin": "observed"
+  }
+ ],
+ "traces": [],
+ "tables": [],
+ "invariants": [],
+ "paradigms": [
+  {
+   "id": "pd:medallion",
+   "paradigm": "medallion",
+   "roles": {
+    "bronze": [
+     "file:scripts/collect.cjs",
+     "data:collected",
+     "data:agent"
+    ],
+    "silver": [
+     "file:scripts/merge.cjs",
+     "data:graph",
+     "file:scripts/validate.cjs"
+    ],
+    "gold": [
+     "file:scripts/build.cjs",
+     "data:html",
+     "file:scripts/simulate.cjs",
+     "data:sim",
+     "file:scripts/export-tla.cjs",
+     "data:tla"
+    ]
+   },
+   "source": {
+    "file": "SKILL.md",
+    "line": 19
+   },
+   "origin": "observed"
+  }
+ ],
+ "findings": []
+}

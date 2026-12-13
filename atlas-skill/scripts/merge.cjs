@@ -1,35 +1,36 @@
 #!/usr/bin/env node
 /*
- * Merge graph fragments into one graph. Later files win: an entity or relation
- * with an id that already exists is laid over the earlier one, so the agent's
- * file can add a layer or a note to something the scripts collected.
+ * Bronze to silver: merge graph fragments into one graph, and write it only if it passes validation.
+ * Later files are laid over earlier ones, so the agent's file can add a layer or a note to something
+ * the scripts collected; values a script measured stay as measured, and attempts to change them are reported.
+ * The result records which fragments it was built from (meta.inputs).
  *
  *   node merge.cjs atlas.collected.json atlas.agent.json -o atlas.graph.json
  */
 const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
 const Atlas = require("../lib/core.cjs");
 
 const args = process.argv.slice(2);
 const outAt = args.indexOf("-o");
 const out = outAt >= 0 ? args[outAt + 1] : "atlas.graph.json";
-const inputs = args.filter((a, i) => a !== "-o" && i !== outAt + 1);
+const inputs = args.filter((a, i) => a !== "-o" && (outAt < 0 || i !== outAt + 1));
 if (!inputs.length) { console.error("用法：node merge.cjs <片段.json> [更多片段.json] -o atlas.graph.json"); process.exit(2); }
 
-const graph = { meta: { schema: Atlas.SCHEMA }, layers: [], entities: [], relations: [], traces: [], tables: [], findings: [] };
-const at = {};
-for (const file of inputs) {
-  const part = JSON.parse(fs.readFileSync(file, "utf8"));
-  Object.assign(graph.meta, part.meta || {});
-  for (const key of ["layers", "entities", "relations", "traces", "tables", "findings"]) {
-    at[key] = at[key] || new Map();
-    for (const item of part[key] || []) {
-      const old = at[key].get(item.id);
-      if (!old) { at[key].set(item.id, item); graph[key].push(item); continue; }
-      for (const [k, v] of Object.entries(item)) old[k] = (k === "metrics" || k === "attrs") && old[k] ? { ...old[k], ...v } : v;
-    }
-  }
-}
-graph.meta.schema = Atlas.SCHEMA;
+const graph = Atlas.mergeParts(inputs.map((file) => {
+  const text = fs.readFileSync(file, "utf8");
+  return { name: path.basename(file), digest: crypto.createHash("sha256").update(text).digest("hex").slice(0, 12), graph: JSON.parse(text) };
+}));
 graph.meta.generatedAt = graph.meta.generatedAt || new Date().toISOString().slice(0, 10);
+
+const { errors } = Atlas.validate(graph);
+if (errors.length) {
+  console.error(`合并结果不合格，没有写入 ${out}（${errors.length} 处，修正片段后重新合并）：`);
+  errors.slice(0, 40).forEach((e) => console.error(`  ✗ ${e}`));
+  if (errors.length > 40) console.error(`  … 另有 ${errors.length - 40} 处`);
+  process.exit(1);
+}
 fs.writeFileSync(out, JSON.stringify(graph, null, 1));
-console.log(`已合并 ${inputs.length} 个片段到 ${out}：${graph.entities.length} 个实体、${graph.relations.length} 条关系`);
+console.log(`已合并 ${inputs.length} 个片段到 ${out}：${graph.entities.length} 个实体、${graph.relations.length} 条关系、${graph.invariants.length} 条规则、${graph.paradigms.length} 个范式声明`);
+for (const c of graph.meta.conflicts || []) console.log(`  ! ${c.from} 想改写脚本实测的 ${c.id} 的 ${c.field}，已保留实测值 ${JSON.stringify(c.kept)}`);

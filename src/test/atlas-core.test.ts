@@ -8,12 +8,23 @@ const load = (name: string) =>
   JSON.parse(readFileSync(path.resolve(__dirname, "../../atlas-skill/examples", name), "utf8"));
 const shopcore = load("shopcore.graph.json");
 const zustand = load("zustand.graph.json");
+const atlas = load("atlas.graph.json");
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 describe("graph validation", () => {
-  it("accepts both example graphs", () => {
+  it("accepts every example graph", () => {
     expect(Atlas.validate(shopcore).errors).toEqual([]);
     expect(Atlas.validate(zustand).errors).toEqual([]);
+    expect(Atlas.validate(atlas).errors).toEqual([]);
+  });
+
+  it("still accepts graphs written for the earlier schema versions", () => {
+    for (const schema of ["atlas.graph/1", "atlas.graph/2"]) {
+      const graph = clone(shopcore);
+      graph.meta.schema = schema;
+      delete graph.paradigms;
+      expect(Atlas.validate(graph).errors).toEqual([]);
+    }
   });
 
   it("rejects an entity without a source", () => {
@@ -136,9 +147,9 @@ describe("projection", () => {
 
 describe("object directory and contextual projections", () => {
   it("lists every entity, trace and rule table from each project", () => {
-    for (const graph of [shopcore, zustand]) {
+    for (const graph of [shopcore, zustand, atlas]) {
       const ids = Atlas.directory(graph).items.map((x) => x.id).sort();
-      const expected = [...graph.entities, ...(graph.traces || []), ...(graph.tables || []), ...(graph.invariants || [])].map((x: { id: string }) => x.id).sort();
+      const expected = [...graph.entities, ...(graph.traces || []), ...(graph.tables || []), ...(graph.invariants || []), ...(graph.paradigms || [])].map((x: { id: string }) => x.id).sort();
       expect(ids).toEqual(expected);
     }
   });
@@ -286,7 +297,6 @@ describe("rules", () => {
   });
 
   it("gives every finding a status and keeps graphs without rules working", () => {
-    expect(zustand.meta.schema).toBe("atlas.graph/1");
     const all = Atlas.claims(zustand);
     expect(all.some((c) => c.rule)).toBe(false);
     expect(all.every((c) => ["refuted", "inferred", "unchecked"].includes(c.status))).toBe(true);
@@ -309,5 +319,311 @@ describe("rules", () => {
     expect(tla).toContain("PROPERTY Live4");
     expect(tla.trimEnd().endsWith("====")).toBe(true);
     expect(() => Atlas.toTLA(shopcore, "mod:db")).toThrow();
+  });
+});
+
+describe("paradigm alignment", () => {
+  const src = { file: "pipeline/README.md", line: 1 };
+  const base = { source: src, origin: "observed" };
+  const all = ["meta", "entities", "rules"];
+  /** collect -> raw -> merge -> graph -> build -> page, the way a medallion pipeline should look. */
+  const pipeline = () => ({
+    meta: { schema: "atlas.graph/3", project: "pipeline" },
+    entities: [
+      { id: "collect", kind: "file", name: "collect", ...base },
+      { id: "raw", kind: "dataset", name: "raw.json", attrs: { sections: all }, ...base },
+      { id: "merge", kind: "file", name: "merge", ...base },
+      { id: "graph", kind: "dataset", name: "graph.json", attrs: { lineage: true }, ...base },
+      { id: "build", kind: "file", name: "build", ...base },
+      { id: "page", kind: "dataset", name: "page.html", attrs: { lineage: true }, ...base },
+    ] as { id: string; kind: string; name: string; attrs?: Record<string, unknown> }[],
+    relations: [
+      { id: "w1", kind: "writes", from: "collect", to: "raw", ...base },
+      { id: "r1", kind: "reads", from: "merge", to: "raw", attrs: { sections: all }, ...base },
+      { id: "w2", kind: "writes", from: "merge", to: "graph", attrs: { validated: true, overwrite: "reported" }, ...base },
+      { id: "r2", kind: "reads", from: "build", to: "graph", ...base },
+      { id: "w3", kind: "writes", from: "build", to: "page", ...base },
+    ] as { id: string; kind: string; from: string; to: string; attrs?: Record<string, unknown> }[],
+    paradigms: [{ id: "pd", paradigm: "medallion", roles: { bronze: ["collect", "raw"], silver: ["merge", "graph"], gold: ["build", "page"] }, ...base }],
+  });
+  const statuses = (graph: unknown) => Object.fromEntries((Atlas.alignment(graph)[0]?.rules ?? []).map((r) => [r.rule, r.status]));
+  const rel = (graph: ReturnType<typeof pipeline>, id: string) => graph.relations.find((r) => r.id === id)!;
+
+  it("reports a medallion pipeline as aligned on every rule when data only flows bronze, silver, gold", () => {
+    const graph = pipeline();
+    expect(Atlas.validate(graph)).toEqual({ errors: [], warnings: [] });
+    expect(statuses(graph)).toEqual({ forward: "proved", "no-skip": "proved", gate: "proved", lineage: "proved", "no-drop": "proved", "no-overwrite": "proved" });
+  });
+
+  it("refutes gold reading bronze directly and gold writing back to silver, naming the flow", () => {
+    const graph = pipeline();
+    graph.relations.push({ id: "r3", kind: "reads", from: "build", to: "raw", ...base }, { id: "w4", kind: "writes", from: "build", to: "graph", attrs: { validated: true, overwrite: "never" }, ...base });
+    const rules = Atlas.alignment(graph)[0]!.rules;
+    const skip = rules.find((r) => r.rule === "no-skip")!;
+    expect(skip.status).toBe("refuted");
+    expect(skip.hits.map((h) => h.targets[0])).toEqual(["r3"]);
+    const forward = rules.find((r) => r.rule === "forward")!;
+    expect(forward.status).toBe("refuted");
+    expect(forward.hits.map((h) => h.targets[0])).toEqual(["w4"]);
+  });
+
+  it("refutes a silver layer that skips validation, forgets its inputs, drops a section or silently overwrites", () => {
+    const graph = pipeline();
+    rel(graph, "w2").attrs = { validated: false, overwrite: "silent" };
+    rel(graph, "r1").attrs = { sections: ["meta", "entities"] };
+    graph.entities.find((e) => e.id === "graph")!.attrs = { lineage: false };
+    expect(statuses(graph)).toMatchObject({ gate: "refuted", lineage: "refuted", "no-drop": "refuted", "no-overwrite": "refuted", forward: "proved" });
+    const drop = Atlas.alignment(graph)[0]!.rules.find((r) => r.rule === "no-drop")!;
+    expect(drop.hits[0]!.text).toContain("rules");
+  });
+
+  it("says unchecked, never aligned, when the facts a rule needs were not collected", () => {
+    const graph = pipeline();
+    delete rel(graph, "w2").attrs;
+    delete rel(graph, "r1").attrs;
+    expect(statuses(graph)).toMatchObject({ gate: "unchecked", "no-drop": "unchecked", "no-overwrite": "unchecked", forward: "proved" });
+    expect(Atlas.validate(graph).warnings.join("\n")).toContain("未检查");
+    graph.relations = [];
+    expect(Object.values(statuses(graph))).toEqual(Array(6).fill("unchecked"));
+  });
+
+  const layers = (allow: boolean) => ({
+    meta: { schema: "atlas.graph/3", project: "layers" },
+    layers: [
+      { id: "l:ui", name: "界面", scheme: "app", order: 0, ...(allow ? { allow: ["l:biz"] } : {}) },
+      { id: "l:biz", name: "业务", scheme: "app", order: 1, ...(allow ? { allow: ["l:db"] } : {}) },
+      { id: "l:db", name: "存储", scheme: "app", order: 2, ...(allow ? { allow: [] } : {}) },
+    ],
+    entities: [
+      { id: "ui", kind: "module", name: "ui", layer: "l:ui", ...base },
+      { id: "biz", kind: "module", name: "biz", layer: "l:biz", ...base },
+      { id: "db", kind: "module", name: "db", layer: "l:db", ...base },
+      { id: "ui/page", kind: "file", name: "page", parent: "ui", ...base },
+      { id: "db/sql", kind: "file", name: "sql", parent: "db", ...base },
+    ],
+    relations: [
+      { id: "d1", kind: "depends", from: "ui", to: "biz", ...base },
+      { id: "d2", kind: "depends", from: "biz", to: "db", ...base },
+    ],
+    paradigms: [{ id: "pd", paradigm: "layered", scheme: "app", ...base }],
+  });
+
+  it("checks layering: down only, no skipping a declared layer, no cycles", () => {
+    const graph = layers(true);
+    expect(statuses(graph)).toEqual({ down: "proved", "no-skip": "proved", acyclic: "proved" });
+    graph.relations.push({ id: "up", kind: "depends", from: "db", to: "biz", ...base });
+    expect(statuses(graph)).toEqual({ down: "refuted", "no-skip": "proved", acyclic: "refuted" });
+  });
+
+  it("counts a dependency between files for the modules that hold them", () => {
+    const graph = layers(true);
+    graph.relations.push({ id: "skip", kind: "depends", from: "ui/page", to: "db/sql", ...base });
+    const skip = Atlas.alignment(graph)[0]!.rules.find((r) => r.rule === "no-skip")!;
+    expect(skip.status).toBe("refuted");
+    expect(skip.hits[0]!.targets).toEqual(expect.arrayContaining(["skip", "ui", "db"]));
+  });
+
+  it("leaves skipping unchecked when the project never said which layers may be used", () => {
+    const graph = layers(false);
+    graph.relations.push({ id: "skip", kind: "depends", from: "ui", to: "db", ...base });
+    expect(statuses(graph)).toEqual({ down: "proved", "no-skip": "unchecked", acyclic: "proved" });
+  });
+
+  it("checks the onion: the core knows no outer ring", () => {
+    const graph = layers(false);
+    graph.paradigms[0]!.paradigm = "onion";
+    expect(statuses(graph)).toMatchObject({ core: "refuted", inward: "refuted" });
+    graph.relations = [
+      { id: "d1", kind: "depends", from: "biz", to: "ui", ...base },
+      { id: "d2", kind: "depends", from: "db", to: "biz", ...base },
+    ];
+    expect(statuses(graph)).toMatchObject({ core: "proved", inward: "proved", acyclic: "proved" });
+  });
+
+  it("judges only what was declared and offers the rest", () => {
+    expect(Atlas.alignment(zustand)).toEqual([]);
+    expect(Atlas.claims(zustand).some((c) => c.paradigm)).toBe(false);
+    expect(Atlas.openParadigms(zustand).map((p) => p.id)).toEqual(["layered"]);
+    expect(Atlas.openParadigms(shopcore)).toEqual([]);
+  });
+
+  it("rejects a declaration with an unknown paradigm, role or member, or without a source", () => {
+    const bad = (change: (p: Record<string, unknown>) => void) => {
+      const graph = pipeline();
+      change(graph.paradigms[0] as unknown as Record<string, unknown>);
+      return Atlas.validate(graph).errors.join("\n");
+    };
+    expect(bad((p) => { p["paradigm"] = "microservices"; })).toContain("paradigm 必须是");
+    expect(bad((p) => { p["roles"] = { platinum: ["build"] }; })).toContain("platinum");
+    expect(bad((p) => { p["roles"] = { gold: ["nowhere"] }; })).toContain("不存在的实体");
+    expect(bad((p) => { delete p["source"]; })).toContain("缺少出处");
+    expect(bad((p) => { delete p["roles"]; })).toContain("需要 roles");
+  });
+
+  it("checks shopcore against the paradigms it declares", () => {
+    const byId = Object.fromEntries(Atlas.alignment(shopcore).flatMap((a) => a.rules).map((r) => [r.id, r.status]));
+    expect(byId).toEqual({
+      "pd:layered:down": "refuted", "pd:layered:no-skip": "refuted", "pd:layered:acyclic": "refuted",
+      "pd:onion:core": "refuted", "pd:onion:inward": "refuted", "pd:onion:through": "proved", "pd:onion:acyclic": "proved",
+      "pd:order-machine:ends": "proved", "pd:order-machine:reach": "refuted", "pd:order-machine:total": "refuted", "pd:order-machine:ruled": "refuted",
+    });
+  });
+
+  it("lists a detector finding under the paradigm rule it is an instance of, not beside it", () => {
+    const all = Atlas.claims(shopcore);
+    expect(all.find((c) => c.id === "f:dep:cycle")?.partOf).toBe("pd:layered:acyclic");
+    expect(all.find((c) => c.id === "pd:layered:acyclic")?.parts).toContain("f:dep:cycle");
+    expect(all.filter((c) => ["layer", "cycle"].includes(String((c as { detector?: string }).detector)) && !c.partOf)).toEqual([]);
+    const plain = clone(shopcore);
+    delete plain.paradigms;
+    expect(Atlas.claims(plain).some((c) => c.partOf)).toBe(false);
+  });
+
+  it("finds Atlas itself aligned with the medallion architecture, and catches each of the gaps it used to have", () => {
+    expect(Atlas.alignment(atlas)[0]!.rules.map((r) => r.status)).toEqual(Array(6).fill("proved"));
+    const before = clone(atlas);
+    const write = before.relations.find((r: { id: string }) => r.id === "w:merge>graph");
+    write.attrs = { validated: false, overwrite: "silent" };
+    before.relations.find((r: { id: string }) => r.id === "r:merge<agent").attrs.sections = ["meta", "layers", "entities", "relations", "traces", "tables", "findings"];
+    before.entities.find((e: { id: string }) => e.id === "data:graph").attrs.lineage = false;
+    const rules = Atlas.alignment(before)[0]!.rules;
+    expect(Object.fromEntries(rules.map((r) => [r.rule, r.status]))).toEqual({ forward: "proved", "no-skip": "proved", gate: "refuted", lineage: "refuted", "no-drop": "refuted", "no-overwrite": "refuted" });
+    expect(rules.find((r) => r.rule === "no-drop")!.hits[0]!.text).toContain("invariants、paradigms");
+  });
+
+  it("shows a paradigm as its members in one band per role, and a machine paradigm on the machine", () => {
+    expect(Atlas.directory(shopcore).items.filter((i) => i.category === "paradigm").map((i) => i.name)).toEqual(["分层架构", "洋葱 / 六边形", "状态机规范"]);
+    const shown = Atlas.projectObject(atlas, "pd:medallion");
+    expect((shown.diagram["bands"] as { label: string }[]).map((b) => b.label)).toEqual(["铜 · 原始采集", "银 · 校验统一", "金 · 给人看的结论"]);
+    expect(Atlas.elementIds(shown.diagram).has("w:merge>graph")).toBe(true);
+    const machine = Atlas.projectObject(shopcore, "pd:order-machine");
+    expect(machine.view).toBe("state-graph");
+    expect(machine.targets).toContain("pd:order-machine");
+  });
+});
+
+describe("merging fragments (bronze to silver)", () => {
+  const src = { file: "a.ts" };
+  const collected = { meta: { collector: "collect.cjs", commit: "abc" }, entities: [{ id: "f", kind: "file", name: "a.ts", metrics: { loc: 120, churn: 7 }, source: src, origin: "observed" }, { id: "m", kind: "machine", name: "机", source: src, origin: "observed" }] };
+  const agent = {
+    meta: { project: "demo" },
+    entities: [{ id: "f", metrics: { loc: 5, owners: 2 }, attrs: { test: true }, origin: "inferred" }],
+    invariants: [{ id: "inv", name: "规则", kind: "deadlock", scope: "m", source: src, origin: "observed" }],
+    paradigms: [{ id: "pd", paradigm: "machine", roles: { machine: ["m"] }, source: src, origin: "observed" }],
+  };
+  const merged = Atlas.mergeParts([{ name: "collected.json", digest: "d1", graph: collected }, { name: "agent.json", graph: agent }]);
+
+  it("carries every section over, rules and paradigms included", () => {
+    expect(merged.invariants.map((v: { id: string }) => v.id)).toEqual(["inv"]);
+    expect(merged.paradigms.map((p: { id: string }) => p.id)).toEqual(["pd"]);
+    expect(Atlas.validate(merged).errors).toEqual([]);
+  });
+
+  it("records which fragments the graph was built from", () => {
+    expect(merged.meta.inputs).toEqual([{ file: "collected.json", by: "collect.cjs", items: 2, digest: "d1" }, { file: "agent.json", by: "agent", items: 3 }]);
+    expect(merged.meta.collector).toBeUndefined();
+    expect(merged.meta).toMatchObject({ project: "demo", commit: "abc", schema: Atlas.SCHEMA });
+  });
+
+  it("keeps what a script measured when the agent's fragment disagrees, and reports the conflict", () => {
+    const file = merged.entities.find((e: { id: string }) => e.id === "f");
+    expect(file.metrics).toEqual({ loc: 120, churn: 7, owners: 2 });
+    expect(file.origin).toBe("observed");
+    expect(file.attrs).toEqual({ test: true });
+    expect(merged.meta.conflicts.map((c: { field: string }) => c.field).sort()).toEqual(["metrics.loc", "origin"]);
+    expect(Atlas.validate(merged).warnings.join("\n")).toContain("已保留实测值");
+  });
+
+  it("lets a later fragment refine what an agent wrote", () => {
+    const again = Atlas.mergeParts([{ name: "a.json", graph: agent }, { name: "b.json", graph: { invariants: [{ id: "inv", name: "改过的规则" }] } }]);
+    expect(again.invariants[0].name).toBe("改过的规则");
+    expect(again.meta.conflicts).toBeUndefined();
+  });
+});
+
+describe("simulation", () => {
+  const sim = () => {
+    const s = Atlas.simulator(shopcore, "sm:order");
+    if (!s.ok) throw new Error(s.reason);
+    return s;
+  };
+
+  it("starts at the initial state and offers exactly the actions that leave it", () => {
+    const s = sim();
+    expect(s.current().name).toBe("待支付");
+    expect(s.current().vars).toEqual({ paid: false, stock_held: true, shipped: false });
+    expect(s.actions().map((a) => [a.label, a.enabled])).toEqual([["支付成功", true], ["用户取消", true], ["支付超时", true]]);
+  });
+
+  it("applies what a step changes and shows the rule it breaks: a timed-out order still holds stock", () => {
+    const s = sim();
+    expect(s.step("tr:created>cancelled:user-cancel")).toEqual({ ok: true });
+    expect(s.current().vars["stock_held"]).toBe(false);
+    expect(s.violations()).toEqual([]);
+    s.reset();
+    s.step("tr:created>cancelled:pay-timeout");
+    expect(s.current().name).toBe("已取消");
+    expect(s.violations().map((v) => v.id)).toEqual(["inv:order:cancel-frees-stock"]);
+    expect(s.status()).toEqual({ final: true, stuck: false });
+  });
+
+  it("refuses an action whose precondition does not hold and says which one", () => {
+    const graph = clone(shopcore);
+    graph.relations.find((r: { id: string }) => r.id === "tr:created>paid:pay-ok").attrs.guard = "shipped";
+    const s = Atlas.simulator(graph, "sm:order");
+    if (!s.ok) throw new Error(s.reason);
+    expect(s.actions().find((a) => a.label === "支付成功")).toMatchObject({ enabled: false, guard: "shipped" });
+    expect(s.step("tr:created>paid:pay-ok")).toEqual({ ok: false, reason: "前提不满足：shipped" });
+    expect(s.step("tr:paid>packing:pack").ok).toBe(false);
+    expect(s.history()).toHaveLength(1);
+  });
+
+  it("steps back, forward and from the start", () => {
+    const s = sim();
+    s.step("tr:created>paid:pay-ok");
+    s.step("tr:paid>packing:pack");
+    expect(s.back()).toBe(true);
+    expect(s.current().name).toBe("已支付");
+    expect(s.ahead()).toBe(1);
+    expect(s.forward()).toBe(true);
+    expect(s.current().name).toBe("备货中");
+    s.back();
+    s.step("tr:paid>frozen:risk");
+    expect(s.ahead()).toBe(0);
+    expect(s.status()).toEqual({ final: false, stuck: true });
+    s.reset();
+    expect(s.history()).toHaveLength(1);
+    expect(s.back()).toBe(false);
+  });
+
+  it("loads a counterexample and lets the run continue from it", () => {
+    const s = sim();
+    const stuck = Atlas.claims(shopcore).find((c) => c.id === "inv:order:always-ends")!;
+    s.load(stuck.counterexample!);
+    expect(s.history().map((st) => st.name)).toEqual(["待支付", "已支付", "风控冻结"]);
+    s.back();
+    expect(s.step("tr:paid>packing:pack")).toEqual({ ok: true });
+    expect(s.history().map((st) => st.name)).toEqual(["待支付", "已支付", "备货中"]);
+  });
+
+  it("says there is nothing to simulate rather than making a model up", () => {
+    expect(Atlas.simulator(zustand, "mod:src")).toMatchObject({ ok: false });
+    const graph = clone(shopcore);
+    graph.entities.find((e: { id: string }) => e.id === "sm:order").attrs.vars = [];
+    const s = Atlas.simulator(graph, "sm:order");
+    expect(s.ok).toBe(false);
+    expect(s.ok ? "" : s.reason).toContain("没有声明的变量");
+  });
+
+  it("cuts one machine out as a graph of its own for a standalone prototype", () => {
+    const slice = Atlas.machineSlice(shopcore, "sm:order");
+    expect(Atlas.validate(slice).errors).toEqual([]);
+    expect(slice.meta.solo).toBe("sm:order");
+    expect(new Set(slice.entities.map((e: { kind: string }) => e.kind))).toEqual(new Set(["machine", "state", "event"]));
+    expect(slice.invariants).toHaveLength(5);
+    expect(slice.paradigms.map((p: { id: string }) => p.id)).toEqual(["pd:order-machine"]);
+    expect(Atlas.simulator(slice, "sm:order").ok).toBe(true);
+    expect(Atlas.checkInvariants(slice).map((r) => r.status)).toEqual(Atlas.checkInvariants(shopcore).map((r) => r.status));
+    expect(() => Atlas.machineSlice(shopcore, "mod:db")).toThrow();
   });
 });

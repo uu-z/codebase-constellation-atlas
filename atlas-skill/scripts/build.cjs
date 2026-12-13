@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-/* Build the offline atlas.html from one or more graph files. */
+/* Gold: build the offline atlas.html from one or more validated graph files. It only reads graphs, never writes one. */
 const fs = require("fs");
-const path = require("path");
 const Atlas = require("../lib/core.cjs");
+const page = require("./page.cjs");
 
 const args = process.argv.slice(2);
 const outAt = args.indexOf("-o");
@@ -21,10 +21,6 @@ const graphs = inputs.map((file) => {
   }
   return graph;
 });
-const root = path.join(__dirname, "..");
-const html = fs
-  .readFileSync(path.join(root, "template", "atlas.html"), "utf8")
-  .replace("/*__ATLAS_CORE__*/", () => fs.readFileSync(path.join(root, "lib", "core.cjs"), "utf8"))
-  .replace("__ATLAS_GRAPHS__", () => JSON.stringify(graphs).replace(/<\//g, "<\\/"));
+const html = page(graphs);
 fs.writeFileSync(out, html);
 console.log(`已生成 ${out}（${graphs.map((g) => g.meta.project).join("、")}，${Math.round(html.length / 1024)} KB）`);

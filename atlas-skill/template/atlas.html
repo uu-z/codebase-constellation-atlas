@@ -207,14 +207,30 @@ select { font: inherit; color: var(--fg); background: var(--card); border: 1px s
 .rule-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .rule-chips a { display: inline-flex; gap: 6px; align-items: center; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
 .rule-chips a:hover { background: var(--raised); }
-.replay { position: absolute; left: 12px; right: 12px; bottom: 12px; display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: default; font-size: 12.5px; }
+.replay { display: none; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--border); background: var(--panel); font-size: 12.5px; }
 .replay.on { display: flex; }
-.replay.on ~ .hint { display: none; }
 .replay .step-text { flex: 1 1 200px; min-width: 0; }
 .replay .vars { display: inline-flex; flex-wrap: wrap; gap: 6px; font: 11.5px var(--mono); }
 .replay .vars span { padding: 1px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted-fg); }
 .replay .vars span.changed { color: var(--warn); border-color: var(--warn); }
 .replay .icon-button:disabled { opacity: .35; cursor: default; }
+.replay .acts { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.replay .act { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--primary); font-size: 12.5px; }
+.replay .act:hover:not(:disabled) { background: var(--raised); }
+.replay .act:disabled { color: var(--muted-fg); border-color: var(--border); border-style: dashed; cursor: default; }
+.replay .run { padding: 0 10px; height: 32px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted-fg); }
+.replay .run:hover { background: var(--raised); color: var(--fg); }
+.replay .bad { color: var(--critical); }
+.replay .note { flex: 1 1 100%; font-size: 11px; color: var(--muted-fg); }
+.parts { margin: 0 0 6px 22px; }
+.parts > summary { padding: 3px 8px; cursor: pointer; font-size: 12px; color: var(--muted-fg); }
+.linkish { color: var(--muted-fg); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font-size: 12px; }
+.linkish:hover { color: var(--fg); }
+.detail ul.hits { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
+.detail ul.hits li + li { margin-top: 3px; }
+.detail ul.hits .loc { font-family: var(--mono); font-size: 11.5px; color: var(--primary); }
+.object-view.solo { grid-template-columns: minmax(0, 1fr) 288px; }
+.object-view.solo .side, .object-view.solo .directory-open, .object-view.solo .back-object { display: none; }
 .el.now .shape { stroke: var(--fg); stroke-width: 3; }
 .el.now { filter: drop-shadow(0 0 9px var(--fg)); }
 @media (max-width: 1000px) {
@@ -233,6 +249,12 @@ select { font: inherit; color: var(--fg); background: var(--card); border: 1px s
   .object-view .stage-head .title { flex: 1 1 0; }
   .object-view .stage-head h1 { font-size: 18px; }
   .object-toolbar { padding: 8px 12px; }
+  .rule-chips { display: none; }
+  .replay { padding: 8px 12px; }
+}
+@media (max-width: 1000px) {
+  .object-view.solo { grid-template-columns: minmax(0, 1fr); }
+  .object-view.solo .panel { grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *, #inner.anim { transition: none; scroll-behavior: auto; } }
 </style>
@@ -258,7 +280,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 /* Current project and what is derived from it. */
 const P = { i: 0, graph: null, claims: [], findings: [], proved: [] };
 const STATUS = { proved: "已穷举通过", refuted: "有反例", inferred: "仅推断", unchecked: "未检查" };
-const statusOf = (c) => (c.status === "refuted" && !c.rule ? "检测器证实" : STATUS[c.status]);
+const ALIGNED = { proved: "已对齐", refuted: "有违反", unchecked: "未检查" };
+const statusOf = (c) => (c.paradigm ? ALIGNED[c.status] : c.status === "refuted" && !c.rule ? "检测器证实" : STATUS[c.status]);
+/* A standalone prototype holds one machine: the page opens on it and has no directory. */
+const SOLO = GRAPHS.length === 1 && GRAPHS[0].meta.solo ? GRAPHS[0].meta.solo : null;
 const statusTag = (c) => `<span class="status" data-status="${c.status}">${statusOf(c)}</span>`;
 function useProject(i) {
   if (P.graph === GRAPHS[i]) return;
@@ -301,6 +326,7 @@ function el(ids, label, inner, extraClass) {
 const marker = (id) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${id.endsWith("none") ? "var(--line)" : `var(--${id.split("-")[1]})`}"/></marker>`;
 const MARKERS = `<defs>${["arrow-none", "arrow-critical", "arrow-warn", "arrow-info"].map(marker).join("")}</defs>`;
 const arrowFor = (id) => `url(#arrow-${ctx.marks[id] || "none"})`;
+const edgeMark = (e) => (e.ids || [e.id]).reduce((w, id) => (ctx.marks[id] && (!w || ORDER[ctx.marks[id]] < ORDER[ctx.marks[w]]) ? id : w), null) || e.id;
 const svgWrap = (w, h, inner) => ({ w, h, svg: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${MARKERS}${inner}</svg>` });
 
 function borderPoint(n, to) {
@@ -340,8 +366,8 @@ function drawGraph(d) {
     const a = byId[e.from], b = byId[e.to];
     if (!a || !b) continue;
     const g = edgeGeo(a, b, e);
-    out += el([e.id], e.label || `${a.label} → ${b.label}`,
-      `<path class="hit" d="${g.d}" stroke-width="14"/><path class="edge${e.dashed ? " dash" : ""}" d="${g.d}"${e.plain ? "" : ` marker-end="${arrowFor(e.id)}"`}/>` +
+    out += el(e.ids || [e.id], e.label || `${a.label} → ${b.label}`,
+      `<path class="hit" d="${g.d}" stroke-width="14"/><path class="edge${e.dashed ? " dash" : ""}" d="${g.d}"${e.plain ? "" : ` marker-end="${arrowFor(edgeMark(e))}"`}/>` +
       (e.label ? `<text class="m sv halo" x="${g.lx}" y="${g.ly}" text-anchor="middle" dominant-baseline="middle">${esc(e.label)}</text>` : ""));
   }
   for (const n of d.nodes) {
@@ -473,7 +499,7 @@ function drawTreemap(d) {
 const DRAW = { graph: drawGraph, grid: drawGrid, sequence: drawSequence, waterfall: drawWaterfall, flame: drawFlame, scatter: drawScatter, treemap: drawTreemap };
 
 /* ---------- view page ---------- */
-const V = { on: false, diagram: null, title: "", issues: [], passed: [], selected: null, replay: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
+const V = { on: false, diagram: null, title: "", issues: [], passed: [], selected: null, sim: null, pathLen: 0, timer: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
 
 const D = { query: "", project: -1 };
 let currentObject = null;
@@ -481,6 +507,11 @@ const objectHref = (id, view) => href(id ? `/o/${encodeURIComponent(id)}${view ?
 const rulesOf = (id) => P.claims.filter((c) => c.rule && c.scope === id);
 function ruleBadge(item) {
   if (item.category === "invariant") { const c = P.claims.find((x) => x.id === item.id); return c ? statusTag(c) : ""; }
+  if (item.category === "paradigm") {
+    const list = P.claims.filter((c) => c.paradigm === item.id);
+    const n = (st) => list.filter((c) => c.status === st).length;
+    return n("refuted") ? `<span class="status" data-status="refuted">${n("refuted")} 条违反</span>` : n("unchecked") ? `<span class="status" data-status="unchecked">${n("unchecked")} 条未检查</span>` : `<span class="status" data-status="proved">全部对齐</span>`;
+  }
   if (item.kind !== "machine") return "";
   const list = rulesOf(item.id);
   const worstStatus = ["refuted", "unchecked", "proved"].find((s) => list.some((c) => c.status === s));
@@ -493,7 +524,8 @@ function objectRow(item) {
   rels.forEach((r) => scope.add(r.id));
   const issues = P.findings.filter((f) => f.targets.some((t) => scope.has(t)));
   const severity = worst(issues);
-  return `<a class="item object-item" href="${objectHref(item.id)}" data-object="${esc(item.id)}" title="${esc(item.name)} · ${esc(item.source && item.source.file || '')}"><span class="object-icon">${item.category === "invariant" ? "∀" : item.category === "trace" ? "↝" : item.kind === "module" || item.kind === "domain" ? "▧" : "◇"}</span><span class="name">${esc(item.name)}</span>${item.category === "invariant" ? "" : `<span class="f">${esc(Atlas.KIND_NAMES[item.kind] || item.kind)}</span>`}${ruleBadge(item)}${issues.length && item.category !== "invariant" ? `<span class="object-count" data-sev="${severity}">${issues.length}</span>` : ""}</a>`;
+  const quiet = item.category === "invariant" || item.category === "paradigm";
+  return `<a class="item object-item" href="${objectHref(item.id)}" data-object="${esc(item.id)}" title="${esc(item.name)} · ${esc(item.source && item.source.file || '')}"><span class="object-icon">${item.category === "paradigm" ? "≡" : item.category === "invariant" ? "∀" : item.category === "trace" ? "↝" : item.kind === "module" || item.kind === "domain" ? "▧" : "◇"}</span><span class="name">${esc(item.name)}</span>${quiet ? "" : `<span class="f">${esc(Atlas.KIND_NAMES[item.kind] || item.kind)}</span>`}${ruleBadge(item)}${issues.length && !quiet ? `<span class="object-count" data-sev="${severity}">${issues.length}</span>` : ""}</a>`;
 }
 function directoryContents() {
   const dir = Atlas.directory(P.graph);
@@ -510,8 +542,9 @@ function directoryContents() {
   };
   const roots = dir.items.filter((x) => ["domain", "module"].includes(x.kind) && !dir.items.some((p) => ["domain", "module"].includes(p.kind) && (p.id === x.parent || P.graph.relations.some((r) => r.kind === "contains" && r.from === p.id && r.to === x.id || r.kind === "belongs-to" && r.from === x.id && r.to === p.id))));
   const rules = dir.items.filter((x) => x.category === "invariant");
-  const flows = dir.groups.filter((g) => !["entity", "invariant"].includes(g.items[0].category));
-  return `${rules.length ? `<details open class="directory-group" data-kind="invariant"><summary>规则 <span>${rules.length}</span></summary>${rules.map(objectRow).join("")}</details>` : ""}${roots.length ? `<details open class="directory-group"><summary>领域与模块 <span>${roots.length}</span></summary>${roots.map((x) => nested(x, new Set())).join("")}</details>` : ""}
+  const flows = dir.groups.filter((g) => !["entity", "invariant", "paradigm"].includes(g.items[0].category));
+  const paradigms = dir.items.filter((x) => x.category === "paradigm");
+  return `${paradigms.length ? `<details open class="directory-group" data-kind="paradigm"><summary>范式对齐 <span>${paradigms.length}</span></summary>${paradigms.map(objectRow).join("")}</details>` : ""}${rules.length ? `<details open class="directory-group" data-kind="invariant"><summary>规则 <span>${rules.length}</span></summary>${rules.map(objectRow).join("")}</details>` : ""}${roots.length ? `<details open class="directory-group"><summary>领域与模块 <span>${roots.length}</span></summary>${roots.map((x) => nested(x, new Set())).join("")}</details>` : ""}
     <h5>全部实体 · ${P.graph.entities.length}</h5>${dir.groups.filter((g) => g.items[0].category === "entity").map((g) => `<details class="directory-group" data-kind="${esc(g.kind)}"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}
     ${flows.length ? `<h5>流程与规则表</h5>${flows.map((g) => `<details class="directory-group"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}` : ""}`;
 }
@@ -534,10 +567,16 @@ function renderObject(id, preferred) {
   const result = Atlas.projectObject(P.graph, id, preferred);
   const item = result.item;
   currentObject = item && item.id;
-  V.on = true; V.diagram = result.diagram; V.title = item ? item.name : P.graph.meta.project; V.selected = null; V.replay = null;
+  stopRun();
+  V.on = true; V.diagram = result.diagram; V.title = item ? item.name : P.graph.meta.project; V.selected = null; V.pathLen = 0;
+  // The model behind a state diagram can be run by hand; anything else says why it cannot.
+  const sim = result.machine && V.diagram.kind === "graph" ? Atlas.simulator(P.graph, result.machine) : null;
+  V.sim = sim && sim.ok ? sim : null;
   const targets = new Set(result.targets);
   const isRule = item && item.category === "invariant";
-  const related = (c) => (isRule ? c.id === item.id : c.targets.some((t) => targets.has(t)));
+  const isParadigm = item && item.category === "paradigm";
+  const owner = (c) => (c.partOf ? P.claims.find((x) => x.id === c.partOf) : c);
+  const related = (c) => (isRule ? c.id === item.id : isParadigm ? (owner(c) || {}).paradigm === item.id : c.targets.some((t) => targets.has(t)));
   V.issues = P.findings.filter(related);
   V.passed = P.proved.filter(related);
   ctx = { marks: buildMarks(V.issues), active: null, now: null };
@@ -545,6 +584,13 @@ function renderObject(id, preferred) {
   const ruleCount = (st) => P.claims.filter((c) => c.rule && c.status === st).length;
   const bareMachines = machines.filter((m) => !rulesOf(m.id).length).length;
   const coverage = item ? "" : !machines.length ? "没有采集到状态机，暂无可穷举验证的对象" : !P.claims.some((c) => c.rule) ? `${machines.length} 个状态机都还没有声明规则` : `规则：通过 ${ruleCount("proved")} · 有反例 ${ruleCount("refuted")} · 未检查 ${ruleCount("unchecked")}${bareMachines ? ` · ${bareMachines} 个状态机没有规则` : ""}`;
+  const aligned = P.claims.filter((c) => c.paradigm && (!item || c.paradigm === item.id));
+  const alignedCount = (st) => aligned.filter((c) => c.status === st).length;
+  const alignedText = aligned.length && (!item || isParadigm) ? `${item ? "" : "范式："}${alignedCount("proved")} 条对齐 · ${alignedCount("refuted")} 条违反 · ${alignedCount("unchecked")} 条未检查` : "";
+  const open = item ? [] : Atlas.openParadigms(P.graph);
+  const openText = open.length ? `还可对照：${open.map((x) => x.name).join("、")}（未声明角色）` : "";
+  const def = isParadigm ? Atlas.PARADIGMS[item.paradigm] : null;
+  const modelless = item && item.category === "entity" && ["machine", "function", "module", "domain"].includes(item.kind) && !(item.kind === "machine" && Atlas.simulator(P.graph, item.id).ok);
   const chips = item && item.kind === "machine" && rulesOf(item.id).length ? `<span class="rule-chips">${rulesOf(item.id).map((c) => `<a href="${objectHref(c.id)}">${statusTag(c)}${esc(c.title)}</a>`).join("")}</span>` : "";
   const oldSide = D.project === P.i ? document.querySelector('.side') : null;
   if (D.project !== P.i) D.query = "";
@@ -553,17 +599,18 @@ function renderObject(id, preferred) {
   let parent = item && item.parent;
   const seen = new Set();
   while (parent && !seen.has(parent)) { seen.add(parent); const e = P.graph.entities.find((x) => x.id === parent); if (!e) break; ancestors.unshift(e); parent = e.parent; }
-  const path = `<a href="${href('')}">${esc(P.graph.meta.project)}</a>${ancestors.map((x) => ` / <a href="${objectHref(x.id)}">${esc(x.name)}</a>`).join("")}${item ? ` / ${esc(item.name)}` : " / 项目总览"}`;
+  const path = SOLO ? esc(P.graph.meta.project) : `<a href="${href('')}">${esc(P.graph.meta.project)}</a>${ancestors.map((x) => ` / <a href="${objectHref(x.id)}">${esc(x.name)}</a>`).join("")}${item ? ` / ${esc(item.name)}` : " / 项目总览"}`;
   const source = item && item.source ? `${item.source.file}${item.source.line ? ":" + item.source.line : ""}` : `${P.graph.entities.length} 个实体 · ${P.graph.relations.length} 条关系 · ${(P.graph.traces || []).length} 条轨迹 · ${(P.graph.tables || []).length} 张规则表`;
-  app.innerHTML = `<div class="view object-view">${oldSide ? '<nav id="side-slot"></nav>' : directoryNav()}
+  app.innerHTML = `<div class="view object-view${SOLO ? " solo" : ""}">${oldSide ? '<nav id="side-slot"></nav>' : directoryNav()}
     <main class="stage"><header class="stage-head"><button class="directory-open icon-button" aria-label="打开项目目录" title="项目目录">☰</button><div class="title"><div class="crumb">${path}</div><h1>${esc(V.title)}<span class="tag">${item ? esc(Atlas.KIND_NAMES[item.kind] || item.kind) : '项目总览'}</span></h1><p class="source-line">${esc(source)}${item ? ` · ${item.origin === "observed" ? "代码中读到" : "推断"}` : P.graph.meta.synthetic ? ' · 虚构示例' : ' · 真实仓库'}</p></div>
     ${item ? `<a class="icon-button back-object" href="${objectHref(ancestors.length ? ancestors[ancestors.length - 1].id : null)}" title="返回上一级" aria-label="返回上一级">↑</a>` : ''}</header>
-    <div class="object-toolbar">${result.views.length > 1 ? "" : `<span>${esc(result.views.find((x) => x.id === result.view).name)}</span>`}${result.views.length > 1 ? `<nav class="seg" aria-label="对象视角">${result.views.map((x) => `<a href="${objectHref(id, x.id)}"${x.id === result.view ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>` : ''}${coverage ? `<span class="muted" id="coverage">${esc(coverage)}</span>` : ""}${chips}<span class="spacer"></span>${result.diagram.note ? `<span class="pill-note">${esc(result.diagram.note)}</span>` : ''}${result.diagram.nodes && result.diagram.nodes.some((x) => x.external) ? '<span class="muted">虚线边框：边界外对象</span>' : ''}</div>
-    <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="replay" id="replay" aria-label="反例重放"></div><div class="hint"><span id="zoom">100%</span></div></div></main>
-    <aside class="panel"><div class="panel-head"><h2>规则与问题 · ${V.issues.length}</h2>${countsHtml(countIssues(V.issues))}</div><div id="issues"></div></aside></div>`;
+    <div class="object-toolbar">${result.views.length > 1 ? "" : `<span>${esc(result.views.find((x) => x.id === result.view).name)}</span>`}${result.views.length > 1 ? `<nav class="seg" aria-label="对象视角">${result.views.map((x) => `<a href="${objectHref(id, x.id)}"${x.id === result.view ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>` : ''}${coverage ? `<span class="muted" id="coverage">${esc(coverage)}</span>` : ""}${alignedText ? `<span class="muted" id="alignment">${esc(alignedText)}</span>` : ""}${openText ? `<span class="muted" id="open-paradigms">${esc(openText)}</span>` : ""}${def ? `<span class="muted">${esc(def.summary)}</span>` : ""}${chips}<span class="spacer"></span>${modelless ? `<button class="linkish" data-model="${esc(item.id)}" title="这块功能还没有可仿真的模型。复制一段说明，让编程助手把它的状态和动作采集进图谱。">还不能仿真 · 复制采集说明</button>` : ""}${result.diagram.note ? `<span class="pill-note">${esc(result.diagram.note)}</span>` : ''}${result.diagram.nodes && result.diagram.nodes.some((x) => x.external) ? '<span class="muted">虚线边框：边界外对象</span>' : ''}</div>
+    <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span></div></div><div class="replay" id="replay" aria-label="仿真"></div></main>
+    <aside class="panel"><div class="panel-head"><h2>规则与问题 · ${V.issues.filter((i) => !isNested(i)).length}</h2>${countsHtml(countIssues(V.issues.filter((i) => !isNested(i))))}</div><div id="issues"></div></aside></div>`;
   if (oldSide) document.getElementById('side-slot').replaceWith(oldSide);
   syncDirectory();
-  drawDiagram(); drawIssues(); initCanvas();
+  if (V.sim) ctx.now = V.sim.current().state;
+  drawDiagram(); drawSim(); drawIssues(); initCanvas();
   if (isRule && V.issues[0] && V.issues[0].counterexample) select(V.issues[0].id, false);
   else if (isRule && (V.issues[0] || V.passed[0])) { V.selected = (V.issues[0] || V.passed[0]).id; drawIssues(); }
 }
@@ -582,68 +629,119 @@ function issueCard(i) {
   const open = i.id === V.selected;
   const bare = i.auto && !i.annotated;
   const steps = i.counterexample || [];
+  const nested = partsOf(i);
   return `<div class="issue${open ? " open" : ""}${bare ? " bare" : ""}" data-sev="${i.severity || ""}" data-status="${i.status}" data-issue="${esc(i.id)}">
-    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${i.severity ? SEVL[i.severity] : "规则"}${statusTag(i)}</span><span class="ttl">${esc(i.title)}</span></span></button>
-    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol class="path">${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>出处${i.origin === "inferred" ? " · 推断" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}</dl>` : ""}
+    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${i.severity ? SEVL[i.severity] : "规则"}${statusTag(i)}${i.paradigm && currentObject !== i.paradigm ? `<span class="who">${esc(i.paradigmName)}</span>` : ""}</span><span class="ttl">${esc(i.title)}</span></span></button>
+    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${i.hits && i.hits.length && !partsOf(i).length ? `<dt>不符合之处 · ${i.hits.length}</dt><dd><ul class="hits">${i.hits.map((h) => `<li>${esc(h.text)}${h.source && h.source.file ? ` <span class="loc">${esc(evidenceText(h.source))}</span>` : ""}</li>`).join("")}</ul></dd>` : ""}${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol class="path">${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>${i.paradigm ? "角色声明的出处" : "出处"}${i.origin === "inferred" ? " · 推断" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}</dl>` : ""}
+    ${nested.length ? `<details class="parts"${nested.some((x) => x.id === V.selected) ? " open" : ""}><summary>具体 ${nested.length} 处</summary>${nested.map(issueCard).join("")}</details>` : ""}
   </div>`;
 }
+/* Detector findings that are instances of a paradigm rule are listed under that rule, when it is in view. */
+const partsOf = (i) => (i.parts || []).map((id) => V.issues.find((x) => x.id === id)).filter(Boolean);
+const isNested = (i) => !!i.partOf && V.issues.some((x) => x.id === i.partOf);
 function drawIssues() {
   // Counterexamples and critical findings first; everything else stays one click away.
-  const main = V.issues.filter((i) => i.severity === "critical" || (i.rule && i.status === "refuted"));
-  const rest = V.issues.filter((i) => !main.includes(i));
-  const holds = (list) => list.some((i) => i.id === V.selected);
-  const fold = (list, label) => (list.length ? `<details class="more"${holds(list) || (!main.length && list === rest) ? " open" : ""}><summary>${label} · ${list.length}</summary>${list.map(issueCard).join("")}</details>` : "");
-  document.getElementById("issues").innerHTML = (main.map(issueCard).join("") + fold(rest, "警告、提示与推断") + fold(V.passed, "已穷举通过")) || `<p class="empty">当前范围没有规则，也没有已记录的问题。</p>`;
+  const top = V.issues.filter((i) => !isNested(i));
+  const main = top.filter((i) => i.severity === "critical" || ((i.rule || i.paradigm) && i.status === "refuted"));
+  const rest = top.filter((i) => !main.includes(i));
+  const holds = (list) => list.some((i) => i.id === V.selected || partsOf(i).some((x) => x.id === V.selected));
+  const fold = (list, label, open) => (list.length ? `<details class="more"${open || holds(list) || (!main.length && list === rest) ? " open" : ""}><summary>${label} · ${list.length}</summary>${list.map(issueCard).join("")}</details>` : "");
+  document.getElementById("issues").innerHTML = (main.map(issueCard).join("") + fold(rest, "警告、提示与推断") + fold(V.passed, "已通过检查", !top.length)) || `<p class="empty">当前范围没有规则，也没有已记录的问题。</p>`;
 }
 const anyClaim = (id) => V.issues.find((i) => i.id === id) || V.passed.find((i) => i.id === id);
+/* ---------- selection and simulation ---------- */
+/* The states and transitions walked so far; nothing is dimmed before the first step. */
+function simTrail() {
+  const steps = V.sim.history();
+  if (steps.length === 1 && !V.sim.ahead()) return null;
+  const active = new Set();
+  steps.forEach((st, k) => {
+    active.add(st.state);
+    if (!k) return;
+    const edge = V.diagram.edges.find((e) => e.from === steps[k - 1].state && e.to === st.state);
+    active.add(edge ? edge.id : st.via);
+  });
+  return active;
+}
 function select(issueId, panTo) {
+  stopRun();
   V.selected = issueId;
   const issue = anyClaim(issueId);
   const steps = issue && issue.counterexample;
-  // A counterexample is replayed step by step when the diagram shows the states it walks through.
-  V.replay = steps && V.diagram.kind === "graph" && steps.every((st) => V.diagram.nodes.some((n) => n.id === st.state)) ? { steps, i: steps.length - 1 } : null;
-  ctx.active = issue && !V.replay ? new Set(issue.targets) : null;
-  ctx.now = null;
-  if (V.replay) return showStep(V.replay.i);
+  // A counterexample is put into the simulation when the diagram shows the states it walks through.
+  if (steps && V.sim && steps.every((st) => V.diagram.nodes.some((n) => n.id === st.state))) {
+    V.sim.load(steps);
+    V.pathLen = steps.length;
+    return showSim(true);
+  }
+  ctx.active = issue ? new Set(issue.targets) : V.sim ? simTrail() : null;
+  ctx.now = V.sim ? V.sim.current().state : null;
   drawDiagram();
-  drawReplay();
+  drawSim();
   drawIssues();
   if (!issue) return;
   const row = document.querySelector(`.issue[data-issue="${CSS.escape(issueId)}"]`);
   if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
   if (panTo) focusOn(issue.targets);
 }
-function showStep(i) {
-  const steps = V.replay.steps;
-  V.replay.i = clamp(i, 0, steps.length - 1);
-  const active = new Set();
-  steps.slice(0, V.replay.i + 1).forEach((st, k) => {
-    active.add(st.state);
-    if (!k) return;
-    const edge = V.diagram.edges.find((e) => e.from === steps[k - 1].state && e.to === st.state);
-    active.add(edge ? edge.id : st.via);
-  });
-  ctx.active = active;
-  ctx.now = steps[V.replay.i].state;
+function showSim(follow) {
+  ctx.active = simTrail();
+  ctx.now = V.sim.current().state;
   drawDiagram();
-  drawReplay();
+  drawSim();
   drawIssues();
-  // Step labels must be readable while replaying, even when the whole machine was fitted smaller.
+  if (!follow) return;
+  // Step labels must be readable while stepping, even when the whole machine was fitted smaller.
   const c = document.getElementById("canvas");
   if (V.view.k < 0.9) zoomAt(c.clientWidth / 2, c.clientHeight / 2, 0.9 / V.view.k);
   focusOn([ctx.now]);
 }
-function drawReplay() {
+/* One user action on the simulation: an action id, or back, forward, reset. */
+function simDo(what, id) {
+  if (!V.sim) return;
+  if (what === "act") {
+    if (!V.sim.step(id).ok) return;
+    V.selected = null; V.pathLen = 0;
+  } else if (what === "reset") { V.sim.reset(); V.selected = null; V.pathLen = 0; }
+  else if (what === "back") { if (!V.sim.back()) return; }
+  else if (!V.sim.forward()) return;
+  showSim(what !== "reset");
+  if (what === "reset") fit(true);
+}
+function stopRun() {
+  if (V.timer) { clearInterval(V.timer); V.timer = null; }
+}
+/* Random walk: takes enabled actions at random until the machine ends, gets stuck, or 30 steps have passed. */
+function toggleRun() {
+  if (V.timer) { stopRun(); return drawSim(); }
+  let left = 30;
+  const tick = () => {
+    const open = V.sim ? V.sim.actions().filter((a) => a.enabled) : [];
+    if (!open.length || left-- <= 0) { stopRun(); if (V.sim) drawSim(); return false; }
+    simDo("act", open[Math.floor(Math.random() * open.length)].id);
+    return true;
+  };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { while (tick()); return; }
+  V.timer = setInterval(tick, 550);
+  tick();
+}
+function drawSim() {
   const bar = document.getElementById("replay");
-  bar.classList.toggle("on", !!V.replay);
-  if (!V.replay) { bar.innerHTML = ""; return; }
-  const { steps, i } = V.replay;
+  bar.classList.toggle("on", !!V.sim);
+  if (!V.sim) { bar.innerHTML = ""; return; }
+  const steps = V.sim.history(), i = steps.length - 1, ahead = V.sim.ahead();
   const st = steps[i], prev = steps[i - 1];
-  const machine = P.graph.entities.find((e) => e.id === (anyClaim(V.selected) || {}).scope);
-  const labels = Object.fromEntries((((machine || {}).attrs || {}).vars || []).map((v) => [v.name, v.label || v.name]));
-  bar.innerHTML = `<button class="icon-button" data-step="${i - 1}" aria-label="上一步" title="上一步（←）"${i ? "" : " disabled"}>‹</button><button class="icon-button" data-step="${i + 1}" aria-label="下一步" title="下一步（→）"${i < steps.length - 1 ? "" : " disabled"}>›</button>
-    <span class="step-text"><b>第 ${i} / ${steps.length - 1} 步</b> · ${i ? `${esc(prev.name)} —${esc(st.label || "")}→ ${esc(st.name)}` : `从“${esc(st.name)}”开始`}${i === steps.length - 1 ? " · <span style=\"color:var(--critical)\">规则在这里被违反</span>" : ""}</span>
-    <span class="vars">${Object.entries(st.vars).map(([k, v]) => `<span${prev && prev.vars[k] !== v ? ' class="changed"' : ""}>${esc(labels[k] || k)} = ${esc(boolText(v))}</span>`).join("")}</span>`;
+  const labels = Object.fromEntries(V.sim.vars.map((v) => [v.name, v.label || v.name]));
+  const readable = (guard) => String(guard).replace(/[A-Za-z_]\w*/g, (w) => labels[w] || w);
+  const status = V.sim.status();
+  const broken = V.sim.violations();
+  const atEnd = V.pathLen && steps.length === V.pathLen && !ahead && !broken.length;
+  const acts = V.sim.actions();
+  bar.innerHTML = `<button class="icon-button" data-sim="back" aria-label="上一步" title="上一步（←）"${i ? "" : " disabled"}>‹</button><button class="icon-button" data-sim="forward" aria-label="下一步" title="下一步（→）"${ahead ? "" : " disabled"}>›</button><button class="icon-button" data-sim="reset" aria-label="从头再来" title="从头再来"${i || ahead ? "" : " disabled"}>↺</button><button class="run" data-sim="run" title="让机器随机走，最多 30 步">${V.timer ? "停" : "随机走"}</button>
+    <span class="step-text"><b>第 ${i}${V.pathLen ? ` / ${i + ahead}` : ""} 步</b> · ${i ? `${esc(prev.name)} —${esc(st.label || "")}→ ${esc(st.name)}` : `从“${esc(st.name)}”开始`}${broken.length ? ` · <span class="bad" id="sim-broken">违反：${broken.map((b) => esc(b.name)).join("；")}</span>` : atEnd ? ' · <span class="bad" id="sim-broken">规则在这里被违反</span>' : ""}</span>
+    <span class="vars">${Object.entries(st.vars).map(([k, v]) => `<span${prev && prev.vars[k] !== v ? ' class="changed"' : ""}>${esc(labels[k] || k)} = ${esc(boolText(v))}</span>`).join("")}</span>
+    <div class="acts" id="sim-acts"><span class="muted">${status.final ? "已到终态，流程结束。" : status.stuck ? '<span class="bad">卡住了：没有任何能做的动作，而这里不是终态。</span>' : "现在可以："}</span>${acts.map((a) => `<button class="act" data-act="${esc(a.id)}"${a.enabled ? "" : " disabled"} title="${a.enabled ? `走到“${esc(a.toName)}”` : `前提不满足：${esc(readable(a.guard))}`}">${esc(a.label)}${a.enabled ? ` → ${esc(a.toName)}` : `（前提不满足：${esc(readable(a.guard))}）`}</button>`).join("")}</div>
+    <div class="note">仿真的是图谱里的模型，不是真实代码${V.sim.inferred ? ` · 其中 ${V.sim.inferred} 条流转是推断的` : ""}</div>`;
 }
 
 /* ---------- canvas: pan, zoom about the cursor, pinch ---------- */
@@ -723,6 +821,7 @@ function initCanvas() {
   c.addEventListener("click", (e) => {
     if (suppress) { suppress = false; return; }
     if (e.target.closest("#replay")) return;
+    if (V.timer) { stopRun(); drawSim(); }
     const g = e.target.closest("[data-pick]");
     if (g) pick(g.dataset.pick);
     else if (V.selected) select(null, false);
@@ -763,7 +862,12 @@ async function copyText(text) {
     return ok;
   }
 }
-const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
+const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : issue.paradigm ? `${issue.paradigmName}要求：${issue.title}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.hits && issue.hits.length ? `\n不符合之处：\n${issue.hits.map((h) => `- ${h.text}${h.source && h.source.file ? `（${evidenceText(h.source)}）` : ""}`).join("\n")}` : ""}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
+function modelPrompt(id) {
+  const e = P.graph.entities.find((x) => x.id === id);
+  const why = e.kind === "machine" ? `（现在不能仿真的原因：${Atlas.simulator(P.graph, id).reason}）` : "";
+  return `请阅读 ${P.graph.meta.project} 项目里「${e.name}」（${evidenceText(e.source)}）的代码，把它的行为采集成 Atlas 图谱里可以仿真的模型${why}：\n\n1. 状态机 machine，以及它的状态 state（标出 attrs.initial 和 attrs.final）和事件 event。\n2. 每个动作写成 transition 关系：attrs.event、前提条件 attrs.guard、对变量的修改 attrs.effect。\n3. 在状态机上用 attrs.vars 声明用到的变量（有限取值和初值）。\n4. 从测试断言、注释或文档里读出它必须满足的规则，写进 invariants。\n\n每一条都要带出处（文件和行号），标明是读到的还是推断的；写不出出处的不要写。写法见技能包 reference/graph.md 的“规则”一节，写完运行 merge.cjs 和 validate.cjs。`;
+}
 app.addEventListener("click", async (e) => {
   if (e.target.closest('.directory-open')) { document.querySelector('.side').classList.toggle('mobile-open'); return; }
   if (e.target.closest('.directory-close')) { document.querySelector('.side').classList.remove('mobile-open'); return; }
@@ -774,8 +878,15 @@ app.addEventListener("click", async (e) => {
     toast((await copyText(fixPrompt(issue))) ? "已复制，可以直接粘贴给 AI" : "复制失败，请手动选择文字复制");
     return;
   }
-  const step = e.target.closest("[data-step]");
-  if (step && V.replay) { showStep(+step.dataset.step); return; }
+  const act = e.target.closest("[data-act]");
+  if (act) { stopRun(); simDo("act", act.dataset.act); return; }
+  const sim = e.target.closest("[data-sim]");
+  if (sim) { if (sim.dataset.sim === "run") toggleRun(); else { stopRun(); simDo(sim.dataset.sim); } return; }
+  const model = e.target.closest("[data-model]");
+  if (model) {
+    toast((await copyText(modelPrompt(model.dataset.model))) ? "已复制，粘贴给编程助手即可" : "复制失败，请手动选择文字复制");
+    return;
+  }
   const head = e.target.closest(".issue-head");
   if (head) {
     const id = head.parentElement.dataset.issue;
@@ -786,7 +897,7 @@ app.addEventListener("change", (e) => { if (e.target.id === "project") location.
 app.addEventListener("input", (e) => { if (e.target.id === "directory-search") { D.query = e.target.value; document.getElementById("directory-list").innerHTML = directoryContents(); syncDirectory(); } });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && V.on && V.selected) select(null, false);
-  if (V.replay && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); showStep(V.replay.i + (e.key === "ArrowRight" ? 1 : -1)); }
+  if (V.sim && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); stopRun(); simDo(e.key === "ArrowRight" ? "forward" : "back"); }
 });
 
 function loadGraphText(text) {
@@ -817,7 +928,7 @@ function route() {
   const i = parts[0] === "p" && GRAPHS[+parts[1]] ? +parts[1] : 0;
   useProject(i);
   const [kind, a, b, c] = parts.slice(2);
-  renderObject(kind === "o" ? a : null, kind === "o" ? b : null);
+  renderObject(kind === "o" ? a : SOLO, kind === "o" ? b : null);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

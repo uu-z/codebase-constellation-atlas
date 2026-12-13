@@ -50,7 +50,8 @@
         "schema": {
           "enum": [
             "atlas.graph/1",
-            "atlas.graph/2"
+            "atlas.graph/2",
+            "atlas.graph/3"
           ]
         },
         "project": {
@@ -71,6 +72,64 @@
         },
         "synthetic": {
           "type": "boolean"
+        },
+        "inputs": {
+          "type": "array",
+          "description": "Written by merge.cjs: the fragments this graph was built from.",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "by"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string",
+                "description": "The collecting script, or agent"
+              },
+              "items": {
+                "type": "number"
+              },
+              "digest": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "description": "Written by merge.cjs: script-measured values a later fragment tried to change; the measured value was kept.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "field",
+              "from"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              },
+              "kept": {},
+              "rejected": {},
+              "from": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "historyDays": {
+          "type": "number"
+        },
+        "solo": {
+          "type": "string",
+          "description": "Set by simulate.cjs: the one machine a standalone prototype holds."
         }
       }
     },
@@ -466,6 +525,67 @@
           },
           "severity": {
             "$ref": "#/$defs/severity"
+          },
+          "source": {
+            "$ref": "#/$defs/source"
+          },
+          "origin": {
+            "$ref": "#/$defs/origin"
+          }
+        }
+      }
+    },
+    "paradigms": {
+      "type": "array",
+      "description": "Paradigms the project declares, with the entities playing each role. Each one is checked rule by rule.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "paradigm",
+          "source",
+          "origin"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "roles"
+            ]
+          },
+          {
+            "required": [
+              "scheme"
+            ]
+          }
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "paradigm": {
+            "enum": [
+              "medallion",
+              "layered",
+              "onion",
+              "machine"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "object",
+            "description": "Role id to entity ids",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "scheme": {
+            "type": "string",
+            "description": "Takes the roles from the layers of this scheme"
           },
           "source": {
             "$ref": "#/$defs/source"

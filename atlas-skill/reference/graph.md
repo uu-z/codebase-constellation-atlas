@@ -1,16 +1,17 @@
 # 图谱结构
 
-一份图谱只有六类数据。图的种类再多，这个结构也不变。
+一份图谱只有七类数据。图的种类再多，这个结构也不变。
 
 ```jsonc
 {
-  "meta": { "schema": "atlas.graph/2", "project": "名称", "description": "一句话", "commit": "可选", "synthetic": false },
+  "meta": { "schema": "atlas.graph/3", "project": "名称", "description": "一句话", "commit": "可选", "synthetic": false, "inputs": "合并时自动写入" },
   "layers":    [{ "id", "name", "scheme", "order", "allow": ["可依赖的分层 id"] }],
   "entities":  [{ "id", "kind", "name", "parent?", "layer?", "note?", "metrics?": {}, "attrs?": {}, "source": { "file", "line?" }, "origin" }],
   "relations": [{ "id", "kind", "from", "to", "label?", "attrs?": {}, "source", "origin" }],
   "traces":    [{ "id", "name", "kind", "measured", "unit?", "steps": [], "source", "origin" }],
   "tables":    [{ "id", "name", "outcome?", "conditions": [{ "id", "name", "values": [] }], "rules": [{ "id", "name?", "when": {}, "then", "source" }], "source", "origin" }],
   "invariants":[{ "id", "name", "kind": "safety | deadlock | liveness", "scope": "状态机 id", "expr?", "why?", "fix?", "source", "origin" }],
+  "paradigms": [{ "id", "paradigm": "medallion | layered | onion | machine", "roles?": { "角色": ["实体 id"] }, "scheme?": "一套分层的名称", "name?", "source", "origin" }],
   "findings":  [{ "id", "severity", "category", "title", "why", "fix", "targets": [], "evidence": [{ "file", "line?", "note?" }], "origin", "detector?" }]
 }
 ```
@@ -21,6 +22,7 @@
 - `origin`：`observed`（直接读到）或 `inferred`（推断）。推断的节点和连线在图上画成虚线。
 - `severity`：`critical`、`warn`、`info`。
 - `targets` 可以是任何 id；指向“本该有却没有”的关系时用 `pair:<实体A>|<实体B>`（例如某个状态 × 事件的空格、某个角色 × 操作的空格）；指向规则表缺口时用校验器报告的 `gap:` id。
+- `meta.inputs` 由 `merge.cjs` 写入：这份图谱由哪些片段生成（文件名、来自脚本还是 agent、内容摘要）。不要手写。旧版 `atlas.graph/1`、`/2` 的图谱仍然可以载入。
 - `layers[].allow` 是这个分层允许依赖的其他分层。只有写了 `allow` 才会检查越层；同一 `scheme` 内的分层才互相比较。
 
 ## 实体与关系的种类
@@ -39,6 +41,7 @@
 | `role` / `action` | 角色与可执行的操作 | |
 | `route` | 页面路由 | `parent`（上级路由），`attrs.guard`（访问保护的名称） |
 | `participant` | 时序图里的参与方 | |
+| `dataset` | 数据产物：文件、表、队列里的一批数据 | `attrs.lineage`（它是否记录了自己由哪些输入生成），`attrs.sections`（里面有哪几类数据） |
 
 | 关系 `kind` | 从 → 到 | 说明 |
 | --- | --- | --- |
@@ -49,6 +52,7 @@
 | `references` | column→column | 外键 |
 | `grants` | role→action | 授权 |
 | `navigates` | route→route | 页面上有链接或跳转 |
+| `reads` / `writes` | file 或 module → dataset | 任务读、写一份数据产物。`writes` 可带 `attrs.validated`（写入前是否校验）、`attrs.overwrite`（合并冲突怎么处理：`never`、`reported`、`silent`）；`reads` 可带 `attrs.sections`（实际接住了哪几类数据） |
 | `cochange` | file→file | 经常在同一次提交里修改；`attrs.count`、`attrs.imports` |
 
 ## 轨迹
@@ -92,6 +96,38 @@
 - 走出了变量声明的取值范围会被当成一条反例报告。
 - `liveness` 检查的是“目标始终到得了”，不考虑“可以无限绕圈”。需要公平性、更大范围或多个状态机并发时，用 `node scripts/export-tla.cjs` 导出 TLA+ 交给 TLC。
 
+## 范式
+
+范式是“一包现成的规则”。声明了范式和角色，Atlas 就逐条检查：**已对齐**、**有违反**（列出具体的依赖或产物）或**未检查**（写明缺什么）。没有总分。
+
+```jsonc
+// 角色来自一套分层：成员就是 layer 属于这套分层的实体，先后顺序按 layers[].order
+{ "id": "pd:layered", "paradigm": "layered", "scheme": "arch", "source": { "file": "docs/architecture.md", "line": 12 }, "origin": "observed" }
+// 或者直接列出角色 → 实体
+{ "id": "pd:pipeline", "paradigm": "medallion", "roles": { "bronze": ["file:collect.cjs", "data:raw"], "silver": ["file:merge.cjs", "data:graph"], "gold": ["file:build.cjs", "data:html"] }, "source": { "file": "README.md", "line": 30 }, "origin": "observed" }
+```
+
+实体内部的关系算在它头上：角色标在模块上时，模块里文件之间的依赖也会被检查。
+
+| `paradigm` | 角色 | 检查的规则 | 需要的数据 |
+| --- | --- | --- | --- |
+| `medallion` 奖牌架构 | `bronze`、`silver`、`gold`，成员是任务和 `dataset` | 数据只往下游流；金层不直接碰铜层；进银层先校验；银层和金层的产物记得来源；银层不丢上游的数据；银层不无声改写实测值 | `reads` / `writes`，以及上表里的 `attrs` |
+| `layered` 分层架构 | 一套分层，`order` 小的在上 | 只向下依赖；不越层（需要 `layers[].allow`）；没有循环依赖 | 成员之间的 `depends` |
+| `onion` 洋葱 / 六边形 | 一套分层，`order` 为 0 的是内核 | 内核不认识外层；依赖一律指向里面；外面只经适配层进来（需要 `allow`）；没有循环依赖 | 成员之间的 `depends` |
+| `machine` 状态机规范 | `machine`：一个或多个状态机 | 标出起点和终点；每个状态进得去出得来；每个状态对每种事件都有交代；带着规则且每条都有结论 | 状态机数据，见“规则”一节 |
+
+诚实规则：
+
+- 只声明项目自己说过的范式（架构文档、README、目录约定、lint 规则），`source` 指向那句话。是你的判断就写 `origin: "inferred"`。
+- 角色不靠名字猜。标不准的成员不要标。
+- 规则需要的属性没写时结果是“未检查”，不会算对齐。属性要如实写：读代码确认写入前有没有校验，而不是为了通过写 `true`。
+- 属于某条范式规则的检测器发现（越层、循环依赖、死状态等）会并到那条规则下面，不再单独列一遍。
+
+## 仿真
+
+带 `attrs.vars`、`attrs.guard`、`attrs.effect` 的状态机就是一份可执行的模型。页面上可以点当前能做的动作一步步走，前提不满足的动作会说明差什么，违反的规则当场标红；反例重放是把出事路径预先装进去。
+`node scripts/simulate.cjs <图谱> <状态机 id> -o <名称>.sim.html` 导出只含这一块功能的独立页面。仿真的是模型，不是真实代码。
+
 ## 每种图需要什么
 
 | 图 | 需要 |
@@ -110,6 +146,7 @@
 | 改动频率 × 复杂度散点 | `file` 带 `metrics.churn` 和 `metrics.complexity` |
 | 共同修改弦图 | `cochange` 关系 |
 | 路由地图 | `route` 和 `navigates` |
+| 范式的角色分层图 | 声明过的 `paradigms`（自动出现在目录的“范式对齐”里） |
 
 ## 检测器
 
