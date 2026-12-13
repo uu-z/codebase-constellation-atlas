@@ -1623,7 +1623,10 @@
    "source": {
     "file": "src/legacy-export/legacy-export.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "unreferenced": true
+   }
   },
   {
    "id": "file:report",
@@ -1904,6 +1907,169 @@
    "note": "无保护",
    "source": {
     "file": "src/routes/orders.$id.invoice.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:checkStock",
+   "kind": "function",
+   "name": "checkStock()",
+   "parent": "file:sku",
+   "metrics": {
+    "loc": 28,
+    "complexity": 9,
+    "depth": 3,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-query",
+      "line": 47
+     }
+    ]
+   },
+   "source": {
+    "file": "src/inventory/sku.ts",
+    "line": 41
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:notifyAll",
+   "kind": "function",
+   "name": "notifyAll()",
+   "parent": "file:notify",
+   "metrics": {
+    "loc": 34,
+    "complexity": 7,
+    "depth": 3,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-await",
+      "line": 25
+     },
+     {
+      "kind": "loop-await",
+      "line": 29
+     }
+    ]
+   },
+   "source": {
+    "file": "src/notify-svc/notify.ts",
+    "line": 18
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:createOrder",
+   "kind": "function",
+   "name": "createOrder()",
+   "parent": "file:order-service",
+   "metrics": {
+    "loc": 186,
+    "complexity": 41,
+    "depth": 6,
+    "params": 5
+   },
+   "source": {
+    "file": "src/order-svc/order-service.ts",
+    "line": 212
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:applyRefund",
+   "kind": "function",
+   "name": "applyRefund()",
+   "parent": "file:order-service",
+   "metrics": {
+    "loc": 97,
+    "complexity": 22,
+    "depth": 4,
+    "params": 3
+   },
+   "source": {
+    "file": "src/order-svc/order-service.ts",
+    "line": 640
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:handleCallback",
+   "kind": "function",
+   "name": "handleCallback()",
+   "parent": "file:payment-callback",
+   "metrics": {
+    "loc": 120,
+    "complexity": 33,
+    "depth": 5,
+    "params": 2
+   },
+   "source": {
+    "file": "src/payment-svc/payment-callback.ts",
+    "line": 30
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:formatRows",
+   "kind": "function",
+   "name": "formatRows()",
+   "parent": "file:report",
+   "metrics": {
+    "loc": 46,
+    "complexity": 12,
+    "depth": 4,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 96
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 101
+     },
+     {
+      "kind": "loop-sort",
+      "line": 104
+     }
+    ]
+   },
+   "source": {
+    "file": "src/admin-api/report.ts",
+    "line": 88
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:matchCoupons",
+   "kind": "function",
+   "name": "matchCoupons()",
+   "parent": "file:coupon-repo",
+   "metrics": {
+    "loc": 31,
+    "complexity": 8,
+    "depth": 3,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 63
+     }
+    ]
+   },
+   "source": {
+    "file": "src/promo-svc/coupon-repo.ts",
+    "line": 55
    },
    "origin": "observed"
   }
@@ -4453,6 +4619,40 @@
    "to": "mod:admin-api",
    "source": {
     "file": "src/routes/admin.refunds.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "dup:order-service~payment-callback",
+   "kind": "duplicates",
+   "from": "file:order-service",
+   "to": "file:payment-callback",
+   "label": "38 行",
+   "attrs": {
+    "lines": 38,
+    "fromLine": 702,
+    "toLine": 141
+   },
+   "source": {
+    "file": "src/order-svc/order-service.ts",
+    "line": 702
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "dup:cart~address",
+   "kind": "duplicates",
+   "from": "file:cart",
+   "to": "file:address",
+   "label": "14 行",
+   "attrs": {
+    "lines": 14,
+    "fromLine": 20,
+    "toLine": 33
+   },
+   "source": {
+    "file": "src/order-domain/cart.ts",
+    "line": 20
    },
    "origin": "observed"
   }

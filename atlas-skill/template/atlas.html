@@ -140,6 +140,28 @@ select:hover { border-color: var(--border); }
 #inner.anim { transition: transform 380ms cubic-bezier(.2,.7,.2,1); }
 .hint { position: absolute; left: 16px; bottom: 12px; font-size: 12px; color: var(--muted-fg); pointer-events: none; }
 
+/* ledger: what is worth doing first */
+.ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.ledger section { border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; min-width: 0; }
+.ledger h3 { display: flex; align-items: baseline; gap: 8px; padding: 11px 14px 9px; font-size: 13.5px; font-weight: 600; border-bottom: 1px solid var(--border); }
+.ledger h3 small { margin-left: auto; font-size: 12.5px; font-weight: 400; color: var(--muted-fg); }
+.ledger a.item { display: grid; gap: 3px; padding: 10px 14px; }
+.ledger a.item + a.item, .ledger details { border-top: 1px solid var(--border); }
+.ledger a.item:hover { background: var(--raised); }
+.ledger .what { font-size: 13.5px; overflow-wrap: anywhere; }
+.ledger .nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12.5px; color: var(--muted-fg); }
+.ledger .nums b { font-size: 13.5px; font-weight: 650; color: var(--fg); }
+.ledger summary { padding: 8px 14px; font-size: 12.5px; color: var(--muted-fg); cursor: pointer; }
+.basis { flex: none; font-size: 11.5px; padding: 0 7px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); white-space: nowrap; }
+.basis[data-basis="measured"] { background: color-mix(in oklab, var(--ok) 16%, transparent); color: color-mix(in oklab, var(--ok) 75%, var(--fg)); }
+.basis[data-basis="estimated"], .basis[data-basis="suspect"] { background: color-mix(in oklab, var(--warn) 18%, transparent); color: color-mix(in oklab, var(--warn) 70%, var(--fg)); }
+.seg { display: inline-flex; margin-left: auto; padding: 2px; border-radius: 8px; background: var(--raised); font-size: 12.5px; font-weight: 400; }
+.seg button { padding: 3px 10px; border-radius: 6px; color: var(--muted-fg); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 2px color-mix(in oklab, var(--fg) 16%, transparent); }
+.map[data-heat="debt"] .plot i { background: color-mix(in oklab, var(--warn) calc(var(--heat) * 62%), var(--card)); border-color: color-mix(in oklab, var(--warn) calc(12% + var(--heat) * 60%), transparent); }
+.legend .ramp { display: inline-block; width: 70px; height: 10px; border-radius: 3px; margin: 0 6px; vertical-align: -1px; border: 0; background: linear-gradient(90deg, var(--card), color-mix(in oklab, var(--warn) 62%, var(--card))); }
+.issue-head .ttl small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted-fg); }
+
 /* dossier: one object, everything known about it */
 .dossier { display: grid; gap: 22px; max-width: 1180px; margin: 0 auto; }
 .focus-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--primary); background: color-mix(in oklab, var(--primary) 6%, var(--card)); font-size: 14px; }
@@ -383,7 +405,7 @@ const SOLO = GRAPHS.length === 1 && GRAPHS[0].meta.solo ? GRAPHS[0].meta.solo : 
 /* Current project and what is derived from it. */
 const P = { i: -1, graph: null, claims: [], open: [], byId: new Map(), tree: null, tiers: [], mark: new Map() };
 /* Where the user is: object, lens, view within the lens, and what the conclusions are narrowed to. */
-const S = { object: null, focus: null, lens: "overview", view: null, only: null, shell: -1 };
+const S = { object: null, focus: null, lens: "overview", view: null, only: null, heat: "sev", shell: -1 };
 function useProject(i) {
   if (P.graph === GRAPHS[i]) return;
   P.i = i;
@@ -684,20 +706,32 @@ function panorama(id) {
   </section>`;
   const ch = h.change;
   const since = ch ? [ch.since.generatedAt, ch.since.commit ? String(ch.since.commit).slice(0, 8) : ""].filter(Boolean).join(" · ") : "";
-  const change = ch ? `<section class="change" id="change"><span>相比上一次${since ? `（${esc(since)}）` : ""}：</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<b data-tone="${ch.added.length ? "bad" : ""}">新增 ${ch.added.length} 处违反</b><b data-tone="${ch.fixed.length ? "good" : ""}">修好 ${ch.fixed.length} 处</b>${ch.weakened.length ? `<b data-tone="bad">${ch.weakened.length} 条从通过变成未检查</b>` : ""}` : "<b>结论没有变化</b>"}<span class="muted">对象 ${ch.structure.entities >= 0 ? "+" : ""}${ch.structure.entities} · 关系 ${ch.structure.relations >= 0 ? "+" : ""}${ch.structure.relations}</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<ul>${ch.added.map((c) => `<li>新增：${esc(c.title)}</li>`).join("")}${ch.weakened.map((c) => `<li>变成未检查：${esc(c.title)}</li>`).join("")}${ch.fixed.map((c) => `<li>修好：${esc(c.title)}</li>`).join("")}</ul>` : ""}</section>` : "";
-  const map = h.tiles.length ? `<section class="block"><h2>全景地图<small>面积是${h.unit}，颜色是它身上最重的问题，点一块进入</small></h2>
-    <div class="map" id="map">${h.frames.map((f) => `<div class="zone" style="${box(f)}">${f.label ? `<span>${esc(f.label)}</span>` : ""}</div>`).join("")}${h.tiles.map((t) => `<a class="plot" href="${href(t.id)}" style="${box(t)}"${t.severity && t.severity !== "info" ? ` data-sev="${t.severity}"` : ""} title="${esc(t.label)}${h.sized ? ` · ${t.size} 行` : ""} · ${t.issues} 个问题"><i><b>${esc(t.label)}</b>${t.h > 70 && (h.sized || t.issues) ? `<small>${[h.sized ? `${t.size} 行` : "", t.issues ? `${t.issues} 个问题` : ""].filter(Boolean).join(" · ")}</small>` : ""}</i></a>`).join("")}</div>
-    <div class="legend"><span><i data-sev="critical"></i>有严重问题</span><span><i data-sev="warn"></i>有警告</span><span><i></i>没有发现问题</span>${h.hidden ? `<span>测试、示例等 ${h.hidden} 个辅助模块没有画进来，在左侧对象树里</span>` : ""}</div></section>` : "";
+  const change = ch ? `<section class="change" id="change"><span>相比上一次${since ? `（${esc(since)}）` : ""}：</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<b data-tone="${ch.added.length ? "bad" : ""}">新增 ${ch.added.length} 处违反</b><b data-tone="${ch.fixed.length ? "good" : ""}">修好 ${ch.fixed.length} 处</b>${ch.weakened.length ? `<b data-tone="bad">${ch.weakened.length} 条从通过变成未检查</b>` : ""}` : "<b>结论没有变化</b>"}${(ch.totals || []).map((t) => `<b data-tone="${t.after < t.before ? "good" : "bad"}">${esc(t.name)}的余量 ${t.unit === "ms" ? `${ms(t.before)} → ${ms(t.after)}` : `${t.before} → ${t.after} 行`}</b>`).join("")}<span class="muted">对象 ${ch.structure.entities >= 0 ? "+" : ""}${ch.structure.entities} · 关系 ${ch.structure.relations >= 0 ? "+" : ""}${ch.structure.relations}</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<ul>${ch.added.map((c) => `<li>新增：${esc(c.title)}</li>`).join("")}${ch.weakened.map((c) => `<li>变成未检查：${esc(c.title)}</li>`).join("")}${ch.fixed.map((c) => `<li>修好：${esc(c.title)}</li>`).join("")}</ul>` : ""}</section>` : "";
+  const maxDebt = Math.max(0, ...h.tiles.map((t) => t.debt || 0));
+  const debtMode = S.heat === "debt" && maxDebt > 0;
+  const heatOf = (t) => (maxDebt ? Math.sqrt((t.debt || 0) / maxDebt).toFixed(3) : 0);
+  const map = h.tiles.length ? `<section class="block"><h2>全景地图<small>面积是${h.unit}，颜色是${debtMode ? "改动成本（复杂度 × 改动次数）" : "它身上最重的问题"}，点一块进入</small>${maxDebt ? `<span class="seg" role="group" aria-label="地图颜色"><button data-heat="sev" aria-pressed="${!debtMode}">按问题</button><button data-heat="debt" aria-pressed="${debtMode}">按改动成本</button></span>` : ""}</h2>
+    <div class="map" id="map" data-heat="${debtMode ? "debt" : "sev"}">${h.frames.map((f) => `<div class="zone" style="${box(f)}">${f.label ? `<span>${esc(f.label)}</span>` : ""}</div>`).join("")}${h.tiles.map((t) => `<a class="plot" href="${href(t.id)}" style="${box(t)};--heat:${heatOf(t)}"${!debtMode && t.severity && t.severity !== "info" ? ` data-sev="${t.severity}"` : ""} title="${esc(t.label)}${h.sized ? ` · ${t.size} 行` : ""} · ${t.issues} 个问题${t.debt ? ` · 改动成本 ${t.debt}` : ""}"><i><b>${esc(t.label)}</b>${t.h > 70 && (h.sized || t.issues) ? `<small>${[h.sized ? `${t.size} 行` : "", t.issues ? `${t.issues} 个问题` : ""].filter(Boolean).join(" · ")}</small>` : ""}</i></a>`).join("")}</div>
+    <div class="legend">${debtMode ? `<span>低<i class="ramp"></i>高：这块代码有多复杂 × 近期改了多少次</span>` : `<span><i data-sev="critical"></i>有严重问题</span><span><i data-sev="warn"></i>有警告</span><span><i></i>没有发现问题</span>`}${h.hidden ? `<span>测试、示例等 ${h.hidden} 个辅助模块没有画进来，在左侧对象树里</span>` : ""}</div></section>` : "";
   const start = `<section class="block"><h2>从这里开始</h2><div class="list">${h.start.map((c) => `<a href="${href(c.at)}" data-start="${esc(c.id)}"><i class="dot" data-sev="${c.severity}"></i><span>${esc(c.title)}</span><em>${esc(c.at && P.byId.get(c.at) ? (P.byId.get(c.at).category === "invariant" ? "重放反例" : P.byId.get(c.at).name) : "")} ›</em></a>`).join("") || "<p>没有发现需要处理的问题。</p>"}</div></section>`;
+  const book = h.ledger;
+  const ledgerHtml = book.groups.length || book.suspects.length ? `<section class="block" id="ledger"><h2>先做哪个最划算<small>按修它能换来什么分开排，实测的在前，再按每动一行代码换来多少；不同单位不混成一个分数</small></h2><div class="ledger">${book.groups.map((g) => ledgerGroup(g.name, g.total === null ? "" : `合计 ${g.unit === "ms" ? ms(g.total) : `${g.total} 行`}`, g.items)).join("")}${book.suspects.length ? ledgerGroup("性能疑点", "还没有数字，待确认", book.suspects) : ""}</div></section>` : start;
   const run = `<section class="block"><h2>可以运行的功能</h2><div class="list">${h.runnable.map((m) => `<a href="${href(m.id, "behaviour")}"><span>${esc(m.name)}</span><em>仿真 ›</em></a>`).join("") || "<p>还没有带状态和动作的模型。把一块功能的状态、动作和前提采集进图谱后，这里就能点着走。</p>"}</div></section>`;
   const others = h.others.length ? `<section class="block"><h2>还有这些对象<small>点一下在搜索里列出</small></h2><div class="chips">${h.others.map((o) => `<button data-find="${esc(o.name)}">${esc(o.name)} ${o.n}</button>`).join("")}</div></section>` : "";
-  return `<div class="scroll"><div class="home">${change}${numbers}${map}<div class="two">${start}${run}</div>${others}</div></div>`;
+  return `<div class="scroll"><div class="home">${change}${numbers}${ledgerHtml}${map}${run}${others}</div></div>`;
+}
+const BASIS = { measured: "实测", computed: "算出", estimated: "估计" };
+const effortText = (e) => (e ? [e.files ? `动 ${e.files} 个文件` : "", e.lines ? `约 ${e.lines} 行` : ""].filter(Boolean).join(" · ") : "");
+const gainLine = (c) => (c.gain ? `<b>${esc(c.gain.text)}</b><span class="basis" data-basis="${c.status === "inferred" && c.gain.basis !== "estimated" ? "suspect" : c.gain.basis}">${c.status === "inferred" && c.gain.basis !== "estimated" ? "疑似" : BASIS[c.gain.basis]}</span>` : `<span class="basis" data-basis="suspect">疑似</span>`) + (effortText(c.effort) ? `<span>${effortText(c.effort)}</span>` : "");
+function ledgerGroup(name, note, items) {
+  const row = (c) => `<a class="item" href="${href(c.at)}" data-ledger="${esc(c.id)}"><span class="what">${esc(c.title)}</span><span class="nums">${gainLine(c)}</span></a>`;
+  return `<section><h3>${esc(name)}<small>${esc(note)}</small></h3>${items.slice(0, 4).map(row).join("")}${items.length > 4 ? `<details><summary>其余 ${items.length - 4} 条</summary>${items.slice(4).map(row).join("")}</details>` : ""}</section>`;
 }
 const ms = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${Math.round(v)}ms`);
 /* The dossier of one object: facts first, one diagram across all its relations, what passes through it, what a change reaches. */
 function dossierHtml(D, modelless) {
   const f = D.focus;
-  const focus = f ? `<section class="focus-card" id="focus-card"><span>你打开的是${esc(f.kindName)}</span><b>${esc(f.name)}</b><span>它在「${esc(D.name)}」里，所以显示的是这一页${f.onMap ? "，图上已标出它" : ""}</span><span>${[f.usedBy ? `被 ${f.usedBy} 处用到` : "", f.uses ? `用到 ${f.uses} 处` : "", f.claims ? `${f.claims} 条结论指向它` : ""].filter(Boolean).join(" · ")}</span><span class="mono">${esc(evidenceText(f.source))}</span></section>` : "";
+  const focus = f ? `<section class="focus-card" id="focus-card"><span>你打开的是${esc(f.kindName)}</span><b>${esc(f.name)}</b><span>它在「${esc(D.name)}」里，所以显示的是这一页${f.onMap ? "，图上已标出它" : ""}</span><span>${[f.usedBy ? `被 ${f.usedBy} 处用到` : "", f.uses ? `用到 ${f.uses} 处` : "", f.claims ? `${f.claims} 条结论指向它` : ""].filter(Boolean).join(" · ")}</span>${f.metrics && f.metrics.complexity ? `<span>复杂度 ${f.metrics.complexity}${f.metrics.depth ? ` · 嵌套 ${f.metrics.depth} 层` : ""}${f.metrics.loc ? ` · ${f.metrics.loc} 行` : ""}</span>` : ""}<span class="mono">${esc(evidenceText(f.source))}</span></section>` : "";
   const facts = D.facts.length ? `<section class="facts" id="facts">${D.facts.map((x, k) => (x.targets.length || x.open ? `<button class="fact" data-fact="${k}" data-tone="${x.tone}" aria-pressed="false" title="${x.targets.length ? "在图上标出" : "打开"}">${esc(x.text)}</button>` : `<div class="fact" data-tone="${x.tone}">${esc(x.text)}</div>`)).join("")}</section>` : "";
   const p = D.panorama;
   const map = p ? `<section class="block"><h2>全景图<small>上面是用到它的，下面是它用到的和它读写的数据；虚线框是它之外的对象，点一个进入</small></h2><div class="canvas embedded" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span><span class="help"> · 按住 Ctrl 滚轮缩放，拖动平移，双击复位</span></div></div></section>` : "";
@@ -709,7 +743,8 @@ function dossierHtml(D, modelless) {
   const rules = D.rules.length ? `<div class="wrap"><h4>必须守住的规则 · ${D.rules.length}</h4></div>${D.rules.slice(0, 6).map((r) => `<button data-rule="${esc(r.id)}"><span>${esc(r.title)}</span><span class="st" data-status="${r.status}">${{ proved: "已通过", refuted: "有违反", inferred: "仅推断", unchecked: "未检查" }[r.status]}</span></button>`).join("")}` : "";
   const h = D.heat;
   const heat = h.hot.length || h.together.length ? `${h.hot.length ? `<div class="wrap"><h4>改得最勤的文件</h4>${h.hot.map((x) => `<a href="${href(x.id)}">${esc(x.name)} · ${x.churn} 次</a>`).join("")}</div>` : ""}${h.together.length ? `<div class="wrap"><h4>常和它一起改的（在它之外）</h4>${h.together.map((x) => `<a href="${href(x.id)}" title="${x.declared ? "两者之间有声明的依赖" : "两者之间没有声明的依赖"}">${esc(x.name)} · ${x.count} 次${x.declared ? "" : " · 无依赖"}</a>`).join("")}</div>` : ""}` : "";
-  const before = rings || rules || heat ? `<section class="block"><h2>改它之前<small>${D.impact.total ? `一共波及 ${D.impact.total} 个对象` : "没有对象依赖它"}</small></h2><div class="list" id="before">${rings}${rules}${heat}</div></section>` : "";
+  const fns = D.functions.length ? `<div class="wrap"><h4>最复杂的函数</h4>${D.functions.map((x) => `<a href="${href(x.id)}" title="${esc(evidenceText(x.source))}">${esc(x.name)} · 复杂度 ${x.complexity}${x.depth ? ` · 嵌套 ${x.depth}` : ""}${x.churn ? ` · 所在文件改 ${x.churn} 次` : ""}</a>`).join("")}</div>` : "";
+  const before = rings || rules || heat || fns ? `<section class="block"><h2>改它之前<small>${D.impact.total ? `一共波及 ${D.impact.total} 个对象` : "没有对象依赖它"}</small></h2><div class="list" id="before">${rings}${rules}${fns}${heat}</div></section>` : "";
   const empty = !facts && !map && !through && !before ? `<p class="muted">图谱里没有采集到它和别的对象之间的关系，也没有落在它身上的规则。</p>` : "";
   return `<div class="scroll"><div class="dossier">${focus}${facts}${map}${through || before ? `<div class="two">${through}${before}</div>` : ""}${empty}</div></div>`;
 }
@@ -806,7 +841,7 @@ function issueCard(i) {
   const at = Atlas.locate(P.graph, i);
   const elsewhere = at && at !== S.object && P.byId.has(at) && !(V.on && i.targets.some((t) => document.querySelector(`#inner [data-el="${CSS.escape(t)}"]`)));
   return `<div class="issue${open ? " open" : ""}" data-sev="${i.severity || ""}" data-status="${i.status}" data-issue="${esc(i.id)}">
-    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span class="ttl">${esc(i.title)}</span>${tag ? `<span class="status" data-status="${i.status}">${tag}</span>` : "<span></span>"}</button>
+    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span class="ttl">${esc(i.title)}${i.gain ? `<small>${esc(i.gain.text)} · ${i.status === "inferred" && i.gain.basis !== "estimated" ? "疑似" : BASIS[i.gain.basis]}${effortText(i.effort) ? ` · ${effortText(i.effort)}` : ""}</small>` : ""}</span>${tag ? `<span class="status" data-status="${i.status}">${tag}</span>` : "<span></span>"}</button>
     ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule || i.paradigm ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${i.hits && i.hits.length && !nested.length ? `<dt>不符合之处 · ${i.hits.length}</dt><dd><ul>${i.hits.map((h) => `<li>${esc(h.text)}${h.source && h.source.file ? ` <span class="loc">${esc(evidenceText(h.source))}</span>` : ""}</li>`).join("")}</ul></dd>` : ""}${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol>${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>${i.paradigm ? "角色声明的出处" : "出处"}${i.origin === "inferred" ? " · 推断" : ""}${i.auto && !i.rule ? " · 检测器算出" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd>` : ""}<div class="actions">${i.fix ? `<button class="btn main" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}${elsewhere ? `<a class="btn" href="${href(at)}">${P.byId.get(at).category === "invariant" ? "在状态图上重放" : `打开 ${esc(P.byId.get(at).name)}`}</a>` : ""}</div></dl>` : ""}
     ${nested.length ? `<details class="parts"${nested.some((x) => x.id === V.selected) ? " open" : ""}><summary>具体 ${nested.length} 处</summary>${nested.map(issueCard).join("")}</details>` : ""}
   </div>`;
@@ -1058,7 +1093,7 @@ async function copyText(text) {
     return ok;
   }
 }
-const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : issue.paradigm ? `${issue.paradigmName}要求：${issue.title}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.hits && issue.hits.length ? `\n不符合之处：\n${issue.hits.map((h) => `- ${h.text}${h.source && h.source.file ? `（${evidenceText(h.source)}）` : ""}`).join("\n")}` : ""}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
+const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : issue.paradigm ? `${issue.paradigmName}要求：${issue.title}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.hits && issue.hits.length ? `\n不符合之处：\n${issue.hits.map((h) => `- ${h.text}${h.source && h.source.file ? `（${evidenceText(h.source)}）` : ""}`).join("\n")}` : ""}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}${issue.gain ? `\n预期收益：${issue.gain.text}（${BASIS[issue.gain.basis]}${issue.gain.upper ? "，这是上限" : ""}）${effortText(issue.effort) ? `；预计${effortText(issue.effort)}` : ""}\n验收：修完后重新运行 atlas.cjs，这一条应当从结论里消失${issue.gain.unit === "ms" ? "，并重新采集这条请求的轨迹确认耗时确实降了" : ""}。` : issue.suspect ? "\n注意：这是按代码写法找到的疑点，没有实测数字。先确认循环次数和数据规模，确认会成为问题再改；确认不是问题就说明理由。" : ""}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
 function pick(elId) {
   if (P.byId.has(elId) && P.byId.get(elId).category === "entity" && elId !== S.object) { location.hash = href(elId); return; }
   const issue = V.issues.find((i) => i.targets.includes(elId));
@@ -1085,6 +1120,8 @@ app.addEventListener("click", async (e) => {
   if (e.target.closest(".results a")) { document.getElementById("search").value = ""; closeSearch(); return; }
   const find = e.target.closest("[data-find]");
   if (find) { const box = document.getElementById("search"); box.value = find.dataset.find; searchResults(box.value); box.focus(); return; }
+  const heat = e.target.closest("[data-heat]:not(#map)");
+  if (heat) { S.heat = heat.dataset.heat; renderStage(); return; }
   const only = e.target.closest("[data-only]");
   if (only) { S.only = S.only === only.dataset.only ? null : only.dataset.only; document.querySelectorAll(".num").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.only === S.only))); drawIssues(); if (S.only && window.matchMedia("(max-width: 760px)").matches) document.getElementById("os").dataset.drawer = "claims"; return; }
   const copy = e.target.closest("[data-copy]");

@@ -4,6 +4,7 @@
  * what must hold for it, and how it runs. Meant for a coding agent to call before it edits.
  *
  *   node query.cjs atlas.graph.json <object id | file path> [about|impact|rules|model] [--json]
+ *   node query.cjs atlas.graph.json --top [--json]     what is worth doing first, with numbers
  */
 const fs = require("fs");
 const Atlas = require("../lib/core.cjs");
@@ -11,8 +12,24 @@ const Atlas = require("../lib/core.cjs");
 const args = process.argv.slice(2).filter((a) => a !== "--json");
 const json = process.argv.includes("--json");
 const [file, key, what = "about"] = args;
+const SOURCE = (s) => (s && s.file ? ` [${s.line ? `${s.file}:${s.line}` : s.file}]` : "");
+if (file && key === "--top") {
+  // The ledger: open conclusions that carry a number, by the unit of what fixing them gains.
+  const g = JSON.parse(fs.readFileSync(file, "utf8"));
+  const all = Atlas.claims(g);
+  const book = Atlas.ledger(g, all);
+  if (json) { console.log(JSON.stringify(book, null, 1)); process.exit(0); }
+  const effort = (e) => (e ? [e.files ? `动 ${e.files} 个文件` : "", e.lines ? `约 ${e.lines} 行` : ""].filter(Boolean).join("、") : "");
+  const row = (c) => { const full = all.find((x) => x.id === c.id); return `  ${c.gain ? `${c.gain.text}（${c.status === "inferred" && c.gain.basis !== "estimated" ? "疑似" : Atlas.BASES[c.gain.basis]}）` : "疑似，没有数字"}  ${c.title}${effort(c.effort) ? `  · ${effort(c.effort)}` : ""}${SOURCE((full.evidence || [])[0])}\n      ${c.id}${c.at ? `  → ${c.at}` : ""}`; };
+  const out = [`${g.meta.project}：先做哪个最划算（同一组里实测在前，再按每动一行换来多少；不同单位不比较）`];
+  for (const grp of book.groups) out.push(`\n${grp.name}${grp.total === null ? "" : `（合计 ${grp.total}${grp.unit === "ms" ? " ms" : " 行"}）`}`, ...grp.items.slice(0, 8).map(row), ...(grp.items.length > 8 ? [`  … 另有 ${grp.items.length - 8} 条`] : []));
+  if (book.suspects.length) out.push("\n性能疑点（按代码写法找到，没有实测数字；先确认数据规模或采集一条轨迹）", ...book.suspects.slice(0, 8).map(row));
+  if (!book.groups.length && !book.suspects.length) out.push("  没有带数字的问题，也没有性能疑点。");
+  console.log(out.join("\n"));
+  process.exit(0);
+}
 if (!file || !key || !["about", "impact", "rules", "model"].includes(what)) {
-  console.error("用法：node query.cjs <图谱.json> <对象 id 或文件路径> [about|impact|rules|model] [--json]");
+  console.error("用法：node query.cjs <图谱.json> <对象 id 或文件路径> [about|impact|rules|model] [--json]\n      node query.cjs <图谱.json> --top [--json]");
   process.exit(2);
 }
 const graph = JSON.parse(fs.readFileSync(file, "utf8"));

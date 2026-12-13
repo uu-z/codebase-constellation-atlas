@@ -10,6 +10,12 @@
   const SCHEMA = "atlas.graph/3";
   const SCHEMAS = ["atlas.graph/1", "atlas.graph/2", SCHEMA];
   const ORDER = { critical: 0, warn: 1, info: 2 };
+  /* Where a measure starts to count as a problem. A graph can override any of them in meta.thresholds. */
+  const THRESHOLDS = { complexity: 15, depth: 5, functionLoc: 80, repeat: 5, slowShare: 0.3, serialShare: 0.2, fanIn: 8, godLoc: 300, chain: 6, shotgunModules: 3, duplicateLines: 8, listed: 12 };
+  const limits = (graph) => ({ ...THRESHOLDS, ...((graph.meta || {}).thresholds || {}) });
+  const UNITS = { ms: "省时间", change: "降改动成本", lines: "可删代码", objects: "缩小波及面" };
+  const BASES = { measured: "实测", computed: "由代码算出", estimated: "估计" };
+  const fmtTime = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)}s` : `${Math.round(ms)}ms`);
 
   /* ---------- helpers ---------- */
   const textWidth = (s) =>
@@ -169,6 +175,13 @@
       for (const t of f.targets || []) if (!targetOk(t)) err(`发现 ${f.id} 指向不存在的目标：${t}`);
       if (!Array.isArray(f.evidence) || !f.evidence.length || !f.evidence.every((e) => e && e.file)) err(`发现 ${f.id} 需要至少一条带 file 的 evidence`);
       if (f.origin !== "observed" && f.origin !== "inferred") err(`发现 ${f.id} 的 origin 必须是 observed 或 inferred`);
+      if (f.gain !== undefined) {
+        const g = f.gain || {};
+        if (typeof g.value !== "number" || !(g.unit in UNITS)) err(`发现 ${f.id} 的 gain 需要数值 value 和 unit（${Object.keys(UNITS).join("、")}）`);
+        if (!(g.basis in BASES)) err(`发现 ${f.id} 的 gain.basis 必须写明数字的来历：${Object.keys(BASES).join("、")}`);
+        // "Measured" is only true of a number read off a trace that was itself measured.
+        else if (g.basis === "measured" && !(graph.traces || []).some((t) => t.id === g.trace && t.measured === true)) err(`发现 ${f.id} 的 gain 标为 measured，就必须用 gain.trace 指向一条 measured 为 true 的轨迹`);
+      }
     }
     if (!errors.length) {
       for (const f of mergeFindings(graph)) if (f.unconfirmed) warnings.push(`发现 ${f.id} 声称来自检测器 ${f.detector}，但检测器没有在图谱里算出它`);
@@ -209,14 +222,18 @@
     const ix = index(graph);
     const found = [];
     const names = (ids) => ids.map((id) => (ix.ent.get(id) || {}).name || id);
-    const add = (detector, severity, category, targets, title, why, fix) => {
-      const evidence = [];
+    const add = (detector, severity, category, targets, title, why, fix, extra) => {
+      const evidence = [...((extra || {}).evidence || [])];
       for (const t of targets) {
         const x = ix.rel.get(t) || ix.ent.get(t) || ix.step.get(t) || ix.rule.get(t) || ix.table.get(t);
         if (x && x.source && x.source.file && evidence.length < 3 && !evidence.some((e) => e.file === x.source.file && e.line === x.source.line)) evidence.push(x.source);
       }
-      found.push({ id: `auto:${detector}:${targets[0]}`, detector, severity, category, title, why, fix, targets, evidence, origin: "observed", auto: true });
+      const more = { ...(extra || {}) };
+      delete more.evidence;
+      // A suspicion is read off how the code is written; it is not a fact until someone or some trace confirms it.
+      found.push({ id: `auto:${detector}:${targets[0]}`, detector, severity, category, title, why, fix, targets, evidence, origin: more.suspect ? "inferred" : "observed", auto: true, ...more });
     };
+    const repeats = [];
     const deps = relsOf(graph, ["depends"]);
 
     // Dependency cycles, per entity kind.
@@ -259,7 +276,7 @@
         if (kind === "module" && fanIn >= Math.max(5, Math.ceil(group.filter((x) => !(x.attrs || {}).auxiliary).length * 0.4))) {
           add("hub", "warn", "结构", [e.id, ...incoming.map((r) => r.id)], `${e.name} 被 ${fanIn} 个模块依赖`,
             `${group.length} 个模块里有 ${fanIn} 个依赖它。改它等于改全局，每次都要全量回归。`,
-            "按职责拆成几个小模块，让各处只依赖自己用到的那一部分。");
+            "按职责拆成几个小模块，让各处只依赖自己用到的那一部分。", { gain: { value: fanIn, unit: "objects", basis: "computed", text: `牵连 ${fanIn} 个模块` } });
         }
         if (!(e.attrs || {}).auxiliary && !links.some((r) => r.from === e.id || r.to === e.id)) {
           add("island", "info", kind === "table" ? "数据" : "结构", [e.id], `${e.name} 与其他${kind === "table" ? "表" : "模块"}没有任何关联`,
@@ -337,20 +354,41 @@
         groups.get(key).push(s);
       }
       const repeated = new Set();
+      const inMs = (t.unit || "ms") === "ms";
+      const basis = t.measured ? "measured" : "estimated";
+      const share = (v) => (total ? Math.round((v / total) * 100) : 0);
       for (const [key, list] of groups) {
-        if (list.length < 5) continue;
+        if (list.length < limits(graph).repeat) continue;
         list.forEach((s) => repeated.add(s.id));
         const sum = list.reduce((a, s) => a + s.dur, 0);
         const parent = key.split("|")[0];
         add("repeated-call", "critical", "性能", [parent, ...list.map((s) => s.id)], `同一个调用重复了 ${list.length} 次，共 ${sum} ${t.unit || "ms"}`,
-          `“${norm(list[0])}”在同一个父步骤里逐个执行了 ${list.length} 次，占整条轨迹的 ${total ? Math.round((sum / total) * 100) : 0}%。数量越多越慢。`, "改成一次批量调用。");
+          `“${norm(list[0])}”在同一个父步骤里逐个执行了 ${list.length} 次，占整条轨迹的 ${total ? Math.round((sum / total) * 100) : 0}%。数量越多越慢。`, "改成一次批量调用。",
+          inMs ? { gain: { value: sum - Math.max(...list.map((s) => s.dur)), unit: "ms", basis, trace: t.id, text: `约省 ${fmtTime(sum - Math.max(...list.map((s) => s.dur)))}（占这条请求 ${share(sum - Math.max(...list.map((s) => s.dur)))}%）` } } : {});
+        repeats.push({ id: `auto:repeated-call:${parent}`, at: uniq([ix.step.get(parent), ...list].map((s) => s && s.at).filter(Boolean)) });
       }
       const hasChild = new Set(steps.map((s) => s.parent).filter(Boolean));
       const leaves = steps.filter((s) => !hasChild.has(s.id) && !repeated.has(s.id) && s.parent);
       const slow = leaves.sort((a, b) => b.dur - a.dur)[0];
-      if (slow && total && slow.dur / total >= 0.3) {
+      if (slow && total && slow.dur / total >= limits(graph).slowShare) {
         add("slow-step", "warn", "性能", [slow.id], `最慢的一段：${slow.label} 占 ${Math.round((slow.dur / total) * 100)}%`,
-          `单独这一步就用掉了整条轨迹 ${Math.round((slow.dur / total) * 100)}% 的时间${t.measured ? "" : "（估计值）"}。`, "优先优化这一步：缓存、批量、异步化，或移出主路径。");
+          `单独这一步就用掉了整条轨迹 ${Math.round((slow.dur / total) * 100)}% 的时间${t.measured ? "" : "（估计值）"}。`, "优先优化这一步：缓存、批量、异步化，或移出主路径。",
+          inMs ? { gain: { value: slow.dur, unit: "ms", basis, trace: t.id, upper: true, text: `最多省 ${fmtTime(slow.dur)}（占 ${share(slow.dur)}%）` } } : {});
+      }
+      // Steps under one parent that run one after another: if they do not need each other's results they could run together.
+      if (t.kind === "request" && inMs) {
+        const byParent = new Map();
+        for (const s of steps) if (s.parent && !repeated.has(s.id)) { if (!byParent.has(s.parent)) byParent.set(s.parent, []); byParent.get(s.parent).push(s); }
+        for (const [parent, list] of byParent) {
+          const row = [...list].sort((a, b) => a.start - b.start);
+          const chain = row.filter((s, k) => !k || s.start >= row[k - 1].start + row[k - 1].dur);
+          if (chain.length < 3 || chain.length !== row.length) continue;
+          const sum = chain.reduce((a, s) => a + s.dur, 0), save = sum - Math.max(...chain.map((s) => s.dur));
+          if (!total || save / total < limits(graph).serialShare) continue;
+          add("serial-calls", "info", "性能", [parent, ...chain.map((s) => s.id)], `${(ix.step.get(parent) || {}).label || parent} 下 ${chain.length} 步首尾相接，共 ${fmtTime(sum)}`,
+            `这 ${chain.length} 步一步做完才做下一步。轨迹看不出它们是否用到彼此的结果；如果互不依赖，同时发起只需要最慢那一步的时间。`, "确认哪几步互不依赖，把它们并行发起。",
+            { suspect: true, gain: { value: save, unit: "ms", basis: "estimated", trace: t.id, upper: true, text: `全部并行最多省 ${fmtTime(save)}（占 ${share(save)}%）` } });
+        }
       }
     }
 
@@ -373,7 +411,8 @@
       for (const f of files) {
         if (f.metrics.churn / maxChurn >= 0.6 && f.metrics.complexity / maxCx >= 0.6) {
           add("hotspot", "critical", "演进", [f.id], `${f.name}：又复杂又常改`,
-            `改动次数 ${f.metrics.churn}、复杂度 ${f.metrics.complexity}，两项都排在全项目前列。每次改动都在高风险地带施工。`, "先为主流程补测试，再按职责拆分。");
+            `改动次数 ${f.metrics.churn}、复杂度 ${f.metrics.complexity}，两项都排在全项目前列。每次改动都在高风险地带施工。`, "先为主流程补测试，再按职责拆分。",
+            { gain: { value: f.metrics.complexity * f.metrics.churn, unit: "change", basis: "computed", text: `复杂度 ${f.metrics.complexity} × 改动 ${f.metrics.churn} 次` }, effort: { files: 1, lines: f.metrics.loc || 0 } });
         }
       }
     }
@@ -412,9 +451,145 @@
         const hit = dependents(s.id, sdeps);
         if (hit.size / (services.length - 1) >= 0.5) {
           add("spof", "critical", "可靠性", [s.id, ...sdeps.filter((r) => r.to === s.id).map((r) => r.id)], `${s.name} 挂掉会带倒 ${services.length} 个服务中的 ${hit.size} 个`,
-            "它只有一个实例、没有副本，却被大多数服务直接或间接依赖。", "增加副本和自动切换，并让依赖方在它不可用时有退路。");
+            "它只有一个实例、没有副本，却被大多数服务直接或间接依赖。", "增加副本和自动切换，并让依赖方在它不可用时有退路。", { gain: { value: hit.size, unit: "objects", basis: "computed", text: `带倒 ${hit.size} 个服务` } });
         }
       }
+    }
+
+    /* ---- what can be put a number on: complexity, repeated work, duplicated and dead code, spread of a change ---- */
+    const T = limits(graph);
+    const fileOf = (e) => { for (let x = e, n = 0; x && n < 20; x = ix.ent.get(x.parent), n++) if (x.kind === "file") return x; return null; };
+    const churnOf = (e) => { const f = fileOf(e); return f && f.metrics && f.metrics.churn > 0 ? f.metrics.churn : 0; };
+    // Tests, examples and tooling are not where the product's cost lies.
+    const isTestCode = (e) => { const f = fileOf(e); return !!(f && ((f.attrs || {}).test || ((ix.ent.get(f.parent) || {}).attrs || {}).auxiliary)); };
+    const withCode = graph.entities.filter((e) => (e.kind === "function" || e.kind === "file") && !isTestCode(e));
+    const lines = (list) => list.map((s) => s.line).sort((a, b) => a - b).join("、");
+    const spots = (e, list) => list.slice(0, 4).map((s) => ({ file: e.source.file, line: s.line }));
+
+    // Functions too big to hold in one's head, weighted by how often their file changes.
+    const heavy = ofKind(graph, ["function"]).filter((e) => e.metrics && !isTestCode(e) && (e.metrics.complexity >= T.complexity || e.metrics.depth >= T.depth || e.metrics.loc >= T.functionLoc))
+      .map((e) => ({ e, churn: churnOf(e) })).sort((a, b) => b.e.metrics.complexity * Math.max(1, b.churn) - a.e.metrics.complexity * Math.max(1, a.churn)).slice(0, T.listed);
+    for (const { e, churn } of heavy) {
+      const m = e.metrics;
+      const over = [m.complexity >= T.complexity ? `复杂度 ${m.complexity}（阈值 ${T.complexity}）` : "", m.depth >= T.depth ? `嵌套 ${m.depth} 层（阈值 ${T.depth}）` : "", m.loc >= T.functionLoc ? `${m.loc} 行（阈值 ${T.functionLoc}）` : ""].filter(Boolean);
+      add("complex-function", m.complexity >= T.complexity * 2 && churn ? "warn" : "info", "复杂度", [e.id], `${e.name} 太复杂：${over.join("、")}`,
+        `${over.join("，")}。${churn ? `它所在的文件近期改了 ${churn} 次，每次改动都要先读懂它。` : "没有它所在文件的改动记录，不知道它多常被改。"}`,
+        "按分支拆成几个各做一件事的小函数，先为现有行为补测试。",
+        { gain: { value: m.complexity * Math.max(1, churn), unit: "change", basis: "computed", text: churn ? `复杂度 ${m.complexity} × 改动 ${churn} 次` : `复杂度 ${m.complexity}` }, effort: { files: 1, lines: m.loc } });
+    }
+
+    // Loops that query or wait once per item. A trace that shows the repetition makes it measured; without one it stays a suspicion.
+    const scopes = new Map();
+    const holds = (holder, id) => { if (!scopes.has(holder)) scopes.set(holder, objectScope(graph, holder)); return scopes.get(holder).has(id); };
+    for (const e of withCode) {
+      const list = ((e.attrs || {}).suspects || []).filter((s) => s.kind === "loop-query" || s.kind === "loop-await");
+      if (!list.length) continue;
+      const seenIn = repeats.find((r) => r.at.some((x) => x === e.id || holds(x, e.id) || holds(e.id, x)));
+      if (seenIn) {
+        // The measured finding already says how much; this adds where in the code.
+        const f = found.find((x) => x.id === seenIn.id);
+        for (const s of spots(e, list)) if (!f.evidence.some((v) => v.file === s.file && v.line === s.line)) f.evidence.push(s);
+        f.targets.push(e.id);
+        f.fix = `改成一次批量调用。代码里对应的循环在 ${e.source.file}:${lines(list)}。`;
+        f.effort = { files: 1, lines: (e.metrics || {}).loc || 0 };
+        continue;
+      }
+      const query = list.some((s) => s.kind === "loop-query");
+      add("n-plus-one", "warn", "性能", [e.id], `${e.name} 疑似 N+1：循环里逐个${query ? "查询" : "等待"}（${list.length} 处）`,
+        `第 ${lines(list)} 行在循环里${query ? "发起查询或请求" : "逐个 await"}，循环多少次就调用多少次。这是按代码写法找到的疑点，没有实测耗时。`,
+        "改成一次批量查询（IN、join 或批量接口），或确认循环次数恒定且很小。采集一条经过这里的请求轨迹，就能得到实际耗时。",
+        { suspect: true, evidence: spots(e, list), effort: { files: 1, lines: (e.metrics || {}).loc || 0 } });
+    }
+
+    // Loops inside loops, and scans or sorts inside loops: possibly quadratic, never proven here.
+    const WORD = { "nested-loop": "循环套循环", "loop-linear-scan": "循环里做线性查找", "loop-sort": "循环里排序" };
+    const quad = withCode.map((e) => ({ e, list: ((e.attrs || {}).suspects || []).filter((s) => WORD[s.kind]) })).filter((x) => x.list.length)
+      .sort((a, b) => b.list.length * Math.max(1, churnOf(b.e)) - a.list.length * Math.max(1, churnOf(a.e))).slice(0, T.listed);
+    for (const { e, list } of quad) {
+      const kinds = uniq(list.map((s) => s.kind));
+      add("quadratic", list.some((s) => s.kind === "loop-sort") || list.length >= 3 ? "warn" : "info", "性能", [e.id], `${e.name} 疑似 O(n²)：${kinds.map((k) => WORD[k]).join("、")}（${list.length} 处）`,
+        `${kinds.map((k) => `${WORD[k]}在第 ${lines(list.filter((s) => s.kind === k))} 行`).join("；")}。数据量小的时候没事，量一大耗时按平方增长。这是按代码写法找到的疑点，是否真的慢取决于数据规模。`,
+        "先确认这些集合最多有多大；会变大的，把内层查找换成 Map / Set 查表，把排序提到循环外。",
+        { suspect: true, evidence: spots(e, list), effort: { files: 1, lines: (e.metrics || {}).loc || 0 } });
+    }
+
+    // The same code in two places.
+    for (const r of relsOf(graph, ["duplicates"])) {
+      const n = (r.attrs || {}).lines || 0;
+      if (n < T.duplicateLines) continue;
+      const a = ix.ent.get(r.from), b = ix.ent.get(r.to);
+      add("duplicate", n >= 30 ? "warn" : "info", "坏范式", [r.id, r.from, r.to], `${a.name} 和 ${b.name} 有 ${n} 行重复代码`,
+        `两处的代码逐行相同（${a.source.file}:${r.attrs.fromLine} 与 ${b.source.file}:${r.attrs.toLine}）。改一处时另一处容易被忘掉。`, "抽成一个共用的函数，两处都调用它。",
+        { gain: { value: n, unit: "lines", basis: "computed", text: `可合并 ${n} 行` }, effort: { files: a.id === b.id ? 1 : 2, lines: n }, evidence: [{ file: a.source.file, line: r.attrs.fromLine }, { file: b.source.file, line: r.attrs.toLine }] });
+    }
+
+    // Files nothing imports.
+    for (const f of ofKind(graph, ["file"])) {
+      if (!(f.attrs || {}).unreferenced) continue;
+      const n = (f.metrics || {}).loc || 0;
+      add("dead-file", "info", "坏范式", [f.id], `${f.name} 疑似没人用`, "没有任何文件引用它，它也不像入口文件。可能是通过字符串或配置动态加载的，删之前确认一下。", "确认没有动态引用后删除。",
+        { suspect: true, ...(n ? { gain: { value: n, unit: "lines", basis: "computed", text: `可删 ${n} 行` } } : {}), effort: { files: 1, lines: n } });
+    }
+
+    // A file whose changes keep dragging other modules along.
+    const moduleOfFile = (id) => { const f = ix.ent.get(id); return f && f.parent; };
+    const drag = new Map();
+    for (const r of relsOf(graph, ["cochange"])) for (const [me, other] of [[r.from, r.to], [r.to, r.from]]) {
+      if (!moduleOfFile(other) || moduleOfFile(other) === moduleOfFile(me)) continue;
+      if (!drag.has(me)) drag.set(me, { mods: new Set(), rels: [] });
+      drag.get(me).mods.add(moduleOfFile(other)); drag.get(me).rels.push(r.id);
+    }
+    [...drag].filter(([id, d]) => d.mods.size >= T.shotgunModules && ix.ent.has(id) && !isTestCode(ix.ent.get(id))).sort((a, b) => b[1].mods.size - a[1].mods.size).slice(0, 5).forEach(([id, d]) => {
+      add("shotgun", "warn", "坏范式", [id, ...d.rels], `改 ${ix.ent.get(id).name} 时常要同时改 ${d.mods.size} 个别的模块`,
+        `提交历史里它总是和 ${names([...d.mods]).join("、")} 里的文件一起改。一件事散在好几个模块里，漏改一处就出错。`, "把这些总是一起变的部分收拢到一处，或者抽出它们共同依赖的定义。",
+        { gain: { value: d.mods.size, unit: "objects", basis: "computed", text: `每次牵动 ${d.mods.size} 个模块` } });
+    });
+
+    // Stable-dependencies principle: something many depend on should not depend on something that keeps changing.
+    const mods = ofKind(graph, ["module"]).filter((m) => !(m.attrs || {}).auxiliary);
+    const modSet = new Set(mods.map((m) => m.id));
+    const modDeps = deps.filter((r) => modSet.has(r.from) && modSet.has(r.to) && r.from !== r.to && !(r.attrs || {}).typeOnly);
+    const modChurn = new Map(mods.map((m) => [m.id, graph.entities.reduce((n, e) => n + (e.kind === "file" && e.parent === m.id && e.metrics && e.metrics.churn ? e.metrics.churn : 0), 0)]));
+    if ([...modChurn.values()].some((n) => n > 0)) {
+      const fanIn = (id) => modDeps.filter((r) => r.to === id).length, fanOut = (id) => modDeps.filter((r) => r.from === id).length;
+      const unstable = (id) => fanOut(id) / Math.max(1, fanIn(id) + fanOut(id));
+      for (const r of modDeps) {
+        if (fanIn(r.from) < 2 || unstable(r.from) + 0.3 > unstable(r.to) || modChurn.get(r.to) <= modChurn.get(r.from)) continue;
+        const reach = dependents(r.from, modDeps).size;
+        add("unstable-dependency", "warn", "坏范式", [r.id, r.from, r.to], `${names([r.from])[0]} 被 ${fanIn(r.from)} 个模块依赖，却依赖常变的 ${names([r.to])[0]}`,
+          `${names([r.to])[0]} 近期改了 ${modChurn.get(r.to)} 次（${names([r.from])[0]} 自己只改了 ${modChurn.get(r.from)} 次），而且依赖它的模块很少，没人逼它保持稳定。它一变，${names([r.from])[0]} 和依赖 ${names([r.from])[0]} 的 ${reach} 个模块都可能受牵连。`,
+          `让 ${names([r.from])[0]} 依赖一个稳定的接口，由 ${names([r.to])[0]} 去实现它。`,
+          { gain: { value: reach, unit: "objects", basis: "computed", text: `每次变动牵连 ${reach} 个模块` } });
+      }
+    }
+
+    // Files that are both big and leaned on by many.
+    const fileDeps = deps.filter((r) => (ix.ent.get(r.from) || {}).kind === "file" && (ix.ent.get(r.to) || {}).kind === "file" && !(r.attrs || {}).typeOnly && !isTestCode(ix.ent.get(r.from)));
+    for (const f of ofKind(graph, ["file"])) {
+      const users = uniq(fileDeps.filter((r) => r.to === f.id).map((r) => r.from));
+      if (users.length < T.fanIn || !f.metrics || f.metrics.loc < T.godLoc || (f.attrs || {}).test) continue;
+      add("god-file", "warn", "坏范式", [f.id], `${f.name}：${f.metrics.loc} 行，被 ${users.length} 个文件依赖`, "又大又被到处依赖：任何改动都要考虑所有使用方，而使用方多半只用到它的一小部分。", "按使用方分组，把各组只用到的部分拆成单独的文件。",
+        { gain: { value: users.length, unit: "objects", basis: "computed", text: `牵连 ${users.length} 个文件` }, effort: { files: 1 + users.length, lines: f.metrics.loc } });
+    }
+
+    // The longest chain of modules a call has to pass through.
+    const next = new Map(mods.map((m) => [m.id, modDeps.filter((r) => r.from === m.id).map((r) => r.to)]));
+    const memo = new Map(), onPath = new Set();
+    const longest = (id) => {
+      if (memo.has(id)) return memo.get(id);
+      if (onPath.has(id)) return [];
+      onPath.add(id);
+      let best = [];
+      for (const n of next.get(id) || []) { const p = longest(n); if (p.length > best.length) best = p; }
+      onPath.delete(id);
+      const path = [id, ...best];
+      memo.set(id, path);
+      return path;
+    };
+    const chain = mods.map((m) => longest(m.id)).sort((a, b) => b.length - a.length)[0] || [];
+    if (chain.length >= T.chain) {
+      add("deep-chain", "info", "坏范式", chain, `依赖链有 ${chain.length} 层：${names(chain).join(" → ")}`, "最上面的模块要穿过这么多层才到最底层。最底层的一个改动要一层层传上来，定位问题时也要一层层往下找。", "看看中间有没有只做转发的层，可以合并或跳过。",
+        { gain: { value: chain.length, unit: "objects", basis: "computed", text: `${chain.length} 层` } });
     }
     return found;
   }
@@ -479,7 +654,9 @@
       }
       if (best) {
         used.add(best);
-        out.push({ ...best, ...f, targets: uniq([...f.targets, ...best.targets]), auto: true, annotated: true });
+        // What the agent wrote wins; where the detector found the code is kept beside it.
+        const evidence = [...(f.evidence || []), ...best.evidence.filter((e) => !(f.evidence || []).some((x) => x.file === e.file && x.line === e.line))];
+        out.push({ ...best, ...f, evidence, targets: uniq([...f.targets, ...best.targets]), auto: true, annotated: true });
       } else out.push({ ...f, unconfirmed: true });
     }
     for (const g of auto) if (!used.has(g)) out.push(g);
@@ -754,7 +931,7 @@
    * status: refuted (violated, with evidence), proved (exhaustively checked), inferred (agent's judgement), unchecked.
    */
   function claims(graph, opt) {
-    const out = mergeFindings(graph).map((f) => ({ ...f, status: f.unconfirmed ? "unchecked" : f.auto ? "refuted" : "inferred" }));
+    const out = mergeFindings(graph).map((f) => ({ ...f, status: f.unconfirmed ? "unchecked" : f.auto && (!f.suspect || f.confirmed) ? "refuted" : "inferred" }));
     for (const res of checkInvariants(graph, opt)) {
       const inv = res.invariant, path = res.counterexample || [];
       const last = path[path.length - 1];
@@ -1892,7 +2069,7 @@
       const g = groupOf(e);
       if (!groups.has(g.key)) groups.set(g.key, { ...g, items: [] });
       const mine = open.filter((c) => c.severity && c.targets.some((t) => scopes.get(e.id).has(t)));
-      groups.get(g.key).items.push({ id: e.id, label: e.name, kind: e.kind, value: byLoc ? loc.get(e.id) || least : scopes.get(e.id).size, size: byLoc ? loc.get(e.id) : scopes.get(e.id).size, issues: mine.length, severity: mine.reduce((w, c) => (w === null || ORDER[c.severity] < ORDER[w] ? c.severity : w), null) });
+      groups.get(g.key).items.push({ id: e.id, label: e.name, kind: e.kind, debt: [...scopes.get(e.id)].reduce((sum, x) => { const f = ix.ent.get(x); return sum + (f && f.kind === "file" && f.metrics && !(f.attrs || {}).test ? (f.metrics.complexity || 0) * (f.metrics.churn || 0) : 0); }, 0), value: byLoc ? loc.get(e.id) || least : scopes.get(e.id).size, size: byLoc ? loc.get(e.id) : scopes.get(e.id).size, issues: mine.length, severity: mine.reduce((w, c) => (w === null || ORDER[c.severity] < ORDER[w] ? c.severity : w), null) });
     }
     const W = 1000, H = 520, tiles = [], frames = [];
     const outer = squarify([...groups.values()].sort(by("order")).map((g) => ({ ...g, value: g.items.reduce((sum, t) => sum + t.value, 0) })), 0, 0, W, H);
@@ -1915,6 +2092,7 @@
         issues: { critical: plain.filter((c) => c.severity === "critical").length, warn: plain.filter((c) => c.severity === "warn").length, info: plain.filter((c) => c.severity === "info").length },
       },
       start: open.filter(urgent).sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || sure(a) - sure(b)).slice(0, 3).map((c) => ({ id: c.id, title: c.title, severity: c.severity, status: c.status, at: locate(graph, c) })),
+      ledger: ledger(graph, all, id ? inside : null),
       runnable: ofKind(graph, ["machine"]).filter((m) => inside.has(m.id) && simulator(graph, m.id).ok).map((m) => ({ id: m.id, name: m.name })),
       others: [...others].map(([kind, n]) => ({ kind, name: KIND_NAMES[kind] || kind, n })).sort((a, b) => b.n - a.n),
       change: !id && graph.meta.previous ? diff(graph.meta.previous, graph, all) : null,
@@ -2025,7 +2203,9 @@
   /** What a later run compares itself with: every conclusion's status, without the graph itself. */
   function snapshot(graph, list) {
     const out = { generatedAt: graph.meta.generatedAt || null, commit: graph.meta.commit || null, entities: (graph.entities || []).length, relations: (graph.relations || []).length, claims: {} };
-    for (const c of list || claims(graph)) if (!c.partOf) out.claims[c.id] = { status: c.status, severity: c.severity, title: c.title };
+    const all = list || claims(graph);
+    for (const c of all) if (!c.partOf) out.claims[c.id] = { status: c.status, severity: c.severity, title: c.title };
+    out.totals = ledger(graph, all).totals;
     return out;
   }
   /**
@@ -2043,6 +2223,8 @@
       if (c.status === "unchecked" && a.claims[id] && a.claims[id].status === "proved") out.weakened.push(pick(id, c));
     }
     for (const [id, c] of Object.entries(a.claims)) if (bad(c) && !bad(b.claims[id])) out.fixed.push(pick(id, c));
+    // How the sums of what could be gained moved; only when the earlier run recorded them.
+    if (a.totals && b.totals) out.totals = Object.keys(UNITS).filter((u) => (a.totals[u] || 0) !== (b.totals[u] || 0)).map((u) => ({ unit: u, name: UNITS[u], before: a.totals[u] || 0, after: b.totals[u] || 0 }));
     if (full(before) && full(after)) {
       const ids = (g, key) => new Set((g[key] || []).map((x) => x.id));
       const delta = (key) => { const x = ids(before, key), y = ids(after, key); return { added: [...y].filter((i) => !x.has(i)), removed: [...x].filter((i) => !y.has(i)) }; };
@@ -2050,6 +2232,28 @@
       out.structure.relationIds = delta("relations");
     }
     return out;
+  }
+
+  /* ---- the ledger: what is worth doing first, in real units ---- */
+  const BASIS_RANK = { measured: 0, computed: 1, estimated: 2 };
+  /**
+   * Open conclusions that carry a number, grouped by the unit of what fixing them gains, best return first:
+   * measured before computed before estimated, then gain per line that has to be touched. Units are never
+   * mixed into one score. Suspicions about performance that have no number yet are listed apart.
+   */
+  function ledger(graph, list, scope) {
+    const all = (list || claims(graph)).filter((c) => c.status !== "proved" && c.status !== "unchecked" && (!scope || c.targets.some((t) => scope.has(t))));
+    const cost = (c) => Math.max(10, (c.effort && c.effort.lines) || ((c.effort && c.effort.files) || 1) * 40);
+    const row = (c) => ({ id: c.id, title: c.title, severity: c.severity, status: c.status, detector: c.detector || null, gain: c.gain || null, effort: c.effort || null, at: locate(graph, c) });
+    const groups = Object.keys(UNITS).map((unit) => {
+      const items = all.filter((c) => c.gain && c.gain.unit === unit).sort((a, b) => BASIS_RANK[a.gain.basis] - BASIS_RANK[b.gain.basis] || b.gain.value / cost(b) - a.gain.value / cost(a) || b.gain.value - a.gain.value);
+      // Upper bounds overlap what they bound, so they are left out of the sum.
+      return { unit, name: UNITS[unit], total: items.filter((c) => !c.gain.upper).reduce((n, c) => n + c.gain.value, 0), items: items.map(row) };
+    }).filter((g) => g.items.length);
+    const suspects = all.filter((c) => !c.gain && c.suspect && ["n-plus-one", "quadratic"].includes(c.detector)).map(row);
+    // Only time and lines add up; complexity × churn of a file and of its functions overlap.
+    for (const g of groups) if (g.unit !== "ms" && g.unit !== "lines") g.total = null;
+    return { groups, suspects, totals: Object.fromEntries(groups.filter((g) => g.total !== null).map((g) => [g.unit, g.total])) };
   }
 
   /* ---------- bridges: joining what was collected apart, by file path only ---------- */
@@ -2102,7 +2306,9 @@
   function pageOf(graph, id) {
     const ix = index(graph);
     const e = ix.ent.get(id);
-    if (!e || !LEAF_KINDS.includes(e.kind)) return { page: id, focus: null };
+    // A function with a flow of its own is a page; one that is only measured is shown where it lives.
+    const leaf = (x) => LEAF_KINDS.includes(x.kind) || (x.kind === "function" && !kids(ix, x.id, "step").length);
+    if (!e || !leaf(e)) return { page: id, focus: null };
     const { up } = holders(graph);
     if (e.kind === "participant") {
       const real = standsFor(graph).get(id);
@@ -2112,7 +2318,7 @@
     }
     const seen = new Set([id]);
     let at = up.get(id);
-    while (at && ix.ent.has(at) && LEAF_KINDS.includes(ix.ent.get(at).kind) && !seen.has(at)) { seen.add(at); at = up.get(at); }
+    while (at && ix.ent.has(at) && leaf(ix.ent.get(at)) && !seen.has(at)) { seen.add(at); at = up.get(at); }
     if (at && !ix.ent.has(at) && (graph.tables || []).some((t) => t.id === at)) return { page: at, focus: id };
     return at && ix.ent.has(at) ? { page: at, focus: id } : { page: id, focus: null };
   }
@@ -2129,7 +2335,7 @@
 
   /* ---------- the dossier: everything the graph knows about one object, on one page ---------- */
   const EDGE_WORD = { reads: "读", writes: "写", calls: "调用", references: "引用", navigates: "跳转", grants: "授权", represents: "即", hosts: "承载" };
-  const STRUCTURAL = ["contains", "belongs-to", "ignores", "cochange", "transition", "flow", "represents"];
+  const STRUCTURAL = ["contains", "belongs-to", "ignores", "cochange", "transition", "flow", "represents", "duplicates"];
   const DATA_KINDS = ["table", "dataset"];
   const LANES = ["谁在用它", "它本身", "它用了谁", "它读写的数据"];
   const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)}s` : `${Math.round(ms)}ms`);
@@ -2325,6 +2531,10 @@
       together: [...together].sort((a, b) => b[1].count - a[1].count).slice(0, 3).map(([x, v]) => brief(x, v)),
     };
 
+    const fns = [...scope].map((x) => ix.ent.get(x)).filter((e) => e && e.kind === "function" && e.metrics && e.metrics.complexity);
+    const fileChurn = (e) => { const f = ix.ent.get(e.parent); return f && f.metrics && f.metrics.churn ? f.metrics.churn : 0; };
+    const functions = fns.sort((a, b) => b.metrics.complexity - a.metrics.complexity).slice(0, 5).map((e) => brief(e.id, { complexity: e.metrics.complexity, depth: e.metrics.depth || 0, loc: e.metrics.loc || 0, churn: fileChurn(e), source: e.source }));
+    const book = ledger(graph, all, scope);
     const facts = [];
     const fact = (text, tone, targets, open) => facts.push({ text, tone: tone || "", targets: (targets || []).filter((x) => onMap.has(x)), ...(open ? { open } : {}) });
     const bad = mine.filter((c) => c.status === "refuted" || (c.status === "inferred" && c.severity !== "info"));
@@ -2334,6 +2544,10 @@
     else if (panorama) fact("图谱里没有任何对象用到它", "");
     if (usesPlain.length) fact(`用到 ${usesPlain.length} 个对象`, "", usesPlain.map(([x]) => x));
     if (data.length) { const w = data.filter(([, k]) => k.has("writes")).length; fact(`读写 ${data.length} 份数据${w ? `，其中写 ${w} 份` : ""}`, "", data.map(([x]) => x)); }
+    const seenSlow = mine.filter((c) => c.detector === "repeated-call" && c.status === "refuted");
+    const guessSlow = book.suspects.filter((c) => c.detector === "n-plus-one"), guessSquare = book.suspects.filter((c) => c.detector === "quadratic");
+    if (seenSlow.length || guessSlow.length) fact(`${seenSlow.length ? `${seenSlow.length} 处重复查询已在请求里测到${seenSlow[0].gain ? `，${seenSlow[0].gain.text}` : ""}` : ""}${seenSlow.length && guessSlow.length ? "；另有 " : ""}${guessSlow.length ? `${guessSlow.length} 处疑似 N+1（没有实测）` : ""}`, seenSlow.length ? "bad" : "warn");
+    if (guessSquare.length) fact(`${guessSquare.length} 个函数疑似 O(n²)，要看数据规模`, "");
     const timed = threads.find((t) => t.ms !== undefined);
     if (timed) fact(`「${timed.name}」有 ${Math.round(timed.share * 100)}% 的时间花在这里（${fmtMs(timed.ms)}${timed.measured ? "" : "，估计"}）`, timed.rank === 1 && timed.among > 1 ? "warn" : "", timed.touches, timed.id);
     const talk = threads.find((t) => t.ms === undefined);
@@ -2343,7 +2557,7 @@
     const layer = ix.layer.get(self.layer);
     const located = bridge(graph).links.find((l) => l.from === page) || null;
     const home = ix.ent.get(up.get(page));
-    if (home && facts.length < 6) fact(`位于${KIND_NAMES[home.kind] || ""} ${home.name}${located ? "（按文件路径推出）" : ""}`, "", [], pageOf(graph, home.id).page);
+    if (home && facts.length < 7) fact(`位于${KIND_NAMES[home.kind] || ""} ${home.name}${located ? "（按文件路径推出）" : ""}`, "", [], pageOf(graph, home.id).page);
 
     const f = focus ? ix.ent.get(focus) : null;
     const count = (dir) => (graph.relations || []).filter((r) => !STRUCTURAL.includes(r.kind) && (dir === "in" ? r.to : r.from) === focus).length;
@@ -2351,8 +2565,9 @@
       id: page, name: self.name, kind: self.kind, kindName: KIND_NAMES[self.kind] || self.kind, source: self.source, origin: self.origin,
       layer: layer ? layer.name : null,
       located,
-      focus: f ? { ...brief(focus), source: f.source, note: f.note || null, usedBy: count("in"), uses: count("out"), onMap: onMap.has(focus), claims: all.filter((c) => !c.partOf && c.status !== "proved" && c.targets.includes(focus)).length } : null,
-      facts: facts.slice(0, 6),
+      functions, ledger: book,
+      focus: f ? { ...brief(focus), source: f.source, metrics: f.metrics || null, note: f.note || null, usedBy: count("in"), uses: count("out"), onMap: onMap.has(focus), claims: all.filter((c) => !c.partOf && c.status !== "proved" && c.targets.includes(focus)).length } : null,
+      facts: facts.slice(0, 7),
       panorama, threads, runs,
       impact: { total, rings: rings.filter(Boolean) },
       rules: mine.filter((c) => c.rule || c.paradigm).map((c) => ({ id: c.id, title: c.title, status: c.status, severity: c.severity, of: c.paradigmName || "规则" })),
@@ -2365,7 +2580,7 @@
     parseExpr, checkInvariants, claims, toTLA, simulator, machineSlice,
     PARADIGMS, alignment, openParadigms, mergeParts,
     tree, lenses, home, lineage, locate, resolve, describe, impact, snapshot, diff,
-    bridge, pageOf, pathOf, dossier, LEAF_KINDS,
+    bridge, pageOf, pathOf, dossier, LEAF_KINDS, ledger, THRESHOLDS, UNITS, BASES,
     directory, objectScope, objectViews, projectObject, KIND_NAMES,
     available, scopes, project, elementIds, kindsIn, nodeSize,
   };

@@ -87,7 +87,9 @@ describe("detectors on the shopcore graph", () => {
   });
 
   it("finds the query repeated inside a loop and the slowest step", () => {
-    expect(hits("repeated-call")[0]?.targets).toHaveLength(13);
+    // The parent step, its 12 repeated children, and the function whose loop causes them.
+    expect(hits("repeated-call")[0]?.targets).toHaveLength(14);
+    expect(hits("repeated-call")[0]?.targets).toContain("fn:checkStock");
     expect(hits("slow-step").map((f) => f.targets[0]).sort()).toEqual(["frame:intl", "span:gateway"]);
   });
 
@@ -890,5 +892,156 @@ describe("bridges and dossiers", () => {
     const g = JSON.parse(JSON.stringify(shopcore));
     g.traces[1].steps[0].at = "mod:nowhere";
     expect(Atlas.validate(g).errors.join("\n")).toContain("at 必须是已有实体");
+  });
+});
+
+describe("quantified findings and the ledger", () => {
+  type E = Record<string, unknown>;
+  const ent = (id: string, kind: string, file: string, extra: E = {}) => ({ id, kind, name: id, source: { file }, origin: "observed", ...extra });
+  const rel = (id: string, kind: string, from: string, to: string, extra: E = {}) => ({ id, kind, from, to, source: { file: "x" }, origin: "observed", ...extra });
+  const base = (entities: E[], relations: E[] = [], traces: E[] = [], meta: E = {}) => ({ meta: { schema: Atlas.SCHEMA, project: "t", ...meta }, entities, relations, traces, tables: [], findings: [] as E[] });
+  const by = (graph: unknown, detector: string) => Atlas.claims(graph).filter((c) => c.detector === detector);
+  const code = (suspects?: { kind: string; line: number }[], metrics: E = { loc: 20, complexity: 4, depth: 2 }) => [
+    ent("mod:a", "module", "src/a"),
+    ent("file:a", "file", "src/a/a.ts", { parent: "mod:a", metrics: { loc: 200, complexity: 30, churn: 9 }, attrs: {} }),
+    ent("fn:a", "function", "src/a/a.ts", { parent: "file:a", metrics, ...(suspects ? { attrs: { suspects } } : {}) }),
+  ];
+  const repeated = (measured: boolean, at?: string) => ({
+    id: "tr", name: "GET /a", kind: "request", measured, source: { file: "apm.json" }, origin: "observed",
+    steps: [{ id: "root", label: "GET /a", start: 0, dur: 1000 }, { id: "loop", label: "load", start: 0, dur: 600, parent: "root", ...(at ? { at } : {}) },
+      ...Array.from({ length: 6 }, (_, k) => ({ id: `q${k}`, label: `select #${k}`, start: k * 100, dur: 100, parent: "loop" }))],
+  });
+
+  it("reports a function over the complexity, nesting or length threshold, weighted by how often its file changes", () => {
+    const hit = by(base(code(undefined, { loc: 90, complexity: 20, depth: 6 })), "complex-function")[0]!;
+    expect(hit).toMatchObject({ status: "refuted", gain: { value: 20 * 9, unit: "change", basis: "computed" }, effort: { files: 1, lines: 90 } });
+    expect(by(base(code(undefined, { loc: 79, complexity: 14, depth: 4 })), "complex-function")).toEqual([]);
+  });
+
+  it("lets a graph move a threshold", () => {
+    const graph = base(code(undefined, { loc: 30, complexity: 20, depth: 2 }), [], [], { thresholds: { complexity: 25 } });
+    expect(by(graph, "complex-function")).toEqual([]);
+  });
+
+  it("keeps a query in a loop a suspicion without a number until a trace shows the repetition there", () => {
+    const suspects = [{ kind: "loop-query", line: 12 }];
+    const alone = by(base(code(suspects)), "n-plus-one")[0]!;
+    expect(alone).toMatchObject({ status: "inferred", suspect: true, origin: "inferred" });
+    expect(alone.gain).toBeUndefined();
+    // A trace that repeats, but somewhere else, proves nothing about this function.
+    const elsewhere = base(code(suspects), [], [repeated(true)]);
+    expect(by(elsewhere, "n-plus-one")).toHaveLength(1);
+    // The same repetition located in the function's module: one measured finding that names the line.
+    const seen = base(code(suspects), [], [repeated(true, "mod:a")]);
+    expect(by(seen, "n-plus-one")).toEqual([]);
+    const hit = by(seen, "repeated-call")[0]!;
+    expect(hit).toMatchObject({ status: "refuted", gain: { value: 500, unit: "ms", basis: "measured", trace: "tr" } });
+    expect(hit.targets).toContain("fn:a");
+    expect(hit.evidence).toContainEqual({ file: "src/a/a.ts", line: 12 });
+  });
+
+  it("calls time from an unmeasured trace an estimate", () => {
+    expect(by(base(code(), [], [repeated(false)]), "repeated-call")[0]!.gain).toMatchObject({ basis: "estimated" });
+  });
+
+  it("flags nested loops and scans in loops as possibly quadratic, without a number", () => {
+    const hit = by(base(code([{ kind: "nested-loop", line: 5 }, { kind: "loop-linear-scan", line: 7 }])), "quadratic")[0]!;
+    expect(hit).toMatchObject({ status: "inferred", suspect: true });
+    expect(hit.gain).toBeUndefined();
+    expect(hit.title).toContain("循环套循环");
+  });
+
+  it("turns a suspicion into a finding once the agent confirms it, with an estimate it must label", () => {
+    const graph = base(code([{ kind: "nested-loop", line: 5 }]));
+    graph.findings.push({ id: "f:q", detector: "quadratic", confirmed: true, severity: "warn", title: "明细没有上限", why: "线上最多见过 400 条", fix: "换成 Map", targets: ["fn:a"], evidence: [{ file: "src/a/a.ts", line: 5 }], origin: "observed", gain: { value: 300, unit: "ms", basis: "estimated", text: "约省 300ms" } });
+    expect(Atlas.validate(graph).errors).toEqual([]);
+    expect(by(graph, "quadratic")[0]).toMatchObject({ status: "refuted", title: "明细没有上限", gain: { basis: "estimated" } });
+  });
+
+  it("rejects a gain that claims to be measured without a measured trace, or that names no basis", () => {
+    const graph = base(code());
+    const finding = (gain: E) => { const g = clone(graph); g.findings.push({ id: "f", severity: "warn", title: "t", why: "w", fix: "f", targets: ["fn:a"], evidence: [{ file: "a" }], origin: "inferred", gain }); return Atlas.validate(g).errors.join("\n"); };
+    expect(finding({ value: 100, unit: "ms", basis: "measured" })).toContain("measured");
+    expect(finding({ value: 100, unit: "ms" })).toContain("basis");
+    expect(finding({ value: 100, unit: "ms", basis: "estimated" })).toBe("");
+    const withTrace = clone(base(code(), [], [repeated(false)]));
+    withTrace.findings.push({ id: "f", severity: "warn", title: "t", why: "w", fix: "f", targets: ["fn:a"], evidence: [{ file: "a" }], origin: "inferred", gain: { value: 1, unit: "ms", basis: "measured", trace: "tr" } });
+    expect(Atlas.validate(withTrace).errors.join("\n")).toContain("measured");
+  });
+
+  it("says how much sequential steps could save at most, as an estimate", () => {
+    const trace = { id: "tr", name: "GET /a", kind: "request", measured: true, source: { file: "apm.json" }, origin: "observed",
+      steps: [{ id: "root", label: "GET /a", start: 0, dur: 900 }, { id: "s1", label: "a", start: 0, dur: 300, parent: "root" }, { id: "s2", label: "b", start: 300, dur: 400, parent: "root" }, { id: "s3", label: "c", start: 700, dur: 200, parent: "root" }] };
+    const hit = by(base(code(), [], [trace]), "serial-calls")[0]!;
+    expect(hit).toMatchObject({ status: "inferred", gain: { value: 500, basis: "estimated", upper: true } });
+    // Overlapping steps already run together.
+    trace.steps[2]!.start = 100;
+    expect(by(base(code(), [], [trace]), "serial-calls")).toEqual([]);
+  });
+
+  it("counts duplicated and unreferenced lines", () => {
+    const entities = [...code(), ent("file:b", "file", "src/a/b.ts", { parent: "mod:a", metrics: { loc: 120 }, attrs: { unreferenced: true } })];
+    const graph = base(entities, [rel("dup", "duplicates", "file:a", "file:b", { attrs: { lines: 20, fromLine: 3, toLine: 9 } }), rel("dup2", "duplicates", "file:a", "file:b", { attrs: { lines: 5, fromLine: 50, toLine: 60 } })]);
+    expect(by(graph, "duplicate").map((c) => c.gain)).toEqual([expect.objectContaining({ value: 20, unit: "lines", basis: "computed" })]);
+    expect(by(graph, "dead-file")[0]).toMatchObject({ status: "inferred", gain: { value: 120, unit: "lines" } });
+  });
+
+  it("finds a file whose changes drag other modules along", () => {
+    const mods = ["a", "b", "c", "d"].flatMap((m) => [ent(`mod:${m}`, "module", `src/${m}`), ent(`file:${m}`, "file", `src/${m}/x.ts`, { parent: `mod:${m}`, metrics: { loc: 10, churn: 5 }, attrs: {} })]);
+    const co = (x: string) => rel(`co:${x}`, "cochange", "file:a", `file:${x}`, { attrs: { count: 6, imports: false } });
+    expect(by(base(mods, [co("b"), co("c"), co("d")]), "shotgun")[0]).toMatchObject({ targets: expect.arrayContaining(["file:a"]), gain: { value: 3, unit: "objects" } });
+    expect(by(base(mods, [co("b"), co("c")]), "shotgun")).toEqual([]);
+  });
+
+  it("finds a stable module leaning on a volatile one, a big file many lean on, and a long chain", () => {
+    const m = (id: string, churn: number) => [ent(`mod:${id}`, "module", `src/${id}`), ent(`file:${id}`, "file", `src/${id}/x.ts`, { parent: `mod:${id}`, metrics: { loc: 400, churn }, attrs: {} })];
+    const dep = (a: string, b: string) => rel(`d:${a}>${b}`, "depends", `mod:${a}`, `mod:${b}`);
+    // core is used by u1 and u2 and changes rarely; it depends on flaky, which changes a lot and uses two things itself.
+    const graph = base([...m("core", 1), ...m("u1", 3), ...m("u2", 3), ...m("flaky", 40), ...m("x", 1), ...m("y", 1)], [dep("u1", "core"), dep("u2", "core"), dep("core", "flaky"), dep("flaky", "x"), dep("flaky", "y")]);
+    expect(by(graph, "unstable-dependency")[0]).toMatchObject({ targets: expect.arrayContaining(["mod:core", "mod:flaky"]), gain: { value: 2, unit: "objects" } });
+    const users = Array.from({ length: 8 }, (_, k) => ent(`file:u${k}`, "file", `src/u/${k}.ts`, { metrics: { loc: 10 }, attrs: {} }));
+    const big = ent("file:big", "file", "src/big.ts", { metrics: { loc: 500 }, attrs: {} });
+    const god = base([big, ...users], users.map((u) => rel(`i:${u.id}`, "depends", u.id, "file:big")));
+    expect(by(god, "god-file")[0]).toMatchObject({ gain: { value: 8, unit: "objects" } });
+    const names = ["a", "b", "c", "d", "e", "f"];
+    const chain = base(names.map((n) => ent(`mod:${n}`, "module", `src/${n}`)), names.slice(1).map((n, k) => dep(names[k]!, n)));
+    expect(by(chain, "deep-chain")[0]).toMatchObject({ targets: names.map((n) => `mod:${n}`), gain: { value: 6 } });
+    chain.relations.pop();
+    expect(by(chain, "deep-chain")).toEqual([]);
+  });
+
+  it("ranks by unit: measured first, then gain per line touched; what has no number is listed apart", () => {
+    const book = Atlas.ledger(shopcore);
+    expect(book.groups.map((g) => g.unit)).toEqual(["ms", "change", "lines", "objects"]);
+    const time = book.groups[0]!.items;
+    expect(time.map((c) => c.gain.basis)).toEqual(["measured", "measured", "estimated"]);
+    expect(time[0]!.gain).toMatchObject({ value: 638, basis: "measured" });
+    // An upper bound overlaps what it bounds, so the sum counts only the rest.
+    expect(book.groups[0]!.total).toBe(638);
+    // Complexity of a file and of its functions overlap: no sum is claimed.
+    expect(book.groups[1]!.total).toBeNull();
+    expect(book.groups[1]!.items[0]!.id).toBe("auto:complex-function:fn:applyRefund");
+    expect(book.suspects.map((c) => c.detector).sort()).toEqual(["n-plus-one", "quadratic", "quadratic"]);
+    expect(book.suspects.every((c) => c.gain === null)).toBe(true);
+    expect(book.groups.flatMap((g) => g.items).every((c) => c.status !== "proved")).toBe(true);
+    expect(Atlas.home(shopcore).ledger.groups[0]!.items[0]!.at).toBe("trace:post-orders");
+  });
+
+  it("shows a measured function where it lives instead of on a page of its own", () => {
+    expect(Atlas.pageOf(shopcore, "fn:createOrder")).toEqual({ page: "mod:order-svc", focus: "fn:createOrder" });
+    // A function with a collected flow keeps its page.
+    expect(Atlas.pageOf(shopcore, "fn:calcDiscount").page).toBe("fn:calcDiscount");
+    const d = Atlas.dossier(shopcore, "mod:order-svc")!;
+    expect(d.functions.map((f) => f.id)).toEqual(["fn:createOrder", "fn:applyRefund"]);
+    expect(Atlas.dossier(shopcore, "mod:inventory")!.facts.some((f) => f.text.includes("已在请求里测到"))).toBe(true);
+  });
+
+  it("records what could still be gained, so the next run can say whether it went down", () => {
+    const before = Atlas.snapshot(shopcore);
+    expect(before.totals).toMatchObject({ ms: 638 });
+    const after = clone(shopcore);
+    after.traces.find((t: { id: string }) => t.id === "trace:post-orders").steps = after.traces.find((t: { id: string }) => t.id === "trace:post-orders").steps.filter((s: { id: string }) => !/^span:sku-([1-9]|1[01])$/.test(s.id));
+    const change = Atlas.diff(before, after);
+    expect(change.totals!.find((t) => t.unit === "ms")).toMatchObject({ before: 638, after: 0 });
   });
 });

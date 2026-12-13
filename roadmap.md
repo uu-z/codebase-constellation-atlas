@@ -47,3 +47,11 @@ Object dossiers (one page per object instead of one thin diagram):
 - [x] shopcore example made coherent: consistent source paths, reads/writes, calls, hosts, represents, step `at`
 - [x] Page: dossier layout, leaves open their holder in focus, fact and thread highlighting
 - [x] Docs, types, schema, rebuilt page and deliverables
+
+Quantified findings (what is worth doing first):
+- [x] `collect.cjs`: function metrics, loop suspects (N+1, quadratic), duplicated blocks, unreferenced files
+- [x] Core: ten new detectors, `gain` / `effort` on findings, `THRESHOLDS`, `ledger()`, totals in snapshot and diff
+- [x] Page: ledger on the home, map coloured by change cost, numbers on conclusion cards and in the fix prompt, functions on dossiers
+- [x] `query.cjs --top`, launcher summary, docs, schema, tests, examples re-collected
+
+Not done from that plan: "slowest three steps combined" on a trace; static checks cover JS / TS / Python only

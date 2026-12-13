@@ -130,6 +130,13 @@
         "solo": {
           "type": "string",
           "description": "Set by simulate.cjs: the one machine a standalone prototype holds."
+        },
+        "thresholds": {
+          "type": "object",
+          "description": "Overrides for the detector thresholds in the core's THRESHOLDS.",
+          "additionalProperties": {
+            "type": "number"
+          }
         }
       }
     },
@@ -483,6 +490,59 @@
           },
           "detector": {
             "type": "string"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Set by the agent after reading the code: a detector's suspicion is a real problem."
+          },
+          "gain": {
+            "type": "object",
+            "required": [
+              "value",
+              "unit",
+              "basis"
+            ],
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "unit": {
+                "enum": [
+                  "ms",
+                  "change",
+                  "lines",
+                  "objects"
+                ]
+              },
+              "basis": {
+                "enum": [
+                  "measured",
+                  "computed",
+                  "estimated"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "trace": {
+                "type": "string",
+                "description": "Required when basis is measured: a trace with measured true."
+              },
+              "upper": {
+                "type": "boolean"
+              }
+            }
+          },
+          "effort": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": "number"
+              },
+              "lines": {
+                "type": "number"
+              }
+            }
           }
         }
       }

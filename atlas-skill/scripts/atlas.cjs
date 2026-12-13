@@ -53,7 +53,10 @@ for (const t of Atlas.lineage(graph, all)) console.log(`  ${MARK[t.state]} ${t.n
 console.log(`\n  规则  ${n.rules.refuted} 条有反例 · ${n.rules.proved} 条穷举通过 · ${n.rules.unchecked} 条未检查`);
 console.log(`  范式  ${n.paradigms.refuted} 条违反 · ${n.paradigms.proved} 条对齐 · ${n.paradigms.unchecked} 条未检查`);
 console.log(`  问题  ${n.issues.critical} 个严重 · ${n.issues.warn} 个警告 · ${n.issues.info} 个提示`);
-if (home.start.length) { console.log("\n  最该先看："); home.start.forEach((c, i) => console.log(`    ${i + 1}. ${c.title}`)); }
+const best = home.ledger.groups.flatMap((g) => g.items.slice(0, 2).map((c) => ({ ...c, group: g.name }))).slice(0, 5);
+if (best.length) { console.log("\n  先做哪个最划算："); best.forEach((c, i) => console.log(`    ${i + 1}. [${c.group}] ${c.gain.text}（${c.status === "inferred" && c.gain.basis !== "estimated" ? "疑似" : Atlas.BASES[c.gain.basis]}）  ${c.title}`)); }
+else if (home.start.length) { console.log("\n  最该先看："); home.start.forEach((c, i) => console.log(`    ${i + 1}. ${c.title}`)); }
+if (home.ledger.suspects.length) console.log(`  另有 ${home.ledger.suspects.length} 处性能疑点没有数字（疑似 N+1 或 O(n²)），用 query.cjs --top 查看。`);
 if (home.runnable.length) console.log(`\n  可以仿真：${home.runnable.map((m) => m.name).join("、")}`);
 const ch = home.change;
 if (ch) {
@@ -61,6 +64,7 @@ if (ch) {
   ch.added.forEach((c) => console.log(`    + ${c.title}`));
   ch.weakened.forEach((c) => console.log(`    ? ${c.title}`));
   ch.fixed.forEach((c) => console.log(`    - ${c.title}`));
+  (ch.totals || []).forEach((t) => console.log(`    ${t.name}的余量：${t.before} → ${t.after}${t.unit === "ms" ? " ms" : " 行"}`));
 } else console.log("\n  这是第一次生成，没有可对比的上一次。");
 if (!hasAgent) console.log(`\n  只有脚本数出来的部分。状态机、规则、范式等需要读懂代码的内容，写进 ${path.relative(process.cwd(), agent) || agent} 后重新运行。`);
 console.log(`\n  页面：${file("atlas.html")}`);

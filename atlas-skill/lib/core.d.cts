@@ -63,7 +63,22 @@ export interface Claim {
   partOf?: string;
   parts?: string[];
   hits?: AlignmentHit[];
+  detector?: string;
+  /** Read off how the code is written and not confirmed by a trace or a person. */
+  suspect?: boolean;
+  gain?: Gain;
+  effort?: Effort;
 }
+/** What fixing a problem gains, in a real unit, and where the number comes from. */
+export interface Gain { value: number; unit: "ms" | "change" | "lines" | "objects"; basis: "measured" | "computed" | "estimated"; text: string; trace?: string; upper?: boolean }
+export interface Effort { files?: number; lines?: number }
+export interface LedgerRow { id: string; title: string; severity: string | null; status: string; detector: string | null; gain: Gain | null; effort: Effort | null; at: string | null }
+export interface Ledger { groups: { unit: Gain["unit"]; name: string; total: number | null; items: (LedgerRow & { gain: Gain })[] }[]; suspects: LedgerRow[]; totals: Record<string, number> }
+/** Open conclusions with a number, grouped by unit, best return first; units are never mixed into one score. */
+export function ledger(graph: unknown, claims?: Claim[], scope?: Set<string> | null): Ledger;
+export const THRESHOLDS: Record<string, number>;
+export const UNITS: Record<string, string>;
+export const BASES: Record<string, string>;
 export function parseExpr(text: string): unknown;
 export function checkInvariants(graph: unknown, opt?: { limit?: number }): RuleResult[];
 export function claims(graph: unknown, opt?: { limit?: number }): Claim[];
@@ -138,6 +153,7 @@ export interface Change {
   added: { id: string; title: string }[];
   fixed: { id: string; title: string }[];
   weakened: { id: string; title: string }[];
+  totals?: { unit: string; name: string; before: number; after: number }[];
   structure: { entities: number; relations: number; entityIds?: { added: string[]; removed: string[] }; relationIds?: { added: string[]; removed: string[] } };
 }
 export interface Home {
@@ -147,9 +163,10 @@ export interface Home {
   sized: boolean;
   hidden: number;
   frames: { label: string; x: number; y: number; w: number; h: number }[];
-  tiles: { id: string; label: string; kind: string; size: number; issues: number; severity: "critical" | "warn" | "info" | null; x: number; y: number; w: number; h: number }[];
+  tiles: { id: string; label: string; kind: string; debt: number; size: number; issues: number; severity: "critical" | "warn" | "info" | null; x: number; y: number; w: number; h: number }[];
   numbers: { rules: Record<"proved" | "refuted" | "unchecked", number>; paradigms: Record<"proved" | "refuted" | "unchecked", number>; issues: Record<"critical" | "warn" | "info", number> };
   start: { id: string; title: string; severity: string | null; status: string; at: string | null }[];
+  ledger: Ledger;
   runnable: { id: string; name: string }[];
   others: { kind: string; name: string; n: number }[];
   change: Change | null;
@@ -204,6 +221,8 @@ export interface Dossier extends Brief {
   runs: (Brief & { can: string; lens: string })[];
   impact: { total: number; rings: { distance: number; items: Brief[] }[] };
   rules: { id: string; title: string; status: string; severity: string | null; of: string }[];
+  functions: (Brief & { complexity: number; depth: number; loc: number; churn: number })[];
+  ledger: Ledger;
   heat: { loc: number; churn: number; hot: (Brief & { churn: number })[]; together: (Brief & { count: number; declared: boolean })[] };
 }
 export interface BridgeLink { id: string; kind: "located-in"; from: string; to: string; origin: "derived"; source: { file: string }; basis: string }

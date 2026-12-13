@@ -57,6 +57,7 @@
 | `calls` | route 或 service → module | 页面或服务调用了这个模块的接口 |
 | `hosts` | service → module | 这个部署单元里跑的是哪个模块 |
 | `represents` | participant → module 或 service | 时序图里的这个参与方就是代码里的哪个对象。有了它，时序图才能挂到模块的档案上 |
+| `duplicates` | file→file | 两处代码逐行相同；`attrs.lines`、`attrs.fromLine`、`attrs.toLine`（脚本采集） |
 | `cochange` | file→file | 经常在同一次提交里修改；`attrs.count`、`attrs.imports` |
 
 ## 轨迹
@@ -199,3 +200,42 @@
 | `route-guard` | 上级路由有保护，本路由没有或不一致 |
 | `route-orphan` | 有上级却没有任何页面链接到它 |
 | `spof` | 单实例服务被一半以上的服务直接或间接依赖 |
+| `complex-function` | 函数的复杂度 ≥ 15、嵌套 ≥ 5 层或长度 ≥ 80 行（不含测试和辅助模块） |
+| `n-plus-one` | 函数或文件带 `loop-query` / `loop-await` 疑点，且没有轨迹证实。**疑点**，状态是“仅推断” |
+| `serial-calls` | 请求轨迹里同一父步骤下 3 步以上首尾相接，并行可省 20% 以上。**疑点**（看不出是否互相依赖） |
+| `quadratic` | 函数或文件带 `nested-loop` / `loop-linear-scan` / `loop-sort` 疑点。**疑点** |
+| `duplicate` | `duplicates` 关系不少于 8 行 |
+| `dead-file` | 文件带 `attrs.unreferenced`。**疑点**（可能被动态加载） |
+| `shotgun` | 一个文件经常和 3 个以上别的模块里的文件一起改 |
+| `unstable-dependency` | 被 2 个以上模块依赖的模块，依赖了一个更不稳定、改得更勤的模块 |
+| `god-file` | 文件不少于 300 行且被 8 个以上文件依赖 |
+| `deep-chain` | 模块依赖链达到 6 层 |
+
+阈值集中在内核的 `THRESHOLDS`，图谱可以在 `meta.thresholds` 里覆盖其中任何一项（例如 `{ "complexity": 25 }`）。
+
+## 度量与收益
+
+**函数级度量**（`collect.cjs` 采集，JS / TS / Python）：`function` 实体的 `metrics: { loc, complexity, depth, params }`。只有值得单独看的函数才成为实体（复杂度 ≥ 10、≥ 50 行、嵌套 ≥ 4 层，或带疑点）；其余的记在文件的 `metrics.functions`、`maxComplexity`、`maxDepth` 上。
+
+**疑点** `attrs.suspects: [{ kind, line }]`，写在函数上（不属于任何函数的写在文件上）：
+
+| `kind` | 写法 |
+| --- | --- |
+| `loop-query` | 循环或 `map / forEach` 回调里发起数据库、ORM 或 HTTP 调用 |
+| `loop-await` | `for / while / forEach` 里逐个 `await` |
+| `nested-loop` | 循环里又有循环 |
+| `loop-linear-scan` | 循环里对集合做 `find / filter / includes / indexOf` 之类的线性查找 |
+| `loop-sort` | 循环里排序 |
+
+疑点是按文本规则找的，不是证明：它不知道循环多少次、集合多大。所以由它产生的结论状态是“仅推断”，没有收益数字。两种办法把它变成事实：
+
+- **轨迹证实**：有一条轨迹在同一个对象里（步骤的 `at`）出现了重复调用，`repeated-call` 就会带上实测的毫秒数，并把代码行号列进出处，不再单独报疑点。
+- **你来确认**：读过代码后在 `findings` 里写一条同 `detector`、同 `targets` 的发现，加上 `"confirmed": true`，在 `why` 里写明数据规模的依据；可以给一个 `gain`，`basis` 用 `estimated`。
+
+**收益与代价**：发现可以带
+
+- `gain: { value, unit, basis, text }`——修它换来什么。`unit` 是 `ms`（每次请求省的时间）、`change`（复杂度 × 改动次数）、`lines`（可删或可合并的行数）、`objects`（牵连的对象数）之一；`text` 是给人看的那句话。
+- `basis` 必填：`measured`（实测，必须用 `gain.trace` 指向一条 `measured: true` 的轨迹，否则校验不通过）、`computed`（由代码和提交历史算出）、`estimated`（估计）。`gain.upper: true` 表示这是上限。
+- `effort: { files, lines }`——要动多少。
+
+`ledger(graph)` 把带数字的未解决结论按单位分组，组内实测在前，再按“每动一行换来多少”排序；不同单位不合成一个分数。没有数字的性能疑点单列。页面首页、`query.cjs --top` 和 `atlas.cjs` 的摘要用的是同一份。
