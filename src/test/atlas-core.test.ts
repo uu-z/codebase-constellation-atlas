@@ -107,20 +107,20 @@ describe("findings", () => {
 });
 
 describe("projection", () => {
-  it("lights a cell only when the graph has the data for it", () => {
-    const ready = (graph: unknown) => Atlas.CATALOG.cells.filter((c) => Atlas.available(graph, c.id).state === "ready").map((c) => c.id);
+  it("offers a diagram only when the graph has the data for it", () => {
+    const ready = (graph: unknown) => Object.keys(Atlas.RECIPES).filter((id) => Atlas.available(graph, id).state === "ready");
     expect(ready(shopcore)).toHaveLength(17);
     expect(ready(zustand).sort()).toEqual(["a-size", "dep-graph", "dep-matrix", "f-cochange", "flow", "hotspot"]);
     expect(Atlas.available(zustand, "state-graph").state).toBe("missing");
   });
 
-  it("projects every lit cell of both graphs into a diagram that carries its findings' targets", () => {
+  it("projects every available diagram of both graphs into something that carries targets", () => {
     for (const graph of [shopcore, zustand]) {
-      for (const cell of Atlas.CATALOG.cells) {
-        if (Atlas.available(graph, cell.id).state !== "ready") continue;
-        const scopes = Atlas.scopes(graph, cell.id);
-        const diagram = Atlas.project(graph, cell.id, scopes[0]?.id);
-        expect(Atlas.elementIds(diagram).size, cell.id).toBeGreaterThan(0);
+      for (const id of Object.keys(Atlas.RECIPES)) {
+        if (Atlas.available(graph, id).state !== "ready") continue;
+        const scopes = Atlas.scopes(graph, id);
+        const diagram = Atlas.project(graph, id, scopes[0]?.id);
+        expect(Atlas.elementIds(diagram).size, id).toBeGreaterThan(0);
       }
     }
   });
@@ -132,18 +132,13 @@ describe("projection", () => {
     expect(asMatrix.has("st:frozen")).toBe(true);
     expect(asMatrix.has("pair:st:cancelled|ev:pay-ok")).toBe(true);
   });
-
-  it("recommends a matrix once a link diagram would have more than 40 nodes", () => {
-    expect(Atlas.recommend(zustand, "file", "depends").form).toBe("matrix");
-    expect(Atlas.recommend(shopcore, "module", "depends").form).toBe("layered");
-  });
 });
 
 describe("object directory and contextual projections", () => {
   it("lists every entity, trace and rule table from each project", () => {
     for (const graph of [shopcore, zustand]) {
       const ids = Atlas.directory(graph).items.map((x) => x.id).sort();
-      const expected = [...graph.entities, ...(graph.traces || []), ...(graph.tables || [])].map((x: { id: string }) => x.id).sort();
+      const expected = [...graph.entities, ...(graph.traces || []), ...(graph.tables || []), ...(graph.invariants || [])].map((x: { id: string }) => x.id).sort();
       expect(ids).toEqual(expected);
     }
   });
@@ -199,5 +194,120 @@ describe("object directory and contextual projections", () => {
         expect(Atlas.elementIds(result.diagram).size, item.id).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe("rules", () => {
+  const src = { file: "src/door.ts", line: 1 };
+  const base = { source: src, origin: "observed" };
+  /** A door that counts how often it was opened; it can be opened at most `max` times. */
+  const door = (max: number, invariants: unknown[]) => ({
+    meta: { schema: "atlas.graph/2", project: "door" },
+    entities: [
+      { id: "m", kind: "machine", name: "门", attrs: { vars: [{ name: "n", values: Array.from({ length: max + 1 }, (_, i) => i), init: 0 }] }, ...base },
+      { id: "closed", kind: "state", name: "关", parent: "m", attrs: { initial: true }, ...base },
+      { id: "open", kind: "state", name: "开", parent: "m", ...base },
+      { id: "broken", kind: "state", name: "坏了", parent: "m", ...base },
+    ],
+    relations: [
+      { id: "t:open", kind: "transition", from: "closed", to: "open", label: "开门", attrs: { guard: `n < ${max}`, effect: { n: "n + 1" } }, ...base },
+      { id: "t:close", kind: "transition", from: "open", to: "closed", label: "关门", ...base },
+      { id: "t:break", kind: "transition", from: "open", to: "broken", label: "撞坏", attrs: { guard: "n >= 2" }, ...base },
+    ],
+    invariants,
+  });
+  const rule = (id: string, kind: string, expr?: string) => ({ id, name: id, kind, scope: "m", ...(expr ? { expr } : {}), ...base });
+  const result = (graph: unknown, id: string, opt?: { limit?: number }) => Atlas.checkInvariants(graph, opt).find((r) => r.id === id);
+
+  it("proves a rule that holds in every reachable case", () => {
+    const graph = door(3, [rule("bounded", "safety", "n <= 3"), rule("open-counted", "safety", "state == '开' => n >= 1")]);
+    expect(Atlas.validate(graph).errors).toEqual([]);
+    expect(result(graph, "bounded")?.status).toBe("proved");
+    expect(result(graph, "open-counted")?.status).toBe("proved");
+  });
+
+  it("refutes a broken rule with the shortest path to the violation", () => {
+    const graph = door(3, [rule("never-twice", "safety", "n < 2")]);
+    const found = result(graph, "never-twice");
+    expect(found?.status).toBe("refuted");
+    expect(found?.counterexample?.map((s) => s.name)).toEqual(["关", "开", "关", "开"]);
+    expect(found?.counterexample?.map((s) => s.vars["n"])).toEqual([0, 1, 1, 2]);
+    expect(found?.counterexample?.[1]?.via).toBe("t:open");
+  });
+
+  it("finds a state the machine gets stuck in, and one from which it can never finish", () => {
+    const graph = door(3, [rule("no-stuck", "deadlock"), rule("can-close", "liveness", "state == '关'")]);
+    expect(result(graph, "no-stuck")?.counterexample?.at(-1)?.name).toBe("坏了");
+    expect(result(graph, "can-close")?.status).toBe("refuted");
+    expect(result(graph, "can-close")?.counterexample?.at(-1)?.name).toBe("坏了");
+  });
+
+  it("respects guards: a transition whose condition never holds is not taken", () => {
+    const graph = door(1, [rule("never-broken", "safety", "state != '坏了'")]);
+    expect(result(graph, "never-broken")?.status).toBe("proved");
+  });
+
+  it("reports unchecked, never proved, when the limit is hit or a variable is not declared", () => {
+    const graph = door(50, [rule("bounded", "safety", "n <= 50"), rule("ghost", "safety", "tickets <= 1"), rule("prose", "safety")]);
+    const cut = result(graph, "bounded", { limit: 10 });
+    expect(cut?.status).toBe("unchecked");
+    expect(cut?.reason).toContain("未穷尽");
+    expect(result(graph, "bounded")?.status).toBe("proved");
+    expect(result(graph, "ghost")?.status).toBe("unchecked");
+    expect(result(graph, "ghost")?.reason).toContain("tickets");
+    expect(result(graph, "prose")?.status).toBe("unchecked");
+  });
+
+  it("reports a variable that leaves its declared range as a counterexample", () => {
+    const graph = door(3, []);
+    (graph.relations[0] as { attrs?: unknown }).attrs = { effect: { n: "n + 1" } };
+    const out = Atlas.checkInvariants(graph).find((r) => r.id === "type:m");
+    expect(out?.status).toBe("refuted");
+    expect(out?.counterexample?.at(-1)?.vars["n"]).toBe(4);
+  });
+
+  it("rejects a rule without a source, with an unknown kind or with an expression that does not parse", () => {
+    const bad = door(3, [{ id: "a", name: "a", kind: "safety", scope: "m", expr: "n <", origin: "observed" }, { ...rule("b", "sometimes", "n < 1") }]);
+    const errors = Atlas.validate(bad).errors.join("\n");
+    expect(errors).toContain("缺少出处");
+    expect(errors).toContain("不完整");
+    expect(errors).toContain("kind 必须是");
+  });
+
+  it("checks the shopcore order machine: two proved, two refuted, one unchecked", () => {
+    const rules = Atlas.claims(shopcore).filter((c) => c.rule);
+    const by = (status: string) => rules.filter((c) => c.status === status).map((c) => c.id).sort();
+    expect(by("proved")).toEqual(["inv:order:pay-before-ship", "inv:order:refund-not-shipped"]);
+    expect(by("refuted")).toEqual(["inv:order:always-ends", "inv:order:cancel-frees-stock"]);
+    expect(by("unchecked")).toEqual(["inv:order:charge-once"]);
+    const stuck = rules.find((c) => c.id === "inv:order:always-ends");
+    expect(stuck?.counterexample?.map((s) => s.name)).toEqual(["待支付", "已支付", "风控冻结"]);
+    expect(stuck?.targets).toEqual(expect.arrayContaining(["sm:order", "st:frozen", "tr:paid>frozen:risk"]));
+  });
+
+  it("gives every finding a status and keeps graphs without rules working", () => {
+    expect(zustand.meta.schema).toBe("atlas.graph/1");
+    const all = Atlas.claims(zustand);
+    expect(all.some((c) => c.rule)).toBe(false);
+    expect(all.every((c) => ["refuted", "inferred", "unchecked"].includes(c.status))).toBe(true);
+    expect(Atlas.claims(shopcore).find((c) => c.id === "f:dep:cycle")?.status).toBe("refuted");
+  });
+
+  it("lists rules in the directory and shows them on the machine they constrain", () => {
+    expect(Atlas.directory(shopcore).items.filter((i) => i.category === "invariant")).toHaveLength(5);
+    const shown = Atlas.projectObject(shopcore, "inv:order:always-ends");
+    expect(shown.view).toBe("state-graph");
+    expect(Atlas.elementIds(shown.diagram).has("st:frozen")).toBe(true);
+  });
+
+  it("exports the machine and its rules as a TLA+ module", () => {
+    const tla = Atlas.toTLA(shopcore, "sm:order");
+    expect(tla).toMatch(/^---- MODULE sm_order ----/);
+    expect(tla).toContain("VARIABLES state, paid, stock_held, shipped");
+    expect(tla).toContain("/\\ paid' = TRUE");
+    expect(tla).toContain('Inv3 == ((state = "已取消") => ~(stock_held))');
+    expect(tla).toContain("PROPERTY Live4");
+    expect(tla.trimEnd().endsWith("====")).toBe(true);
+    expect(() => Atlas.toTLA(shopcore, "mod:db")).toThrow();
   });
 });

@@ -9,14 +9,21 @@ Atlas step 2: collect -> unified graph -> any projection.
 - [x] Real open-source project (zustand) run through the skill, shipped as second example
 - [x] Tests, zip deliverable, AGENTS.md
 
-Deferred from step 2, outside the current directory change:
+Deferred:
 
-- Collection scripts for database schemas and page routes (today the agent reads these by hand)
-- Recipes for the 36 matrix cells that have none yet
 - Running the skill inside a real coding assistant (only exercised here, by this agent, on zustand)
+- Rule checking across several machines at once (today: export to TLA+)
 
 Atlas object directory:
 - [x] Complete searchable directory of entities, domains/modules, traces and rule tables
 - [x] Recursive object scope, boundary relationships and automatic projection
 - [x] Directory-first offline page, drilldown, return and contextual findings
 - [x] Focused tests and desktop/mobile flow verification
+
+Atlas rules and verification:
+- [x] `invariants` in the graph, variables and guards on machines, validator support (schema /2, /1 still accepted)
+- [x] Exhaustive checker with shortest counterexamples, bounded runs reported as unchecked
+- [x] One claims list (detectors, agent findings, rules) with a status; counterexample replay on the state diagram
+- [x] TLA+ export script
+- [x] Removed the chart matrix catalog, custom projection and form advice
+- [x] Tests and browser verification

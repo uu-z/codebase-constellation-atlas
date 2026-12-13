@@ -7,7 +7,7 @@ const Atlas = require("../lib/core.cjs");
 const args = process.argv.slice(2);
 const outAt = args.indexOf("-o");
 const out = outAt >= 0 ? args[outAt + 1] : "atlas.html";
-const inputs = args.filter((a, i) => a !== "-o" && i !== outAt + 1);
+const inputs = args.filter((a, i) => a !== "-o" && (outAt < 0 || i !== outAt + 1));
 if (!inputs.length) {
   console.error("用法：node build.cjs <图谱.json> [更多图谱.json] -o atlas.html");
   process.exit(2);

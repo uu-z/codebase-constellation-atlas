@@ -1,6 +1,6 @@
 ---
 name: atlas
-description: 把一个代码仓库采集成一份固定结构的图谱（实体、关系、轨迹、规则表、发现），再投影成可交互的离线 HTML 图集，用图发现架构、性能、逻辑、状态机等问题。当用户说“用图看懂这个项目”“画出架构/依赖/状态机/调用链”“帮我找架构或逻辑问题”“生成 Atlas”时使用。
+description: 把一个代码仓库采集成一份固定结构的图谱（实体、关系、轨迹、规则表、规则、发现），再投影成可交互的离线 HTML 图集，用图发现架构、性能、逻辑、状态机等问题。当用户说“用图看懂这个项目”“画出架构/依赖/状态机/调用链”“帮我找架构或逻辑问题”“生成 Atlas”时使用。
 ---
 
 # Atlas：采集 → 统一图谱 → 任意投影
@@ -40,6 +40,7 @@ node scripts/collect.cjs <repo> -o <repo>/atlas.collected.json --days 365
 | 分层 | 目录约定、架构文档、lint 规则 | `layers`，并给模块补上 `layer`。只有项目自己声明了“谁能依赖谁”时才写 `allow` |
 | 服务与外部依赖 | 部署配置、docker-compose、客户端初始化 | `service` 实体和它们之间的 `depends`；单实例的写 `attrs.replicas: 1` |
 | 状态机 | 状态枚举、reducer、状态流转表、工作流定义 | `machine` + `state` + `event` 实体，`transition` 关系（`attrs.event`），明确不处理的写 `ignores` |
+| 状态机必须满足的规则 | 测试断言、注释、文档、代码里的校验 | 状态机上的 `attrs.vars`，流转上的 `attrs.guard` / `attrs.effect`，以及 `invariants`。写法见 `reference/graph.md` 的“规则”一节 |
 | 关键函数的分支 | 最复杂或最常改的几个函数（看第 1 步的度量） | `function` + `step` 实体，`flow` 关系 |
 | 业务规则 | 定价、运费、权限判断等成组的 if | `tables`（条件、规则、结果） |
 | 数据表 | 迁移文件、ORM 模型、schema | `table` + `column` 实体，外键写 `references`，列上写 `attrs.pk` / `attrs.indexed` |
@@ -73,7 +74,18 @@ node scripts/validate.cjs <repo>/atlas.graph.json
 检测器算不出来的语义问题（逻辑漏洞、不合理的设计）写成不带 `detector` 的发现，`origin` 用 `inferred`，并在 `why` 里写清你的依据。
 你写了 `detector` 而检测器没有算出来的发现，校验会给出警告：要么图谱缺了支撑它的数据，要么它不成立。
 
-### 5. 出图
+### 5. 看规则的检查结果
+
+校验输出里有一段“规则”，每条是三种结果之一：
+
+- **已穷举通过**：所有走得到的情况都满足。
+- **有反例**：给出了从初始状态出发的最短路径。先打开出处确认反例里每一步流转在代码里真的走得通；走不通说明图谱漏了前提条件，补上 `attrs.guard` 后重跑。确认是真问题，就在规则上补 `why` 和 `fix`。
+- **未检查**：按提示补齐变量或流转数据；补不出来就保持未检查，不要为了通过去改规则。
+
+状态机一条规则都没有时会被列出来。只写在代码或文档里找得到依据的规则，没有就留空。
+需要更大范围、公平性或多个状态机并发时：`node scripts/export-tla.cjs <repo>/atlas.graph.json <状态机 id> -o <名称>.tla`，交给 TLC 运行。
+
+### 6. 出图
 
 ```bash
 node scripts/build.cjs <repo>/atlas.graph.json -o <repo>/atlas.html
@@ -81,18 +93,19 @@ node scripts/build.cjs <repo>/atlas.graph.json -o <repo>/atlas.html
 
 可以一次传多份图谱，页面里能切换。
 
-### 6. 向用户汇报
+### 7. 向用户汇报
 
-说清楚四件事：点亮了哪些图；最严重的几个发现和出处；哪些是检测器算出的、哪些是你的推断；哪些图因为缺什么数据没能点亮。
-不要把估计值说成实测，不要把推断说成事实。
+说清楚五件事：哪些规则已穷举通过、哪些有反例（附路径）、哪些未检查及原因；能出哪些图；最严重的几个发现和出处；哪些是检测器算出的、哪些是你的推断；哪些图因为缺什么数据出不了。
+不要把估计值说成实测，不要把推断说成事实，不要把“未检查”说成通过。
 
 ## 文件
 
 - `scripts/collect.cjs`：脚本采集。
 - `scripts/merge.cjs`：合并片段。
-- `scripts/validate.cjs`：校验、运行检测器、报告可出的图。
+- `scripts/validate.cjs`：校验、运行检测器和规则检查、报告可出的图。
+- `scripts/export-tla.cjs`：把状态机和规则导出成 TLA+。
 - `scripts/build.cjs`：生成离线 HTML。
-- `lib/core.cjs`：图谱校验、检测器、投影与排布（页面和脚本共用）。
+- `lib/core.cjs`：图谱校验、检测器、规则检查、投影与排布（页面和脚本共用）。
 - `reference/graph.md`：图谱结构，以及每种图需要的数据。
 - `schema/atlas.graph.schema.json`：结构定义。
 - `examples/`：`shopcore.graph.json`（虚构示例，覆盖最全）、`zustand.agent.json` 与 `zustand.graph.json`（真实项目的 agent 片段与合并结果）。

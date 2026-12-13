@@ -1,15 +1,16 @@
 # 图谱结构
 
-一份图谱只有五类数据。图的种类再多，这个结构也不变。
+一份图谱只有六类数据。图的种类再多，这个结构也不变。
 
 ```jsonc
 {
-  "meta": { "schema": "atlas.graph/1", "project": "名称", "description": "一句话", "commit": "可选", "synthetic": false },
+  "meta": { "schema": "atlas.graph/2", "project": "名称", "description": "一句话", "commit": "可选", "synthetic": false },
   "layers":    [{ "id", "name", "scheme", "order", "allow": ["可依赖的分层 id"] }],
   "entities":  [{ "id", "kind", "name", "parent?", "layer?", "note?", "metrics?": {}, "attrs?": {}, "source": { "file", "line?" }, "origin" }],
   "relations": [{ "id", "kind", "from", "to", "label?", "attrs?": {}, "source", "origin" }],
   "traces":    [{ "id", "name", "kind", "measured", "unit?", "steps": [], "source", "origin" }],
   "tables":    [{ "id", "name", "outcome?", "conditions": [{ "id", "name", "values": [] }], "rules": [{ "id", "name?", "when": {}, "then", "source" }], "source", "origin" }],
+  "invariants":[{ "id", "name", "kind": "safety | deadlock | liveness", "scope": "状态机 id", "expr?", "why?", "fix?", "source", "origin" }],
   "findings":  [{ "id", "severity", "category", "title", "why", "fix", "targets": [], "evidence": [{ "file", "line?", "note?" }], "origin", "detector?" }]
 }
 ```
@@ -32,7 +33,7 @@
 | `file` | 源文件 | `parent`（所属模块），`metrics.loc` / `complexity` / `churn`，`attrs.test` |
 | `class` | 类或核心对象 | `layer`（同心环分层） |
 | `service` | 运行时服务、外部系统 | `attrs.replicas`（1 表示单实例），`note` |
-| `machine` / `state` / `event` | 状态机及其状态、事件 | 状态和事件的 `parent` 是状态机；`attrs.initial`、`attrs.final` |
+| `machine` / `state` / `event` | 状态机及其状态、事件 | 状态和事件的 `parent` 是状态机；`attrs.initial`、`attrs.final`；状态机上可写 `attrs.vars`（见“规则”） |
 | `function` / `step` | 函数及其内部步骤 | 步骤的 `parent` 是函数；`attrs.type`：`start`、`decision`、`action`、`end`；`attrs.missing` 表示代码里缺失的分支 |
 | `table` / `column` | 数据表与字段 | 字段的 `parent` 是表；`attrs.pk`、`attrs.indexed` |
 | `role` / `action` | 角色与可执行的操作 | |
@@ -42,7 +43,7 @@
 | 关系 `kind` | 从 → 到 | 说明 |
 | --- | --- | --- |
 | `depends` | module→module、file→file、class→class、service→service | `attrs.typeOnly` 的不参与成环判断 |
-| `transition` | state→state | `attrs.event` 写触发它的事件 id，`label` 写事件名 |
+| `transition` | state→state | `attrs.event` 写触发它的事件 id，`label` 写事件名；可选 `attrs.guard`（前提条件）和 `attrs.effect`（对变量的修改） |
 | `ignores` | state→event | 明确声明“这个状态下忽略这个事件” |
 | `flow` | step→step | `label` 写分支条件（是 / 否） |
 | `references` | column→column | 外键 |
@@ -57,6 +58,39 @@
 - `kind: "profile"`：CPU 采样或调用栈耗时。步骤同上，`unit` 可以是 `%`。→ 火焰图。
 
 `measured` 必填：`true` 仅限真实采集的数据。
+
+## 规则（不变量）
+
+规则是“这个状态机必须满足什么”。写了规则，Atlas 会把状态机所有走得到的情况穷举一遍：全部满足就是“已穷举通过”，否则给出一条从初始状态出发的最短反例，页面上可以一步步重放。
+
+```jsonc
+// 状态机：声明规则会用到的变量。取值必须是有限的几个，init 是初值。
+{ "id": "sm:order", "kind": "machine", "attrs": { "vars": [
+  { "name": "paid", "label": "已收款", "values": [false, true], "init": false },
+  { "name": "retries", "values": [0, 1, 2, 3], "init": 0 }
+] } }
+// 流转：guard 不成立就走不了；effect 写走完后变量变成什么（字符串是表达式，其他是字面值）。
+{ "kind": "transition", "from": "st:packing", "to": "st:shipped", "attrs": { "guard": "paid", "effect": { "shipped": true, "retries": "retries + 1" } } }
+// 规则
+{ "id": "inv:pay-before-ship", "name": "没收到钱的订单不能发货", "kind": "safety", "scope": "sm:order",
+  "expr": "state == '已发货' => paid", "source": { "file": "…", "line": 22 }, "origin": "observed" }
+```
+
+| `kind` | 含义 | `expr` |
+| --- | --- | --- |
+| `safety` | 任何走得到的情况下 `expr` 都成立 | 必填 |
+| `deadlock` | 不会走到一个既不是终态、又没有任何流转可走的情况 | 不用写 |
+| `liveness` | 无论走到哪，都还到得了目标 | 目标；不写就是“到达某个终态” |
+
+表达式只有这些写法：变量名、`state`（当前状态的 `name`）、数字、`true` / `false`、`'字符串'`，以及 `== != < <= > >=`、`+ -`、`! && ||`、`=>`（如果…那么…）和括号。变量名用英文标识符。
+
+诚实规则：
+
+- 规则必须有出处：测试断言、注释、文档或代码里的校验。凭感觉认为“应该如此”的写 `origin: "inferred"`。
+- 规则用到了状态机没有声明的变量时，结果是“未检查”并说明缺什么，不会算通过。
+- 穷举有上限（默认 20000 种情况）。碰到上限同样是“未检查”，不会算通过。
+- 走出了变量声明的取值范围会被当成一条反例报告。
+- `liveness` 检查的是“目标始终到得了”，不考虑“可以无限绕圈”。需要公平性、更大范围或多个状态机并发时，用 `node scripts/export-tla.cjs` 导出 TLA+ 交给 TLC。
 
 ## 每种图需要什么
 

@@ -7,9 +7,9 @@
 (function (root) {
   "use strict";
 
-  const SCHEMA = "atlas.graph/1";
+  const SCHEMA = "atlas.graph/2";
+  const SCHEMAS = ["atlas.graph/1", SCHEMA];
   const ORDER = { critical: 0, warn: 1, info: 2 };
-  const CATALOG = {"domains":[{"id":"A","name":"结构"},{"id":"B","name":"行为"},{"id":"C","name":"数据"},{"id":"D","name":"性能"},{"id":"E","name":"可靠性与安全"},{"id":"F","name":"演进与工程"},{"id":"G","name":"产品与界面"}],"forms":[{"form":"网","sees":"谁连着谁、有没有环、谁是中心","examples":"节点连线图 · 拓扑图 · 弦图"},{"form":"层","sees":"谁包含谁、有没有越界","examples":"分层带 · 同心环 · 嵌套框"},{"form":"轴","sees":"先后顺序、谁慢、谁在等","examples":"时序图 · 瀑布图 · 泳道"},{"form":"格","sees":"两个维度交叉处缺什么、多什么","examples":"矩阵 · 决策表 · 热力格"},{"form":"流","sees":"从哪来到哪去、哪里漏、哪里堵","examples":"流程图 · 桑基图 · 管线图"},{"form":"树","sees":"大小占比、层级深度、热点在哪枝","examples":"树图 · 火焰图 · 组件树"}],"cells":[{"id":"a-layers","domain":"A","paradigm":"分层架构","form":"层","chart":"分层带状图","reveals":"越层调用、反向依赖"},{"id":"dep-graph","domain":"A","paradigm":"模块依赖","form":"网","chart":"依赖图","reveals":"循环依赖、上帝模块、孤岛模块","pair":"dep-matrix"},{"id":"dep-matrix","domain":"A","paradigm":"模块依赖（大规模）","form":"格","chart":"依赖矩阵","reveals":"对角线上方的反向依赖、耦合团块","pair":"dep-graph"},{"id":"onion","domain":"A","paradigm":"六边形 / 洋葱 / 整洁架构","form":"层","chart":"同心环图","reveals":"核心业务依赖了外层技术细节"},{"id":"a-services","domain":"A","paradigm":"微服务","form":"网","chart":"服务拓扑图","reveals":"分布式单体、链路过长、共享数据库"},{"id":"a-ddd","domain":"A","paradigm":"领域划分（DDD）","form":"层","chart":"上下文地图","reveals":"边界模糊、概念跨界泄漏"},{"id":"a-plugin","domain":"A","paradigm":"插件 / 微内核","form":"网","chart":"核心加卫星图","reveals":"插件之间私下互相依赖"},{"id":"a-class","domain":"A","paradigm":"类与继承","form":"树","chart":"类图","reveals":"继承过深、巨型类、接口臃肿"},{"id":"a-size","domain":"A","paradigm":"代码体量","form":"树","chart":"树图（面积=代码量）","reveals":"巨型文件、重复代码块"},{"id":"flow","domain":"B","paradigm":"函数控制流","form":"流","chart":"分支流程图","reveals":"走不到的分支、漏处理的情况、嵌套过深"},{"id":"decision","domain":"B","paradigm":"业务规则","form":"格","chart":"决策表","reveals":"条件组合缺口、互相矛盾的规则、重复规则"},{"id":"state-graph","domain":"B","paradigm":"状态机","form":"网","chart":"状态流转图","reveals":"死状态、到不了的状态、缺失的流转","pair":"state-matrix"},{"id":"state-matrix","domain":"B","paradigm":"状态机（完备性）","form":"格","chart":"状态 × 事件矩阵","reveals":"哪些“状态+事件”组合没人管","pair":"state-graph"},{"id":"sequence","domain":"B","paradigm":"服务间调用","form":"轴","chart":"时序图","reveals":"往返过多、没有超时的等待、重复调用"},{"id":"b-saga","domain":"B","paradigm":"长事务 / Saga","form":"轴","chart":"泳道加补偿箭头图","reveals":"某一步失败后没有回滚路径"},{"id":"b-events","domain":"B","paradigm":"事件驱动","form":"网","chart":"发布订阅图","reveals":"没人订阅的事件、事件成环、隐式顺序依赖"},{"id":"b-pipeline","domain":"B","paradigm":"管道 / 中间件","form":"流","chart":"管线图","reveals":"顺序错误、某一环吞掉错误"},{"id":"b-threads","domain":"B","paradigm":"并发与锁","form":"轴","chart":"线程泳道时间线","reveals":"竞态窗口、长时间持锁"},{"id":"b-deadlock","domain":"B","paradigm":"并发与锁（死锁）","form":"网","chart":"锁等待图","reveals":"等待成环即死锁"},{"id":"b-retry","domain":"B","paradigm":"重试与幂等","form":"轴","chart":"带重试环的时序图","reveals":"重复扣款、重试风暴"},{"id":"b-cron","domain":"B","paradigm":"定时与后台任务","form":"轴","chart":"日程时间线","reveals":"任务重叠、同一时刻扎堆"},{"id":"erd","domain":"C","paradigm":"表关系","form":"网","chart":"表关系图","reveals":"缺索引的关联、孤立表、没人用的字段"},{"id":"c-lineage","domain":"C","paradigm":"数据流向","form":"流","chart":"数据血缘图","reveals":"多处写同一份数据、来源不明的字段"},{"id":"c-cqrs","domain":"C","paradigm":"读写分离","form":"流","chart":"读写分叉图","reveals":"读到旧数据的窗口、写路径绕过校验"},{"id":"c-cache","domain":"C","paradigm":"缓存","form":"流","chart":"层级命中漏斗","reveals":"命中率低、失效时无人更新、击穿点"},{"id":"c-store","domain":"C","paradigm":"前端状态","form":"树","chart":"状态树加流向","reveals":"同一数据多份副本、层层透传、双向乱流"},{"id":"c-life","domain":"C","paradigm":"数据生命周期","form":"轴","chart":"生命周期带","reveals":"只增不删、敏感数据留存过久"},{"id":"c-contract","domain":"C","paradigm":"接口契约","form":"格","chart":"提供方 × 使用方矩阵","reveals":"没人用的接口、破坏性变更波及面"},{"id":"waterfall","domain":"D","paradigm":"单次请求","form":"轴","chart":"调用瀑布图","reveals":"循环内重复查询、可并行却串行、最慢一段"},{"id":"flame","domain":"D","paradigm":"运行耗时","form":"树","chart":"火焰图","reveals":"最宽的那块就是热点"},{"id":"d-sankey","domain":"D","paradigm":"耗时去向","form":"流","chart":"桑基图","reveals":"时间主要花在哪个下游"},{"id":"d-plan","domain":"D","paradigm":"数据库查询","form":"树","chart":"查询计划树","reveals":"全表扫描、缺索引的连接"},{"id":"d-render","domain":"D","paradigm":"页面渲染","form":"树","chart":"组件树重绘热力","reveals":"不必要的重复渲染"},{"id":"d-load","domain":"D","paradigm":"页面加载","form":"轴","chart":"资源加载瀑布","reveals":"阻塞首屏的资源、过大的包"},{"id":"d-memory","domain":"D","paradigm":"内存","form":"轴","chart":"占用曲线加对象树","reveals":"只涨不跌的泄漏"},{"id":"d-capacity","domain":"D","paradigm":"容量","form":"格","chart":"模块 × 指标热力格","reveals":"最先撑不住的瓶颈"},{"id":"blast","domain":"E","paradigm":"故障传播","form":"网","chart":"爆炸半径图","reveals":"一处挂掉波及多少、单点故障"},{"id":"e-timeout","domain":"E","paradigm":"熔断 / 降级 / 超时","form":"轴","chart":"超时预算链","reveals":"下游超时比上游长、没有降级出口"},{"id":"e-errors","domain":"E","paradigm":"错误处理","form":"流","chart":"错误冒泡路径图","reveals":"被吞掉的错误、没人接的异常"},{"id":"e-trust","domain":"E","paradigm":"信任边界","form":"层","chart":"边界分区图","reveals":"未校验就跨界的输入、暴露的入口"},{"id":"permission","domain":"E","paradigm":"权限","form":"格","chart":"角色 × 资源矩阵","reveals":"越权格、漏配格"},{"id":"e-pii","domain":"E","paradigm":"敏感数据","form":"流","chart":"敏感字段流向图","reveals":"流进日志、流向第三方"},{"id":"e-deps","domain":"E","paradigm":"外部依赖","form":"树","chart":"依赖版本树","reveals":"有漏洞的包、版本冲突、无人维护的包"},{"id":"hotspot","domain":"F","paradigm":"变更热点","form":"格","chart":"改动频率 × 复杂度散点","reveals":"又乱又常改的高危文件"},{"id":"f-cochange","domain":"F","paradigm":"隐性耦合","form":"网","chart":"共同修改弦图","reveals":"没有依赖却总是一起改的文件"},{"id":"f-coverage","domain":"F","paradigm":"测试覆盖","form":"层","chart":"覆盖叠加在架构图上","reveals":"关键路径无测试"},{"id":"f-ci","domain":"F","paradigm":"构建与发布","form":"流","chart":"流水线图","reveals":"最慢环节、可并行却串行的步骤"},{"id":"f-deploy","domain":"F","paradigm":"部署","form":"网","chart":"部署拓扑图","reveals":"环境不一致、单可用区"},{"id":"f-flags","domain":"F","paradigm":"配置与开关","form":"格","chart":"开关 × 环境矩阵","reveals":"遗忘的开关、环境间漂移"},{"id":"f-owners","domain":"F","paradigm":"所有权","form":"树","chart":"归属树图","reveals":"无人负责的区域、只有一人懂的模块"},{"id":"f-debt","domain":"F","paradigm":"技术债","form":"树","chart":"代码城市（高度=复杂度）","reveals":"最高最旧的“危楼”"},{"id":"routes","domain":"G","paradigm":"路由","form":"树","chart":"路由地图","reveals":"到不了的页面、没有保护的页面"},{"id":"g-journey","domain":"G","paradigm":"页面流","form":"流","chart":"用户旅程图","reveals":"死胡同、没有返回路径、步骤过多"},{"id":"g-components","domain":"G","paradigm":"组件结构","form":"树","chart":"组件树","reveals":"巨型组件、重复组件"},{"id":"g-forms","domain":"G","paradigm":"表单与校验","form":"格","chart":"字段 × 规则矩阵","reveals":"前后端校验不一致"}]};
 
   /* ---------- helpers ---------- */
   const textWidth = (s) =>
@@ -56,7 +56,7 @@
     const warnings = [];
     const err = (m) => errors.push(m);
     if (!graph || typeof graph !== "object") return { errors: ["图谱不是一个对象"], warnings };
-    if (!graph.meta || graph.meta.schema !== SCHEMA) err(`meta.schema 必须是 "${SCHEMA}"`);
+    if (!graph.meta || !SCHEMAS.includes(graph.meta.schema)) err(`meta.schema 必须是 "${SCHEMA}"（仍接受 "${SCHEMAS[0]}"）`);
     if (!graph.meta || !graph.meta.project) err("meta.project 缺失");
     const seen = new Set();
     const claim = (id, what) => {
@@ -115,6 +115,30 @@
         if (r.then === undefined) err(`规则 ${r.id} 缺少 then`);
       }
     }
+    const tryExpr = (text, what) => { try { parseExpr(text); } catch (e) { err(`${what}：${e.message}`); } };
+    for (const e of graph.entities || []) {
+      if (e.kind !== "machine" || !(e.attrs || {}).vars) continue;
+      if (!Array.isArray(e.attrs.vars)) { err(`状态机 ${e.id} 的 attrs.vars 必须是数组`); continue; }
+      for (const v of e.attrs.vars) {
+        if (!v || !/^[A-Za-z_]\w*$/.test(v.name || "") || v.name === "state") err(`状态机 ${e.id} 的变量名必须是英文标识符，且不能叫 state：${v && v.name}`);
+        else if (!Array.isArray(v.values) || !v.values.length) err(`状态机 ${e.id} 的变量 ${v.name} 需要列出有限的取值 values`);
+        else if (!v.values.includes(v.init)) err(`状态机 ${e.id} 的变量 ${v.name} 的初值 init 不在取值范围里`);
+      }
+    }
+    for (const r of graph.relations || []) {
+      const attrs = r.attrs || {};
+      if (r.kind !== "transition") continue;
+      if (attrs.guard !== undefined) tryExpr(attrs.guard, `流转 ${r.id} 的 guard`);
+      for (const v of Object.values(attrs.effect || {})) if (typeof v === "string") tryExpr(v, `流转 ${r.id} 的 effect`);
+    }
+    for (const v of graph.invariants || []) {
+      claim(v.id, "规则");
+      if (!v.name) err(`规则 ${v.id} 需要 name`);
+      if (!["safety", "deadlock", "liveness"].includes(v.kind)) err(`规则 ${v.id} 的 kind 必须是 safety、deadlock 或 liveness`);
+      if (!ents.has(v.scope)) err(`规则 ${v.id} 的 scope 不存在：${v.scope}`);
+      if (v.expr !== undefined && v.expr !== "") tryExpr(v.expr, `规则 ${v.id} 的 expr`);
+      needSource(v, `规则 ${v.id}`);
+    }
     for (const t of graph.tables || []) for (const g of tableGaps(t)) seen.add(g.id);
     const targetOk = (t) => {
       if (seen.has(t)) return true;
@@ -132,6 +156,7 @@
     }
     if (!errors.length) {
       for (const f of mergeFindings(graph)) if (f.unconfirmed) warnings.push(`发现 ${f.id} 声称来自检测器 ${f.detector}，但检测器没有在图谱里算出它`);
+      for (const c of checkInvariants(graph)) if (c.status === "unchecked") warnings.push(`规则 ${c.id} 未检查：${c.reason}`);
     }
     return { errors, warnings };
   }
@@ -443,6 +468,292 @@
     return out.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   }
 
+  /* ---------- rules (invariants): a tiny expression language and an exhaustive checker ---------- */
+  const TOKEN = /\s*(=>|\|\||&&|==|!=|<=|>=|[()<>!+\-]|\d+(?:\.\d+)?|'[^']*'|"[^"]*"|[A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)/y;
+  /** Parses `state == '已发货' => paid && count <= 1` into a small tree. Throws with a readable message. */
+  function parseExpr(src) {
+    const text = String(src);
+    const toks = [];
+    let pos = 0;
+    while (text.slice(pos).trim() !== "") {
+      TOKEN.lastIndex = pos;
+      const m = TOKEN.exec(text);
+      if (!m) throw new Error(`表达式“${text}”第 ${pos + 1} 个字符附近无法识别`);
+      toks.push(m[1]);
+      pos = TOKEN.lastIndex;
+    }
+    let i = 0;
+    const eat = (t) => (toks[i] === t ? (i++, true) : false);
+    const bin = (next, ops) => () => { let a = next(); while (ops.includes(toks[i])) { const op = toks[i++]; a = { op, a, b: next() }; } return a; };
+    const primary = () => {
+      const t = toks[i++];
+      if (t === undefined) throw new Error(`表达式“${text}”不完整`);
+      if (t === "(") { const e = imp(); if (!eat(")")) throw new Error(`表达式“${text}”缺少右括号`); return e; }
+      if (/^\d/.test(t)) return { lit: Number(t) };
+      if (t[0] === "'" || t[0] === '"') return { lit: t.slice(1, -1) };
+      if (t === "true" || t === "false") return { lit: t === "true" };
+      if (/^[A-Za-z_\u4e00-\u9fff]/.test(t)) return { ref: t };
+      throw new Error(`表达式“${text}”里的“${t}”位置不对`);
+    };
+    const unary = () => (eat("-") ? { op: "neg", a: unary() } : primary());
+    const add = bin(unary, ["+", "-"]);
+    const cmp = () => { const a = add(); if (["==", "!=", "<", "<=", ">", ">="].includes(toks[i])) { const op = toks[i++]; return { op, a, b: add() }; } return a; };
+    const not = () => (eat("!") ? { op: "!", a: not() } : cmp());
+    const and = bin(not, ["&&"]);
+    const or = bin(and, ["||"]);
+    const imp = () => { const a = or(); return eat("=>") ? { op: "=>", a, b: imp() } : a; };
+    const tree = imp();
+    if (i < toks.length) throw new Error(`表达式“${text}”里的“${toks[i]}”位置不对`);
+    return tree;
+  }
+  function exprRefs(t, out) {
+    out = out || new Set();
+    if (!t) return out;
+    if (t.ref) out.add(t.ref);
+    if (t.a) exprRefs(t.a, out);
+    if (t.b) exprRefs(t.b, out);
+    return out;
+  }
+  function evalExpr(t, env) {
+    if ("lit" in t) return t.lit;
+    if (t.ref) return env[t.ref];
+    const a = evalExpr(t.a, env);
+    switch (t.op) {
+      case "!": return !a;
+      case "neg": return -a;
+      case "&&": return a && evalExpr(t.b, env);
+      case "||": return a || evalExpr(t.b, env);
+      case "=>": return !a || evalExpr(t.b, env);
+    }
+    const b = evalExpr(t.b, env);
+    switch (t.op) {
+      case "==": return a === b;
+      case "!=": return a !== b;
+      case "<": return a < b;
+      case "<=": return a <= b;
+      case ">": return a > b;
+      case ">=": return a >= b;
+      case "+": return a + b;
+      default: return a - b;
+    }
+  }
+  const TLA_OPS = { "&&": "/\\", "||": "\\/", "==": "=", "!=": "#", "<=": "=<" };
+  function exprToTla(t) {
+    if ("lit" in t) return typeof t.lit === "boolean" ? (t.lit ? "TRUE" : "FALSE") : typeof t.lit === "string" ? JSON.stringify(t.lit) : String(t.lit);
+    if (t.ref) return t.ref;
+    if (t.op === "!") return `~(${exprToTla(t.a)})`;
+    if (t.op === "neg") return `-(${exprToTla(t.a)})`;
+    return `(${exprToTla(t.a)} ${TLA_OPS[t.op] || t.op} ${exprToTla(t.b)})`;
+  }
+
+  /** A machine as states, declared variables and guarded transitions; `problem` says why it cannot be explored. */
+  function machineModel(graph, ix, m) {
+    const states = kids(ix, m.id, "state");
+    const sid = new Set(states.map((s) => s.id));
+    const vars = (m.attrs || {}).vars || [];
+    const known = new Set(["state", ...vars.map((v) => v.name)]);
+    let problem = states.length ? null : "规则所指的对象没有可穷举的状态机数据";
+    const unknown = (tree, what) => { for (const r of exprRefs(tree)) if (!known.has(r) && !problem) problem = `${what}用到了状态机没有声明的变量 ${r}`; };
+    const trans = relsOf(graph, ["transition"]).filter((r) => sid.has(r.from) && sid.has(r.to)).map((r) => {
+      const attrs = r.attrs || {};
+      const t = { r, guard: null, effect: [] };
+      try {
+        if (attrs.guard !== undefined) { t.guard = parseExpr(attrs.guard); unknown(t.guard, `流转 ${r.id} 的前提条件`); }
+        for (const [k, v] of Object.entries(attrs.effect || {})) {
+          const tree = typeof v === "string" ? parseExpr(v) : { lit: v };
+          unknown(tree, `流转 ${r.id} 的变量修改`);
+          if (!known.has(k) || k === "state") problem = problem || `流转 ${r.id} 修改了没有声明的变量 ${k}`;
+          t.effect.push([k, tree]);
+        }
+      } catch (e) { problem = problem || e.message; }
+      return t;
+    });
+    const targeted = new Set(trans.filter((t) => t.r.from !== t.r.to).map((t) => t.r.to));
+    let initial = states.filter((s) => (s.attrs || {}).initial);
+    if (!initial.length) initial = states.filter((s) => !targeted.has(s.id));
+    if (states.length && !initial.length) problem = problem || "状态机没有标出初始状态";
+    return { m, states, vars, known, trans, initial, problem };
+  }
+
+  /** Breadth-first walk over every (state, variable values) the machine can reach, up to `limit`. */
+  function explore(model, limit) {
+    const { vars, trans } = model;
+    const name = new Map(model.states.map((s) => [s.id, s.name]));
+    const final = new Set(model.states.filter((s) => (s.attrs || {}).final).map((s) => s.id));
+    const keyOf = (s, v) => `${s}|${vars.map((x) => JSON.stringify(v[x.name])).join(",")}`;
+    const configs = [], seen = new Map(), succ = [];
+    let exhausted = true;
+    const push = (s, v, prev, via) => {
+      const k = keyOf(s, v);
+      if (seen.has(k)) return seen.get(k);
+      if (configs.length >= limit) { exhausted = false; return -1; }
+      const bad = vars.find((x) => !x.values.includes(v[x.name]));
+      configs.push({ s, v, prev, via, bad: bad ? bad.name : null });
+      seen.set(k, configs.length - 1);
+      return configs.length - 1;
+    };
+    const init = Object.fromEntries(vars.map((x) => [x.name, x.init]));
+    for (const s of model.initial) push(s.id, init, -1, null);
+    for (let i = 0; i < configs.length; i++) {
+      const c = configs[i];
+      succ[i] = [];
+      if (c.bad) continue;
+      const env = { ...c.v, state: name.get(c.s) };
+      for (const t of trans) {
+        if (t.r.from !== c.s || (t.guard && !evalExpr(t.guard, env))) continue;
+        const v = { ...c.v };
+        for (const [k, tree] of t.effect) v[k] = evalExpr(tree, env);
+        const j = push(t.r.to, v, i, t.r);
+        if (j >= 0) succ[i].push(j);
+      }
+    }
+    const path = (i) => {
+      const steps = [];
+      for (let k = i; k >= 0; k = configs[k].prev) {
+        const c = configs[k];
+        steps.unshift({ state: c.s, name: name.get(c.s), vars: c.v, via: c.via ? c.via.id : null, label: c.via ? c.via.label || (ix_event(model, c.via)) : null });
+      }
+      return steps;
+    };
+    return { configs, succ, exhausted, path, name, final, env: (c) => ({ ...c.v, state: name.get(c.s) }) };
+  }
+  const ix_event = (model, r) => (r.attrs || {}).event || "";
+
+  const DEFAULT_LIMIT = 20000;
+  /** Checks every rule against its machine. Result status: proved, refuted or unchecked (with the reason). */
+  function checkInvariants(graph, opt) {
+    const limit = (opt && opt.limit) || DEFAULT_LIMIT;
+    const ix = index(graph);
+    const runs = new Map();
+    const out = [];
+    const runOf = (m) => {
+      if (!runs.has(m.id)) {
+        const model = machineModel(graph, ix, m);
+        runs.set(m.id, { model, run: model.problem ? null : explore(model, limit) });
+      }
+      return runs.get(m.id);
+    };
+    const bounded = (x) => `只穷举了前 ${x.configs.length} 种情况就到了上限，未穷尽，不能算通过`;
+    for (const inv of graph.invariants || []) {
+      const m = ix.ent.get(inv.scope);
+      const res = { id: inv.id, invariant: inv, machine: m && m.kind === "machine" ? m.id : null, status: "unchecked", reason: null, counterexample: null, explored: 0, exhausted: false };
+      out.push(res);
+      if (!m || m.kind !== "machine") { res.reason = "规则所指的对象没有可穷举的状态机数据"; continue; }
+      let tree = null;
+      try { tree = inv.expr !== undefined && inv.expr !== "" ? parseExpr(inv.expr) : null; } catch (e) { res.reason = e.message; continue; }
+      if (inv.kind === "safety" && !tree) { res.reason = "只有文字描述，没有可检查的表达式"; continue; }
+      const { model, run } = runOf(m);
+      if (model.problem) { res.reason = model.problem; continue; }
+      const missing = [...exprRefs(tree)].filter((r) => !model.known.has(r));
+      if (missing.length) { res.reason = `规则用到了状态机没有声明的变量 ${missing.join("、")}`; continue; }
+      res.explored = run.configs.length;
+      res.exhausted = run.exhausted;
+      let hit = -1;
+      if (inv.kind === "safety") hit = run.configs.findIndex((c) => !c.bad && !evalExpr(tree, run.env(c)));
+      else if (inv.kind === "deadlock") hit = run.exhausted ? run.configs.findIndex((c, i) => !c.bad && !run.final.has(c.s) && !run.succ[i].length) : -1;
+      else if (run.exhausted) {
+        // Liveness as "the goal always stays reachable": find the nearest configuration from which it no longer is.
+        const goal = (c) => (tree ? !!evalExpr(tree, run.env(c)) : run.final.has(c.s));
+        const can = new Set(run.configs.map((c, i) => (!c.bad && goal(c) ? i : -1)).filter((i) => i >= 0));
+        let grew = true;
+        while (grew) {
+          grew = false;
+          run.succ.forEach((list, i) => { if (!can.has(i) && list.some((j) => can.has(j))) { can.add(i); grew = true; } });
+        }
+        hit = run.configs.findIndex((c, i) => !can.has(i));
+      }
+      if (hit >= 0) { res.status = "refuted"; res.counterexample = run.path(hit); }
+      else if (run.exhausted) res.status = "proved";
+      else res.reason = bounded(run);
+    }
+    for (const m of ofKind(graph, ["machine"])) if (((m.attrs || {}).vars || []).length) runOf(m);
+    // Declared value ranges are a rule of their own: leaving the range is reported, staying inside is not.
+    for (const [id, { model, run }] of runs) {
+      if (!run) continue;
+      const hit = run.configs.findIndex((c) => c.bad);
+      if (hit < 0) continue;
+      const v = run.configs[hit].bad;
+      out.push({ id: `type:${id}`, invariant: { id: `type:${id}`, name: `${model.m.name}的变量 ${v} 超出了声明的取值范围`, kind: "safety", scope: id, source: model.m.source, origin: "observed" }, machine: id, status: "refuted", reason: null, counterexample: run.path(hit), explored: run.configs.length, exhausted: run.exhausted });
+    }
+    return out;
+  }
+
+  const KIND_OF_RULE = { safety: "永远不该发生", deadlock: "不会卡死", liveness: "最终要发生" };
+  /**
+   * One list for everything Atlas asserts about the project: detector findings, agent findings and rules.
+   * status: refuted (violated, with evidence), proved (exhaustively checked), inferred (agent's judgement), unchecked.
+   */
+  function claims(graph, opt) {
+    const out = mergeFindings(graph).map((f) => ({ ...f, status: f.unconfirmed ? "unchecked" : f.auto ? "refuted" : "inferred" }));
+    for (const res of checkInvariants(graph, opt)) {
+      const inv = res.invariant, path = res.counterexample || [];
+      const last = path[path.length - 1];
+      const walk = path.map((s) => `“${s.name}”`).join(" → ");
+      let why = inv.why || "";
+      if (res.status === "refuted") {
+        why = (inv.kind === "deadlock" ? `从初始状态走 ${path.length - 1} 步到“${last.name}”后没有任何可走的流转，而它不是终态：${walk}。`
+          : inv.kind === "liveness" ? `从初始状态走 ${path.length - 1} 步到“${last.name}”后，就再也到不了规则要求的结果：${walk}。`
+          : `从初始状态走 ${path.length - 1} 步就能到达违反这条规则的情况：${walk}。`) + (inv.why ? ` ${inv.why}` : "");
+      } else if (res.status === "proved") why = `穷举了全部 ${res.explored} 种可达情况，没有一种违反这条规则。`;
+      else why = `未检查：${res.reason}。`;
+      out.push({
+        id: res.id, rule: true, kind: inv.kind, kindName: KIND_OF_RULE[inv.kind] || inv.kind, status: res.status,
+        severity: res.status === "refuted" ? inv.severity || "critical" : res.status === "unchecked" ? "info" : null,
+        category: "行为", title: inv.name, why,
+        fix: inv.fix || (res.status === "refuted" ? "给造成违反的那一步流转补上前提条件，或补全它对变量的修改；如果是规则本身写错了，就修正规则。" : res.status === "unchecked" ? "在状态机上补齐规则用到的变量、取值范围，以及流转的前提条件和变量修改。" : ""),
+        targets: uniq([res.id, inv.scope, ...path.map((s) => s.state), ...path.map((s) => s.via).filter(Boolean)]),
+        evidence: [inv.source], origin: inv.origin, expr: inv.expr || "", scope: inv.scope, reason: res.reason,
+        counterexample: res.counterexample, explored: res.explored, exhausted: res.exhausted,
+      });
+    }
+    const rank = (c) => (c.severity ? ORDER[c.severity] : 9);
+    return out.sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** The machine and its rules as a TLA+ module, for checking larger ranges or fairness with TLC. */
+  function toTLA(graph, machineId) {
+    const ix = index(graph);
+    const m = ix.ent.get(machineId);
+    if (!m || m.kind !== "machine") throw new Error(`${machineId} 不是状态机`);
+    const model = machineModel(graph, ix, m);
+    if (model.problem) throw new Error(model.problem);
+    const lit = (v) => exprToTla({ lit: v });
+    const name = new Map(model.states.map((s) => [s.id, s.name]));
+    const mod = String(machineId).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Machine";
+    const names = ["state", ...model.vars.map((v) => v.name)];
+    const lines = [`---- MODULE ${mod} ----`, `\\* ${m.name} — 由 Atlas 从图谱导出（${srcText(m.source)}）`, "EXTENDS Integers", "", `VARIABLES ${names.join(", ")}`, `vars == <<${names.join(", ")}>>`, ""];
+    lines.push("TypeOK ==", `  /\\ state \\in {${model.states.map((s) => lit(s.name)).join(", ")}}`, ...model.vars.map((v) => `  /\\ ${v.name} \\in {${v.values.map(lit).join(", ")}}`), "");
+    lines.push("Init ==", `  /\\ state \\in {${model.initial.map((s) => lit(s.name)).join(", ")}}`, ...model.vars.map((v) => `  /\\ ${v.name} = ${lit(v.init)}`), "");
+    const acts = model.trans.map((t, i) => {
+      const id = `T${i + 1}`;
+      const set = new Map(t.effect);
+      const same = model.vars.filter((v) => !set.has(v.name)).map((v) => v.name);
+      lines.push(`\\* ${name.get(t.r.from)} --${t.r.label || ""}--> ${name.get(t.r.to)}（${srcText(t.r.source)}）`, `${id} ==`, `  /\\ state = ${lit(name.get(t.r.from))}`);
+      if (t.guard) lines.push(`  /\\ ${exprToTla(t.guard)}`);
+      lines.push(`  /\\ state' = ${lit(name.get(t.r.to))}`, ...[...set].map(([k, tree]) => `  /\\ ${k}' = ${exprToTla(tree)}`));
+      if (same.length) lines.push(`  /\\ UNCHANGED <<${same.join(", ")}>>`);
+      lines.push("");
+      return id;
+    });
+    const finals = model.states.filter((s) => (s.attrs || {}).final).map((s) => lit(s.name));
+    lines.push("\\* 终态原地停留，避免 TLC 把正常结束报成死锁", `Done == state \\in {${finals.join(", ")}} /\\ UNCHANGED vars`, "", `Next == ${[...acts, "Done"].join(" \\/ ")}`, "Spec == Init /\\ [][Next]_vars /\\ WF_vars(Next)", "");
+    const invs = [], props = [];
+    (graph.invariants || []).filter((x) => x.scope === machineId).forEach((inv, i) => {
+      let tree = null;
+      try { tree = inv.expr ? parseExpr(inv.expr) : null; } catch (_) { tree = null; }
+      const usable = tree ? [...exprRefs(tree)].every((r) => model.known.has(r)) : inv.kind !== "safety";
+      lines.push(`\\* ${inv.name}（${srcText(inv.source)}）`);
+      if (!usable) { lines.push(`\\* 未导出：${tree ? "用到了没有声明的变量" : "没有可检查的表达式"}`, ""); return; }
+      const id = `${inv.kind === "safety" ? "Inv" : inv.kind === "liveness" ? "Live" : "NoStuck"}${i + 1}`;
+      if (inv.kind === "safety") { lines.push(`${id} == ${exprToTla(tree)}`); invs.push(id); }
+      else if (inv.kind === "liveness") { lines.push(`${id} == <>(${tree ? exprToTla(tree) : `state \\in {${finals.join(", ")}}`})`); props.push(id); }
+      else { lines.push(`${id} == (state \\in {${finals.join(", ")}}) \\/ ENABLED (${acts.join(" \\/ ") || "FALSE"})`); invs.push(id); }
+      lines.push("");
+    });
+    lines.push("\\* TLC 配置（存为同名 .cfg）：", "\\*   SPECIFICATION Spec", ...["TypeOK", ...invs].map((x) => `\\*   INVARIANT ${x}`), ...props.map((x) => `\\*   PROPERTY ${x}`), "====", "");
+    return lines.join("\n");
+  }
+
   /* ---------- layout ---------- */
   function nodeSize(n) {
     const tw = textWidth(n.label);
@@ -729,8 +1040,7 @@
       else if (e.label && !String(first.label || "").split(" / ").includes(e.label)) first.label = first.label ? `${first.label} / ${e.label}` : e.label;
     }
     edges = [...merged.values()];
-    const advice = nodes.length > 40 && r.layout !== "circle" ? `这张图有 ${nodes.length} 个节点，连线图会比较拥挤，建议改用矩阵形态查看。` : null;
-    const extra = advice ? { advice } : {};
+    const extra = {};
 
     if (r.layout === "circle") {
       // Undirected relations: put everything on one circle, neighbours in the same folder side by side.
@@ -877,26 +1187,26 @@
   const traceScope = (kind) => (graph) => (graph.traces || []).filter((t) => t.kind === kind).map((t) => ({ id: t.id, name: t.name }));
   const depNeeds = (kind, word) => (g) => need(ofKind(g, [kind]).length >= 2 && relsOf(g, ["depends"]).some((r) => g.entities.some((e) => e.id === r.from && e.kind === kind)), `${word}实体（${kind}）和它们之间的 depends 关系`);
 
-  /** One recipe per matrix cell: which entities and relations to take and how to lay them out. */
+  /** One recipe per diagram: which entities and relations to take and how to lay them out. */
   const RECIPES = {
-    "dep-graph": { view: "graph", nodes: ["module"], edges: ["depends"], layout: "layered", group: "layer", needs: depNeeds("module", "模块") },
-    "dep-matrix": { view: "matrix", nodes: ["module"], edges: ["depends"], needs: depNeeds("module", "模块") },
-    onion: { view: "graph", nodes: ["class"], edges: ["depends"], layout: "rings", needs: (g) => depNeeds("class", "类")(g) || need(ofKind(g, ["class"]).some((e) => e.layer), "类所属的同心环分层（layer）") },
-    "a-services": { view: "graph", nodes: ["service"], edges: ["depends"], layout: "layered", needs: depNeeds("service", "服务") },
-    "a-size": { view: "treemap", nodes: ["file"], size: "loc", unit: "行", needs: (g) => need(metric(g, "file", "loc") >= 3, "文件实体（file）和它们的代码行数 metrics.loc") },
-    "state-graph": { view: "graph", scope: scopeBy("machine"), nodes: ["state"], edges: ["transition"], layout: "layered-lr", needs: (g) => need(has(g, "machine") && hasRel(g, "transition"), "状态机（machine）、状态（state）和流转（transition）") },
-    "state-matrix": { view: "cross", scope: scopeBy("machine"), rows: ["state"], cols: ["event"], cell: "transition", via: "event", ignore: "ignores", rowTitle: "当前状态", colTitle: "发生事件", needs: (g) => need(has(g, "machine") && has(g, "event") && hasRel(g, "transition"), "状态机的事件（event）以及带 attrs.event 的流转") },
-    flow: { view: "graph", scope: (g) => ofKind(g, ["function"]).filter((f) => g.entities.some((e) => e.kind === "step" && e.parent === f.id)).map((e) => ({ id: e.id, name: e.name })), nodes: ["step"], edges: ["flow"], layout: "layered", needs: (g) => need(has(g, "step") && hasRel(g, "flow"), "函数内的步骤（step）和分支流向（flow）") },
-    decision: { view: "rules", scope: (g) => (g.tables || []).map((t) => ({ id: t.id, name: t.name })), needs: (g) => need((g.tables || []).length > 0, "规则表（tables）") },
-    sequence: { view: "sequence", scope: traceScope("interaction"), needs: (g) => need(traceScope("interaction")(g).length > 0, "interaction 类型的轨迹（谁向谁发了什么）") },
-    waterfall: { view: "waterfall", scope: traceScope("request"), needs: (g) => need(traceScope("request")(g).length > 0, "request 类型的轨迹（带 start 和 dur 的步骤）") },
-    flame: { view: "flame", scope: traceScope("profile"), needs: (g) => need(traceScope("profile")(g).length > 0, "profile 类型的轨迹（CPU 采样或调用栈耗时）") },
-    erd: { view: "graph", nodes: ["table"], edges: ["references"], lift: "column", layout: "layered-lr", needs: (g) => need(has(g, "table"), "数据表（table）和字段（column）") },
-    blast: { view: "graph", nodes: ["service"], edges: ["depends"], layout: "blast", needs: depNeeds("service", "服务") },
-    permission: { view: "cross", rows: ["role"], cols: ["action"], cell: "grants", rowTitle: "角色", colTitle: "能做什么", needs: (g) => need(has(g, "role") && has(g, "action") && hasRel(g, "grants"), "角色（role）、操作（action）和授权（grants）") },
-    hotspot: { view: "scatter", nodes: ["file"], x: "churn", y: "complexity", size: "loc", xLabel: "改动次数", yLabel: "复杂度", dangerLabel: "高危区：又乱又常改", needs: (g) => need(metric(g, "file", "churn") >= 5 && metric(g, "file", "complexity") >= 5, "文件的改动次数 metrics.churn 和复杂度 metrics.complexity") },
-    "f-cochange": { view: "graph", nodes: ["file"], edges: ["cochange"], layout: "circle", connectedOnly: true, needs: (g) => need(hasRel(g, "cochange"), "文件之间的一起修改关系（cochange）") },
-    routes: { view: "graph", nodes: ["route"], edges: ["navigates"], layout: "layered", needs: (g) => need(has(g, "route"), "页面路由（route）和页面间跳转（navigates）") },
+    "dep-graph": { name: "依赖图", view: "graph", nodes: ["module"], edges: ["depends"], layout: "layered", group: "layer", needs: depNeeds("module", "模块") },
+    "dep-matrix": { name: "依赖矩阵", view: "matrix", nodes: ["module"], edges: ["depends"], needs: depNeeds("module", "模块") },
+    onion: { name: "同心环图", view: "graph", nodes: ["class"], edges: ["depends"], layout: "rings", needs: (g) => depNeeds("class", "类")(g) || need(ofKind(g, ["class"]).some((e) => e.layer), "类所属的同心环分层（layer）") },
+    "a-services": { name: "服务拓扑图", view: "graph", nodes: ["service"], edges: ["depends"], layout: "layered", needs: depNeeds("service", "服务") },
+    "a-size": { name: "树图（代码量）", view: "treemap", nodes: ["file"], size: "loc", unit: "行", needs: (g) => need(metric(g, "file", "loc") >= 3, "文件实体（file）和它们的代码行数 metrics.loc") },
+    "state-graph": { name: "状态流转图", view: "graph", scope: scopeBy("machine"), nodes: ["state"], edges: ["transition"], layout: "layered-lr", needs: (g) => need(has(g, "machine") && hasRel(g, "transition"), "状态机（machine）、状态（state）和流转（transition）") },
+    "state-matrix": { name: "状态 × 事件矩阵", view: "cross", scope: scopeBy("machine"), rows: ["state"], cols: ["event"], cell: "transition", via: "event", ignore: "ignores", rowTitle: "当前状态", colTitle: "发生事件", needs: (g) => need(has(g, "machine") && has(g, "event") && hasRel(g, "transition"), "状态机的事件（event）以及带 attrs.event 的流转") },
+    flow: { name: "分支流程图", view: "graph", scope: (g) => ofKind(g, ["function"]).filter((f) => g.entities.some((e) => e.kind === "step" && e.parent === f.id)).map((e) => ({ id: e.id, name: e.name })), nodes: ["step"], edges: ["flow"], layout: "layered", needs: (g) => need(has(g, "step") && hasRel(g, "flow"), "函数内的步骤（step）和分支流向（flow）") },
+    decision: { name: "决策表", view: "rules", scope: (g) => (g.tables || []).map((t) => ({ id: t.id, name: t.name })), needs: (g) => need((g.tables || []).length > 0, "规则表（tables）") },
+    sequence: { name: "时序图", view: "sequence", scope: traceScope("interaction"), needs: (g) => need(traceScope("interaction")(g).length > 0, "interaction 类型的轨迹（谁向谁发了什么）") },
+    waterfall: { name: "调用瀑布图", view: "waterfall", scope: traceScope("request"), needs: (g) => need(traceScope("request")(g).length > 0, "request 类型的轨迹（带 start 和 dur 的步骤）") },
+    flame: { name: "火焰图", view: "flame", scope: traceScope("profile"), needs: (g) => need(traceScope("profile")(g).length > 0, "profile 类型的轨迹（CPU 采样或调用栈耗时）") },
+    erd: { name: "表关系图", view: "graph", nodes: ["table"], edges: ["references"], lift: "column", layout: "layered-lr", needs: (g) => need(has(g, "table"), "数据表（table）和字段（column）") },
+    blast: { name: "爆炸半径图", view: "graph", nodes: ["service"], edges: ["depends"], layout: "blast", needs: depNeeds("service", "服务") },
+    permission: { name: "角色 × 资源矩阵", view: "cross", rows: ["role"], cols: ["action"], cell: "grants", rowTitle: "角色", colTitle: "能做什么", needs: (g) => need(has(g, "role") && has(g, "action") && hasRel(g, "grants"), "角色（role）、操作（action）和授权（grants）") },
+    hotspot: { name: "改动频率 × 复杂度散点", view: "scatter", nodes: ["file"], x: "churn", y: "complexity", size: "loc", xLabel: "改动次数", yLabel: "复杂度", dangerLabel: "高危区：又乱又常改", needs: (g) => need(metric(g, "file", "churn") >= 5 && metric(g, "file", "complexity") >= 5, "文件的改动次数 metrics.churn 和复杂度 metrics.complexity") },
+    "f-cochange": { name: "共同修改弦图", view: "graph", nodes: ["file"], edges: ["cochange"], layout: "circle", connectedOnly: true, needs: (g) => need(hasRel(g, "cochange"), "文件之间的一起修改关系（cochange）") },
+    routes: { name: "路由地图", view: "graph", nodes: ["route"], edges: ["navigates"], layout: "layered", needs: (g) => need(has(g, "route"), "页面路由（route）和页面间跳转（navigates）") },
   };
 
   function available(graph, cellId) {
@@ -946,43 +1256,13 @@
     return ids;
   }
 
-  /* ---------- custom projection and form advice ---------- */
   function kindsIn(graph) {
     const count = (list, key) => { const m = new Map(); for (const x of list || []) m.set(x[key], (m.get(x[key]) || 0) + 1); return [...m].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n); };
     return { entities: count(graph.entities, "kind"), relations: count(graph.relations, "kind") };
   }
-  function relationKindsFor(graph, kind) {
-    const ids = new Set(ofKind(graph, [kind]).map((e) => e.id));
-    return uniq((graph.relations || []).filter((r) => ids.has(r.from) && ids.has(r.to)).map((r) => r.kind));
-  }
-  /** Best-practice choice of visual form for a selection. */
-  function recommend(graph, kind, relKind) {
-    const ents = ofKind(graph, [kind]);
-    const ids = new Set(ents.map((e) => e.id));
-    const rels = relKind ? relsOf(graph, [relKind]).filter((r) => ids.has(r.from) && ids.has(r.to)) : [];
-    const keys = uniq(ents.flatMap((e) => Object.keys(e.metrics || {})));
-    if (!rels.length) {
-      if (keys.length >= 2) return { form: "scatter", reason: "没有选连线，但有两个以上度量值：用散点看分布和离群点。" };
-      if (keys.length === 1) return { form: "treemap", reason: "只有一个度量值：用面积比大小。" };
-      return { form: "layered", reason: "没有连线也没有度量值，只能平铺列出。" };
-    }
-    if (ents.length > 40) return { form: "matrix", reason: `有 ${ents.length} 个节点，连线图会糊成一团：用矩阵。` };
-    if (rels.length > ents.length * 2.5) return { form: "matrix", reason: "连线数量远多于节点：矩阵比连线图清楚。" };
-    if (relKind === "cochange") return { form: "circle", reason: "这种关系没有方向和层次：排成一圈看谁和谁连得最多。" };
-    return { form: "layered", reason: "节点不多且关系有方向：分层连线图最容易看出流向和环。" };
-  }
-  function projectCustom(graph, sel) {
-    const metricKeys = uniq(ofKind(graph, [sel.kind]).flatMap((e) => Object.keys(e.metrics || {})));
-    const base = { nodes: [sel.kind], edges: sel.rel ? [sel.rel] : [] };
-    if (sel.form === "matrix") return run(graph, { ...base, view: "matrix" });
-    if (sel.form === "circle") return run(graph, { ...base, view: "graph", layout: "circle" });
-    if (sel.form === "treemap") return run(graph, { ...base, view: "treemap", size: metricKeys.includes("loc") ? "loc" : metricKeys[0] });
-    if (sel.form === "scatter") return run(graph, { ...base, view: "scatter", x: metricKeys[0], y: metricKeys[1], size: metricKeys[2] || metricKeys[0], xLabel: metricKeys[0], yLabel: metricKeys[1] });
-    return run(graph, { ...base, view: "graph", layout: "layered", group: "layer" });
-  }
 
   /* Object browsing: the directory and all views derive from the same graph. */
-  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表" };
+  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表", invariant: "规则" };
   function objectScope(graph, id) {
     const ids = new Set(id ? [id] : graph.entities.map((e) => e.id));
     if (!id) return ids;
@@ -1001,12 +1281,14 @@
     const items = graph.entities.map((e) => ({ ...e, category: "entity" }));
     items.push(...(graph.traces || []).map((t) => ({ ...t, category: "trace" })));
     items.push(...(graph.tables || []).map((t) => ({ ...t, kind: "rules", category: "rules" })));
+    items.push(...(graph.invariants || []).map((v) => ({ ...v, rule: v.kind, kind: "invariant", category: "invariant", parent: v.scope })));
     const groups = new Map();
     for (const item of items) { if (!groups.has(item.kind)) groups.set(item.kind, []); groups.get(item.kind).push(item); }
     return { items, groups: [...groups].map(([kind, list]) => ({ kind, name: KIND_NAMES[kind] || kind, items: list })) };
   }
   function objectViews(graph, id) {
     const item = directory(graph).items.find((e) => e.id === id);
+    if (item && item.category === "invariant") return objectViews(graph, item.scope).slice(0, 1);
     if (item && item.category === "trace") return [{ id: item.kind === "interaction" ? "sequence" : item.kind === "request" ? "waterfall" : "flame", name: item.kind === "interaction" ? "调用往来" : item.kind === "request" ? "请求耗时" : "采样耗时" }];
     if (item && item.category === "rules") return [{ id: "decision", name: "规则" }];
     if (item && item.kind === "machine" && graph.entities.some((e) => e.parent === id && e.kind === "state")) {
@@ -1023,6 +1305,11 @@
   }
   function projectObject(graph, id, view) {
     const item = directory(graph).items.find((e) => e.id === id);
+    // A rule is looked at on the object it constrains; the page replays its counterexample there.
+    if (item && item.category === "invariant") {
+      const base = projectObject(graph, item.scope);
+      return { ...base, item, views: base.views.slice(0, 1), view: base.views[0].id, targets: [...base.targets, id] };
+    }
     const choices = objectViews(graph, id);
     const chosen = choices.find((v) => v.id === view) || choices[0];
     const inside = objectScope(graph, id);
@@ -1055,9 +1342,10 @@
   }
 
   const Atlas = {
-    SCHEMA, ORDER, CATALOG, RECIPES, textWidth, index, validate, runDetectors, mergeFindings, tableGaps,
+    SCHEMA, SCHEMAS, ORDER, RECIPES, textWidth, index, validate, runDetectors, mergeFindings, tableGaps,
+    parseExpr, checkInvariants, claims, toTLA,
     directory, objectScope, objectViews, projectObject, KIND_NAMES,
-    available, scopes, project, elementIds, kindsIn, relationKindsFor, recommend, projectCustom, nodeSize,
+    available, scopes, project, elementIds, kindsIn, nodeSize,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = Atlas;
   else root.Atlas = Atlas;

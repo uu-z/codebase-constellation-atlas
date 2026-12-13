@@ -47,43 +47,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .count b { color: var(--fg); font-weight: 500; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 
-/* home */
-.home { min-height: 100%; padding: 0 28px 60px; max-width: 1480px; margin: 0 auto; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 20px 0; border-bottom: 1px solid var(--border); }
-.chip { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-fg); }
-.chip b { color: var(--primary); font-weight: 500; }
 .spacer { flex: 1; }
-.score { display: flex; align-items: baseline; gap: 8px; font-family: var(--mono); }
-.score strong { font-size: 30px; line-height: 1; color: var(--warn); font-weight: 700; }
-.score span { font-size: 12px; color: var(--muted-fg); }
-.lead { margin: 26px 0 14px; max-width: 760px; }
-.lead h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: .01em; }
-.lead p { margin: 0; color: var(--muted-fg); }
-.forms { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 30px; }
-.form { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--card); min-width: 0; }
-.form .glyph { color: var(--primary); }
-.form h3 { margin: 8px 0 2px; font-size: 15px; font-weight: 600; }
-.form p { margin: 0; font-size: 12px; color: var(--muted-fg); }
-.form p.ex { margin-top: 6px; font-family: var(--mono); font-size: 11px; opacity: .8; }
-.glyph { width: 56px; height: 36px; display: block; }
-.domain { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 1px dashed var(--border); }
-.domain-head .letter { font-family: var(--mono); font-size: 34px; line-height: 1; color: var(--primary); font-weight: 700; }
-.domain-head h2 { margin: 6px 0 2px; font-size: 16px; font-weight: 600; }
-.domain-head p { margin: 0; font-family: var(--mono); font-size: 11px; color: var(--muted-fg); }
-.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
-.cell { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); min-height: 122px; }
-.cell .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.cell .tag { font-family: var(--mono); font-size: 11px; color: var(--muted-fg); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
-.cell h4 { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cell .para { font-size: 12px; color: var(--muted-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cell .foot { margin-top: auto; padding-top: 4px; font-family: var(--mono); font-size: 11px; display: flex; gap: 10px; color: var(--muted-fg); }
-.cell.drawn { border-color: color-mix(in oklab, var(--c, var(--primary)) 55%, var(--border)); transition: transform .15s, background .15s; }
-.cell.drawn .glyph { color: var(--c, var(--primary)); }
-.cell.drawn::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; border-radius: 8px 0 0 8px; background: var(--c, var(--primary)); }
-.cell.drawn:hover { background: var(--raised); transform: translateY(-2px); }
-.cell.todo { background: transparent; border-style: dashed; }
-.cell.todo .glyph, .cell.todo h4 { opacity: .45; }
-.cell.todo .para { opacity: .6; }
 
 /* view */
 .view { display: grid; grid-template-columns: 208px minmax(0, 1fr) 348px; height: 100vh; }
@@ -173,35 +137,14 @@ svg text.bang { fill: var(--bg); font-weight: 700; }
   .side { display: none; }
 }
 @media (max-width: 1100px) {
-  .forms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .view { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42vh; }
   .panel { border-left: 0; border-top: 1px solid var(--border); }
 }
-@media (max-width: 640px) {
-  .home { padding: 0 14px 40px; }
-  .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .domain { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .domain-head { display: flex; align-items: baseline; gap: 10px; }
-  .domain-head .letter { font-size: 22px; }
-  .domain-head h2 { margin: 0; }
-  .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* step 2: projects, scopes, custom projection, evidence */
+/* projects, evidence */
 select { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
-.cell.missing { background: transparent; border-style: dashed; }
-.cell.missing .glyph { opacity: .6; color: var(--muted-fg); }
-.cell.missing h4 { opacity: .75; }
-.cell .foot .why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.custom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; margin-bottom: 26px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
-.custom h3 { margin: 0; font-size: 14px; font-weight: 600; }
-.custom label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted-fg); }
-.custom .why { flex: 1 1 240px; font-size: 12.5px; color: var(--muted-fg); min-width: 0; }
-.btn { display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 6px; background: var(--primary); color: var(--bg); font-weight: 600; font-size: 12.5px; }
-.btn:hover { filter: brightness(1.08); }
-.legend { margin: -14px 0 22px; font-size: 12.5px; color: var(--muted-fg); }
 .pill-note { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--warn) 60%, transparent); color: var(--warn); white-space: nowrap; }
-.advice { margin: 0; padding: 8px 20px; font-size: 12.5px; color: var(--warn); border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--warn) 6%, transparent); }
 .who { display: inline-block; margin-left: 8px; font-family: var(--mono); font-size: 10.5px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted-fg); }
 .who.auto { color: var(--primary); border-color: var(--line); }
 .who.bad { color: var(--warn); border-color: var(--warn); }
@@ -246,6 +189,34 @@ select { font: inherit; color: var(--fg); background: var(--card); border: 1px s
 .object-view .panel-head { padding: 16px 12px; }
 .object-view .counts { gap: 10px; }
 * { letter-spacing: 0; }
+/* rules: status, replay, quieter findings */
+.status { display: inline-block; font: 10.5px var(--mono); padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted-fg); white-space: nowrap; flex: none; }
+.status[data-status="proved"] { color: var(--primary); border-color: var(--line); }
+.status[data-status="refuted"] { color: var(--critical); border-color: var(--critical); }
+.status[data-status="unchecked"] { color: var(--warn); border-color: color-mix(in oklab, var(--warn) 60%, transparent); }
+.issue-head .sev .status { margin-left: 8px; }
+.issue.bare .issue-head { padding: 6px 10px; }
+.issue.bare:not(.open) .sev { display: none; }
+.issue.bare:not(.open) .ttl { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.issue[data-status="proved"] { --c: var(--primary); }
+.more { margin: 8px 0; border-top: 1px solid var(--border); padding-top: 6px; }
+.more > summary { padding: 6px 10px; cursor: pointer; font-size: 12px; color: var(--muted-fg); }
+.detail dd.expr { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.detail ol.path { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
+.detail ol.path li + li { margin-top: 2px; }
+.rule-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.rule-chips a { display: inline-flex; gap: 6px; align-items: center; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
+.rule-chips a:hover { background: var(--raised); }
+.replay { position: absolute; left: 12px; right: 12px; bottom: 12px; display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: default; font-size: 12.5px; }
+.replay.on { display: flex; }
+.replay.on ~ .hint { display: none; }
+.replay .step-text { flex: 1 1 200px; min-width: 0; }
+.replay .vars { display: inline-flex; flex-wrap: wrap; gap: 6px; font: 11.5px var(--mono); }
+.replay .vars span { padding: 1px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted-fg); }
+.replay .vars span.changed { color: var(--warn); border-color: var(--warn); }
+.replay .icon-button:disabled { opacity: .35; cursor: default; }
+.el.now .shape { stroke: var(--fg); stroke-width: 3; }
+.el.now { filter: drop-shadow(0 0 9px var(--fg)); }
 @media (max-width: 1000px) {
   .object-view { grid-template-columns: 252px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 30vh; }
   .object-view .side { grid-row: 1 / 3; }
@@ -278,29 +249,26 @@ select { font: inherit; color: var(--fg); background: var(--card); border: 1px s
 "use strict";
 /* Page layer: everything shown here is projected from the graphs above by Atlas core. */
 const GRAPHS = JSON.parse(document.getElementById("atlas-graphs").textContent);
-const CAT = Atlas.CATALOG;
 const ORDER = Atlas.ORDER;
 const SEVL = { critical: "严重", warn: "警告", info: "提示" };
 const SEVS = ["critical", "warn", "info"];
-const FORM_NAMES = { layered: "网 · 分层连线", circle: "网 · 环形连线", matrix: "格 · 矩阵", treemap: "树 · 面积图", scatter: "格 · 散点" };
 const app = document.getElementById("app");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const cellById = Object.fromEntries(CAT.cells.map((c) => [c.id, c]));
-const domainName = (id) => (CAT.domains.find((d) => d.id === id) || {}).name || id;
 
 /* Current project and what is derived from it. */
-const P = { i: 0, graph: null, findings: [], ready: [] };
+const P = { i: 0, graph: null, claims: [], findings: [], proved: [] };
+const STATUS = { proved: "已穷举通过", refuted: "有反例", inferred: "仅推断", unchecked: "未检查" };
+const statusOf = (c) => (c.status === "refuted" && !c.rule ? "检测器证实" : STATUS[c.status]);
+const statusTag = (c) => `<span class="status" data-status="${c.status}">${statusOf(c)}</span>`;
 function useProject(i) {
   if (P.graph === GRAPHS[i]) return;
   P.i = i;
   P.graph = GRAPHS[i];
-  P.findings = Atlas.mergeFindings(P.graph);
-  P.avail = Object.fromEntries(CAT.cells.map((c) => [c.id, Atlas.available(P.graph, c.id)]));
+  // Everything asserted about the project in one list; `findings` are the ones that still need attention.
+  P.claims = Atlas.claims(P.graph);
+  P.findings = P.claims.filter((c) => c.status !== "proved");
+  P.proved = P.claims.filter((c) => c.status === "proved");
 }
-const findingsFor = (diagram) => {
-  const ids = Atlas.elementIds(diagram);
-  return P.findings.filter((f) => f.targets.some((t) => ids.has(t)));
-};
 function countIssues(issues) {
   const n = { critical: 0, warn: 0, info: 0 };
   for (const i of issues) n[i.severity]++;
@@ -314,19 +282,8 @@ function buildMarks(issues) {
 }
 const countsHtml = (n) => `<div class="counts">${SEVS.map((s) => `<span class="count" data-sev="${s}"><i class="dot"></i>${SEVL[s]} <b>${n[s]}</b></span>`).join("")}</div>`;
 const href = (path) => `#/p/${P.i}${path}`;
-const viewHref = (cell, scope) => href(`/v/${cell}${scope ? "/" + encodeURIComponent(scope) : ""}`);
 
 const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--card)" stroke="var(--border)"/><g fill="none" stroke="var(--primary)" stroke-width="2"><path d="M9 9h14M9 9v14M9 23l14-14M23 9v14"/></g><circle cx="9" cy="9" r="3" fill="var(--primary)"/><circle cx="23" cy="9" r="3" fill="var(--primary)"/><circle cx="9" cy="23" r="3" fill="var(--primary)"/><circle cx="23" cy="23" r="3" fill="var(--warn)"/></svg>`;
-const G = (inner) => `<svg class="glyph" viewBox="0 0 56 36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${inner}</svg>`;
-const GLYPH = {
-  "网": G(`<path d="M10 9L28 19L45 8M28 19L12 29M28 19L46 28M10 9L12 29"/><g fill="currentColor"><circle cx="10" cy="9" r="3.5"/><circle cx="45" cy="8" r="3.5"/><circle cx="28" cy="19" r="4.5"/><circle cx="12" cy="29" r="3.5"/><circle cx="46" cy="28" r="3.5"/></g>`),
-  "层": G(`<rect x="3" y="3" width="50" height="30" rx="15"/><rect x="11" y="8" width="34" height="20" rx="10"/><rect x="20" y="13" width="16" height="10" rx="5" fill="currentColor"/>`),
-  "轴": G(`<path d="M4 3v30" opacity=".5"/><rect x="4" y="5" width="18" height="6" rx="1.5" fill="currentColor"/><rect x="16" y="15" width="26" height="6" rx="1.5" fill="currentColor"/><rect x="36" y="25" width="16" height="6" rx="1.5" fill="currentColor"/>`),
-  "格": G([0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<rect x="${5 + c * 12}" y="${3 + r * 11}" width="9" height="8" rx="1.5"${(r * 4 + c) % 3 === 0 || (r === 1 && c === 2) ? ' fill="currentColor"' : ""}/>`).join("")).join("")),
-  "流": G(`<rect x="3" y="12" width="13" height="12" rx="2"/><path d="M16 18h6M34 18h6M28 24v6h12"/><path d="M28 12l6 6-6 6-6-6z" fill="currentColor"/><rect x="40" y="12" width="13" height="12" rx="2"/>`),
-  "树": G(`<rect x="3" y="3" width="28" height="30" rx="2" fill="currentColor"/><rect x="34" y="3" width="19" height="17" rx="2"/><rect x="34" y="23" width="8" height="10" rx="2"/><rect x="45" y="23" width="8" height="10" rx="2"/>`),
-};
-
 /* ---------- diagram renderers: one per visual form ---------- */
 let ctx = { marks: {}, active: null };
 function el(ids, label, inner, extraClass) {
@@ -336,7 +293,7 @@ function el(ids, label, inner, extraClass) {
     if (s && (!sev || ORDER[s] < ORDER[sev])) { sev = s; pick = id; }
   }
   const isActive = ctx.active !== null && ids.some((id) => ctx.active.has(id));
-  const cls = ["el", extraClass || "", ctx.active !== null && !isActive ? "dim" : "", isActive ? "active" : ""].filter(Boolean).join(" ");
+  const cls = ["el", extraClass || "", ctx.active !== null && !isActive ? "dim" : "", isActive ? "active" : "", ctx.now && ids.includes(ctx.now) ? "now" : ""].filter(Boolean).join(" ");
   const object = ids.find((id) => P.graph.entities.some((e) => e.id === id));
   const a = `${sev ? ` data-sev="${sev}"` : ""}${object || pick ? ` data-pick="${esc(object || pick)}" role="button" tabindex="0" aria-label="${esc(label)}"` : ""}`;
   return `<g class="${cls}" data-el="${esc(ids[0])}"${a}>${inner}</g>`;
@@ -516,11 +473,19 @@ function drawTreemap(d) {
 const DRAW = { graph: drawGraph, grid: drawGrid, sequence: drawSequence, waterfall: drawWaterfall, flame: drawFlame, scatter: drawScatter, treemap: drawTreemap };
 
 /* ---------- view page ---------- */
-const V = { on: false, diagram: null, title: "", issues: [], selected: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
+const V = { on: false, diagram: null, title: "", issues: [], passed: [], selected: null, replay: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
 
 const D = { query: "", project: -1 };
 let currentObject = null;
 const objectHref = (id, view) => href(id ? `/o/${encodeURIComponent(id)}${view ? "/" + view : ""}` : "");
+const rulesOf = (id) => P.claims.filter((c) => c.rule && c.scope === id);
+function ruleBadge(item) {
+  if (item.category === "invariant") { const c = P.claims.find((x) => x.id === item.id); return c ? statusTag(c) : ""; }
+  if (item.kind !== "machine") return "";
+  const list = rulesOf(item.id);
+  const worstStatus = ["refuted", "unchecked", "proved"].find((s) => list.some((c) => c.status === s));
+  return worstStatus ? `<span class="status" data-status="${worstStatus}">${STATUS[worstStatus]}</span>` : `<span class="status">无规则</span>`;
+}
 function objectRow(item) {
   const scope = Atlas.objectScope(P.graph, item.id);
   (item.steps || item.rules || []).forEach((x) => scope.add(x.id));
@@ -528,7 +493,7 @@ function objectRow(item) {
   rels.forEach((r) => scope.add(r.id));
   const issues = P.findings.filter((f) => f.targets.some((t) => scope.has(t)));
   const severity = worst(issues);
-  return `<a class="item object-item" href="${objectHref(item.id)}" data-object="${esc(item.id)}" title="${esc(item.name)} · ${esc(item.source && item.source.file || '')}"><span class="object-icon">${item.category === "trace" ? "↝" : item.kind === "module" || item.kind === "domain" ? "▧" : "◇"}</span><span class="name">${esc(item.name)}</span><span class="f">${esc(Atlas.KIND_NAMES[item.kind] || item.kind)}</span>${issues.length ? `<span class="object-count" data-sev="${severity}">${issues.length}</span>` : ""}</a>`;
+  return `<a class="item object-item" href="${objectHref(item.id)}" data-object="${esc(item.id)}" title="${esc(item.name)} · ${esc(item.source && item.source.file || '')}"><span class="object-icon">${item.category === "invariant" ? "∀" : item.category === "trace" ? "↝" : item.kind === "module" || item.kind === "domain" ? "▧" : "◇"}</span><span class="name">${esc(item.name)}</span>${item.category === "invariant" ? "" : `<span class="f">${esc(Atlas.KIND_NAMES[item.kind] || item.kind)}</span>`}${ruleBadge(item)}${issues.length && item.category !== "invariant" ? `<span class="object-count" data-sev="${severity}">${issues.length}</span>` : ""}</a>`;
 }
 function directoryContents() {
   const dir = Atlas.directory(P.graph);
@@ -544,9 +509,11 @@ function directoryContents() {
     return children.length ? `<details class="branch"><summary>${objectRow(item)}</summary><div class="branch-children">${children.map((x) => nested(x, next)).join("")}</div></details>` : objectRow(item);
   };
   const roots = dir.items.filter((x) => ["domain", "module"].includes(x.kind) && !dir.items.some((p) => ["domain", "module"].includes(p.kind) && (p.id === x.parent || P.graph.relations.some((r) => r.kind === "contains" && r.from === p.id && r.to === x.id || r.kind === "belongs-to" && r.from === x.id && r.to === p.id))));
-  return `${roots.length ? `<details open class="directory-group"><summary>领域与模块 <span>${roots.length}</span></summary>${roots.map((x) => nested(x, new Set())).join("")}</details>` : ""}
+  const rules = dir.items.filter((x) => x.category === "invariant");
+  const flows = dir.groups.filter((g) => !["entity", "invariant"].includes(g.items[0].category));
+  return `${rules.length ? `<details open class="directory-group" data-kind="invariant"><summary>规则 <span>${rules.length}</span></summary>${rules.map(objectRow).join("")}</details>` : ""}${roots.length ? `<details open class="directory-group"><summary>领域与模块 <span>${roots.length}</span></summary>${roots.map((x) => nested(x, new Set())).join("")}</details>` : ""}
     <h5>全部实体 · ${P.graph.entities.length}</h5>${dir.groups.filter((g) => g.items[0].category === "entity").map((g) => `<details class="directory-group" data-kind="${esc(g.kind)}"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}
-    ${dir.items.some((x) => x.category !== "entity") ? `<h5>流程与规则</h5>${dir.groups.filter((g) => g.items[0].category !== "entity").map((g) => `<details class="directory-group"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}` : ""}`;
+    ${flows.length ? `<h5>流程与规则表</h5>${flows.map((g) => `<details class="directory-group"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}` : ""}`;
 }
 function syncDirectory() {
   document.querySelectorAll("[data-object]").forEach((row) => {
@@ -567,10 +534,18 @@ function renderObject(id, preferred) {
   const result = Atlas.projectObject(P.graph, id, preferred);
   const item = result.item;
   currentObject = item && item.id;
-  V.on = true; V.diagram = result.diagram; V.title = item ? item.name : P.graph.meta.project; V.selected = null;
+  V.on = true; V.diagram = result.diagram; V.title = item ? item.name : P.graph.meta.project; V.selected = null; V.replay = null;
   const targets = new Set(result.targets);
-  V.issues = P.findings.filter((f) => f.targets.some((t) => targets.has(t)));
-  ctx = { marks: buildMarks(V.issues), active: null };
+  const isRule = item && item.category === "invariant";
+  const related = (c) => (isRule ? c.id === item.id : c.targets.some((t) => targets.has(t)));
+  V.issues = P.findings.filter(related);
+  V.passed = P.proved.filter(related);
+  ctx = { marks: buildMarks(V.issues), active: null, now: null };
+  const machines = P.graph.entities.filter((e) => e.kind === "machine");
+  const ruleCount = (st) => P.claims.filter((c) => c.rule && c.status === st).length;
+  const bareMachines = machines.filter((m) => !rulesOf(m.id).length).length;
+  const coverage = item ? "" : !machines.length ? "没有采集到状态机，暂无可穷举验证的对象" : !P.claims.some((c) => c.rule) ? `${machines.length} 个状态机都还没有声明规则` : `规则：通过 ${ruleCount("proved")} · 有反例 ${ruleCount("refuted")} · 未检查 ${ruleCount("unchecked")}${bareMachines ? ` · ${bareMachines} 个状态机没有规则` : ""}`;
+  const chips = item && item.kind === "machine" && rulesOf(item.id).length ? `<span class="rule-chips">${rulesOf(item.id).map((c) => `<a href="${objectHref(c.id)}">${statusTag(c)}${esc(c.title)}</a>`).join("")}</span>` : "";
   const oldSide = D.project === P.i ? document.querySelector('.side') : null;
   if (D.project !== P.i) D.query = "";
   D.project = P.i;
@@ -583,12 +558,14 @@ function renderObject(id, preferred) {
   app.innerHTML = `<div class="view object-view">${oldSide ? '<nav id="side-slot"></nav>' : directoryNav()}
     <main class="stage"><header class="stage-head"><button class="directory-open icon-button" aria-label="打开项目目录" title="项目目录">☰</button><div class="title"><div class="crumb">${path}</div><h1>${esc(V.title)}<span class="tag">${item ? esc(Atlas.KIND_NAMES[item.kind] || item.kind) : '项目总览'}</span></h1><p class="source-line">${esc(source)}${item ? ` · ${item.origin === "observed" ? "代码中读到" : "推断"}` : P.graph.meta.synthetic ? ' · 虚构示例' : ' · 真实仓库'}</p></div>
     ${item ? `<a class="icon-button back-object" href="${objectHref(ancestors.length ? ancestors[ancestors.length - 1].id : null)}" title="返回上一级" aria-label="返回上一级">↑</a>` : ''}</header>
-    <div class="object-toolbar"><span>${esc(result.views.find((x) => x.id === result.view).name)}</span>${result.views.length > 1 ? `<nav class="seg" aria-label="对象视角">${result.views.map((x) => `<a href="${objectHref(id, x.id)}"${x.id === result.view ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>` : ''}<span class="spacer"></span>${result.diagram.note ? `<span class="pill-note">${esc(result.diagram.note)}</span>` : ''}${result.diagram.nodes && result.diagram.nodes.some((x) => x.external) ? '<span class="muted">虚线边框：边界外对象</span>' : ''}</div>
-    <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span></div></div></main>
-    <aside class="panel"><div class="panel-head"><h2>相关问题 · ${V.issues.length}</h2>${countsHtml(countIssues(V.issues))}</div><div id="issues"></div></aside></div>`;
+    <div class="object-toolbar">${result.views.length > 1 ? "" : `<span>${esc(result.views.find((x) => x.id === result.view).name)}</span>`}${result.views.length > 1 ? `<nav class="seg" aria-label="对象视角">${result.views.map((x) => `<a href="${objectHref(id, x.id)}"${x.id === result.view ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>` : ''}${coverage ? `<span class="muted" id="coverage">${esc(coverage)}</span>` : ""}${chips}<span class="spacer"></span>${result.diagram.note ? `<span class="pill-note">${esc(result.diagram.note)}</span>` : ''}${result.diagram.nodes && result.diagram.nodes.some((x) => x.external) ? '<span class="muted">虚线边框：边界外对象</span>' : ''}</div>
+    <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="replay" id="replay" aria-label="反例重放"></div><div class="hint"><span id="zoom">100%</span></div></div></main>
+    <aside class="panel"><div class="panel-head"><h2>规则与问题 · ${V.issues.length}</h2>${countsHtml(countIssues(V.issues))}</div><div id="issues"></div></aside></div>`;
   if (oldSide) document.getElementById('side-slot').replaceWith(oldSide);
   syncDirectory();
   drawDiagram(); drawIssues(); initCanvas();
+  if (isRule && V.issues[0] && V.issues[0].counterexample) select(V.issues[0].id, false);
+  else if (isRule && (V.issues[0] || V.passed[0])) { V.selected = (V.issues[0] || V.passed[0]).id; drawIssues(); }
 }
 
 function drawDiagram() {
@@ -600,26 +577,73 @@ function drawDiagram() {
   inner.innerHTML = out.svg;
 }
 const evidenceText = (e) => e.note || (e.line ? `${e.file}:${e.line}` : e.file);
-function drawIssues() {
-  document.getElementById("issues").innerHTML = V.issues.length ? V.issues.map((i) => {
-    const open = i.id === V.selected;
-    const who = i.unconfirmed ? `<span class="who bad">检测器未证实</span>` : i.auto ? `<span class="who auto">${i.annotated ? "检测器算出 · agent 解读" : "检测器算出"}</span>` : `<span class="who">agent 判断</span>`;
-    return `<div class="issue${open ? " open" : ""}" data-sev="${i.severity}" data-issue="${esc(i.id)}">
-      <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${SEVL[i.severity]}${who}</span><span class="ttl">${esc(i.title)}</span></span></button>
-      ${open ? `<dl class="detail"><dt>为什么是问题</dt><dd>${esc(i.why)}</dd><dt>出处</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}<dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button></dl>` : ""}
-    </div>`;
-  }).join("") : `<p class="empty">当前范围没有已记录的问题。</p>`;
+const boolText = (v) => (v === true ? "是" : v === false ? "否" : String(v));
+function issueCard(i) {
+  const open = i.id === V.selected;
+  const bare = i.auto && !i.annotated;
+  const steps = i.counterexample || [];
+  return `<div class="issue${open ? " open" : ""}${bare ? " bare" : ""}" data-sev="${i.severity || ""}" data-status="${i.status}" data-issue="${esc(i.id)}">
+    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${i.severity ? SEVL[i.severity] : "规则"}${statusTag(i)}</span><span class="ttl">${esc(i.title)}</span></span></button>
+    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol class="path">${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>出处${i.origin === "inferred" ? " · 推断" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}</dl>` : ""}
+  </div>`;
 }
+function drawIssues() {
+  // Counterexamples and critical findings first; everything else stays one click away.
+  const main = V.issues.filter((i) => i.severity === "critical" || (i.rule && i.status === "refuted"));
+  const rest = V.issues.filter((i) => !main.includes(i));
+  const holds = (list) => list.some((i) => i.id === V.selected);
+  const fold = (list, label) => (list.length ? `<details class="more"${holds(list) || (!main.length && list === rest) ? " open" : ""}><summary>${label} · ${list.length}</summary>${list.map(issueCard).join("")}</details>` : "");
+  document.getElementById("issues").innerHTML = (main.map(issueCard).join("") + fold(rest, "警告、提示与推断") + fold(V.passed, "已穷举通过")) || `<p class="empty">当前范围没有规则，也没有已记录的问题。</p>`;
+}
+const anyClaim = (id) => V.issues.find((i) => i.id === id) || V.passed.find((i) => i.id === id);
 function select(issueId, panTo) {
   V.selected = issueId;
-  const issue = V.issues.find((i) => i.id === issueId);
-  ctx.active = issue ? new Set(issue.targets) : null;
+  const issue = anyClaim(issueId);
+  const steps = issue && issue.counterexample;
+  // A counterexample is replayed step by step when the diagram shows the states it walks through.
+  V.replay = steps && V.diagram.kind === "graph" && steps.every((st) => V.diagram.nodes.some((n) => n.id === st.state)) ? { steps, i: steps.length - 1 } : null;
+  ctx.active = issue && !V.replay ? new Set(issue.targets) : null;
+  ctx.now = null;
+  if (V.replay) return showStep(V.replay.i);
   drawDiagram();
+  drawReplay();
   drawIssues();
   if (!issue) return;
   const row = document.querySelector(`.issue[data-issue="${CSS.escape(issueId)}"]`);
   if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
   if (panTo) focusOn(issue.targets);
+}
+function showStep(i) {
+  const steps = V.replay.steps;
+  V.replay.i = clamp(i, 0, steps.length - 1);
+  const active = new Set();
+  steps.slice(0, V.replay.i + 1).forEach((st, k) => {
+    active.add(st.state);
+    if (!k) return;
+    const edge = V.diagram.edges.find((e) => e.from === steps[k - 1].state && e.to === st.state);
+    active.add(edge ? edge.id : st.via);
+  });
+  ctx.active = active;
+  ctx.now = steps[V.replay.i].state;
+  drawDiagram();
+  drawReplay();
+  drawIssues();
+  // Step labels must be readable while replaying, even when the whole machine was fitted smaller.
+  const c = document.getElementById("canvas");
+  if (V.view.k < 0.9) zoomAt(c.clientWidth / 2, c.clientHeight / 2, 0.9 / V.view.k);
+  focusOn([ctx.now]);
+}
+function drawReplay() {
+  const bar = document.getElementById("replay");
+  bar.classList.toggle("on", !!V.replay);
+  if (!V.replay) { bar.innerHTML = ""; return; }
+  const { steps, i } = V.replay;
+  const st = steps[i], prev = steps[i - 1];
+  const machine = P.graph.entities.find((e) => e.id === (anyClaim(V.selected) || {}).scope);
+  const labels = Object.fromEntries((((machine || {}).attrs || {}).vars || []).map((v) => [v.name, v.label || v.name]));
+  bar.innerHTML = `<button class="icon-button" data-step="${i - 1}" aria-label="上一步" title="上一步（←）"${i ? "" : " disabled"}>‹</button><button class="icon-button" data-step="${i + 1}" aria-label="下一步" title="下一步（→）"${i < steps.length - 1 ? "" : " disabled"}>›</button>
+    <span class="step-text"><b>第 ${i} / ${steps.length - 1} 步</b> · ${i ? `${esc(prev.name)} —${esc(st.label || "")}→ ${esc(st.name)}` : `从“${esc(st.name)}”开始`}${i === steps.length - 1 ? " · <span style=\"color:var(--critical)\">规则在这里被违反</span>" : ""}</span>
+    <span class="vars">${Object.entries(st.vars).map(([k, v]) => `<span${prev && prev.vars[k] !== v ? ' class="changed"' : ""}>${esc(labels[k] || k)} = ${esc(boolText(v))}</span>`).join("")}</span>`;
 }
 
 /* ---------- canvas: pan, zoom about the cursor, pinch ---------- */
@@ -665,6 +689,7 @@ function initCanvas() {
     zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-dy * 0.0015));
   }, { passive: false });
   c.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#replay")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     suppress = false;
     if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, moved: false };
@@ -697,6 +722,7 @@ function initCanvas() {
   c.addEventListener("pointercancel", end);
   c.addEventListener("click", (e) => {
     if (suppress) { suppress = false; return; }
+    if (e.target.closest("#replay")) return;
     const g = e.target.closest("[data-pick]");
     if (g) pick(g.dataset.pick);
     else if (V.selected) select(null, false);
@@ -737,17 +763,19 @@ async function copyText(text) {
     return ok;
   }
 }
-const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity]}问题（来自「${V.title}」）：\n\n问题：${issue.title}\n原因：${issue.why}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
+const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
 app.addEventListener("click", async (e) => {
   if (e.target.closest('.directory-open')) { document.querySelector('.side').classList.toggle('mobile-open'); return; }
   if (e.target.closest('.directory-close')) { document.querySelector('.side').classList.remove('mobile-open'); return; }
   if (e.target.closest('[data-object], #project-root')) document.querySelector('.side').classList.remove('mobile-open');
   const copy = e.target.closest("[data-copy]");
   if (copy) {
-    const issue = V.issues.find((i) => i.id === copy.dataset.copy);
+    const issue = anyClaim(copy.dataset.copy);
     toast((await copyText(fixPrompt(issue))) ? "已复制，可以直接粘贴给 AI" : "复制失败，请手动选择文字复制");
     return;
   }
+  const step = e.target.closest("[data-step]");
+  if (step && V.replay) { showStep(+step.dataset.step); return; }
   const head = e.target.closest(".issue-head");
   if (head) {
     const id = head.parentElement.dataset.issue;
@@ -758,6 +786,7 @@ app.addEventListener("change", (e) => { if (e.target.id === "project") location.
 app.addEventListener("input", (e) => { if (e.target.id === "directory-search") { D.query = e.target.value; document.getElementById("directory-list").innerHTML = directoryContents(); syncDirectory(); } });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && V.on && V.selected) select(null, false);
+  if (V.replay && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); showStep(V.replay.i + (e.key === "ArrowRight" ? 1 : -1)); }
 });
 
 function loadGraphText(text) {
