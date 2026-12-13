@@ -5,7 +5,7 @@
  *
  *   node atlas.cjs <repo> [--days 365] [--out <dir>] [--check]
  *
- * Reads <dir>/atlas.agent.json when it exists. --check exits with 1 when this run has violations the
+ * Reads <repo>/atlas.agent.json when it exists. --check exits with 1 when this run has violations the
  * previous run did not have, a guarantee got weaker, a conclusion lost the test or measurement behind it,
  * or a goal declared in the fragment is not met; so it can gate a commit.
  */
@@ -15,34 +15,48 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const Atlas = require("../lib/core.cjs");
 
-const args = process.argv.slice(2);
-const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
-const repoArg = args.find((a, i) => !a.startsWith("-") && !["--days", "--out"].includes(args[i - 1]));
-if (!repoArg) { console.error("用法：node atlas.cjs <项目目录> [--days 365] [--out <输出目录>] [--check]"); process.exit(2); }
-const repo = path.resolve(repoArg);
-const dir = path.resolve(flag("--out", repo));
+const cli = require("./cli.cjs");
+const { positional: [repoArg], options } = cli.parse("用法：node atlas.cjs <项目目录> [--days 365] [--out 目录] [--agent 片段.json] [--check]", ["--days", "--out", "--agent"], ["--check"], 1, 1);
+const repo = fs.realpathSync(path.resolve(repoArg));
+if (!fs.statSync(repo).isDirectory()) throw new Error("项目路径必须是目录");
+const dir = path.resolve(options["--out"] || repo);
 const file = (name) => path.join(dir, name);
-const step = (script, list) => {
-  try { return execFileSync(process.execPath, [path.join(__dirname, script), ...list], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }); }
-  catch (_) { console.error(`\n${script} 没有完成，已停止。`); process.exit(1); }
-};
-
-fs.mkdirSync(dir, { recursive: true });
-step("collect.cjs", [repo, "-o", file("atlas.collected.json"), "--days", flag("--days", "365")]);
-const parts = [file("atlas.collected.json")];
-const agent = file("atlas.agent.json");
+const agent = path.resolve(options["--agent"] || path.join(repo, "atlas.agent.json"));
 const hasAgent = fs.existsSync(agent);
-let named = false;
-if (hasAgent) { try { named = !!(JSON.parse(fs.readFileSync(agent, "utf8")).meta || {}).project; } catch (_) { named = false; } }
-if (!named) {
-  // Without a fragment from the agent the project still needs a name; take the directory's.
-  const defaults = path.join(os.tmpdir(), "atlas.defaults.json");
-  fs.writeFileSync(defaults, JSON.stringify({ meta: { project: path.basename(repo) } }));
-  parts.push(defaults);
-}
-if (hasAgent) parts.push(agent);
-step("merge.cjs", [...parts, "-o", file("atlas.graph.json")]);
-step("build.cjs", [file("atlas.graph.json"), "-o", file("atlas.html")]);
+if (options["--agent"] && !hasAgent) throw new Error(`找不到片段：${agent}`);
+const fragment = hasAgent ? cli.readJson(agent) : null;
+if (options["--check"] && !fs.existsSync(file("atlas.graph.json"))) throw new Error("--check：没有比较基线，先普通运行建立基线，再修改后验收");
+const step = (script, list) => execFileSync(process.execPath, [path.join(__dirname, script), ...list], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024 });
+const stage = cli.temporary();
+try {
+  const staged = (name) => path.join(stage, name);
+  const collected = staged("atlas.collected.json");
+  step("collect.cjs", [repo, "-o", collected, "--days", options["--days"] || "365", ...(dir !== repo ? ["--exclude", dir] : [])]);
+  const parts = [collected];
+  if (!(fragment && fragment.meta && fragment.meta.project)) {
+    const defaults = staged("atlas.defaults.json");
+    cli.write(defaults, JSON.stringify({ meta: { project: path.basename(repo) } })); parts.push(defaults);
+  }
+  if (hasAgent) parts.push(agent);
+  if (fs.existsSync(file("atlas.graph.json"))) {
+    cli.graph(file("atlas.graph.json"), Atlas);
+    fs.copyFileSync(file("atlas.graph.json"), staged("atlas.graph.json"));
+  }
+  step("merge.cjs", [...parts, "-o", staged("atlas.graph.json")]);
+  const candidate = cli.graph(staged("atlas.graph.json"), Atlas);
+  if (options["--check"] && !candidate.meta.previous) throw new Error("--check：没有同一项目的有效比较基线");
+  step("build.cjs", [staged("atlas.graph.json"), "-o", staged("atlas.html")]);
+  const names = ["atlas.collected.json", "atlas.graph.json", "atlas.html"];
+  for (const name of names) cli.distinct(file(name), [agent]);
+  fs.mkdirSync(dir, { recursive: true });
+  const previous = names.map((name) => fs.existsSync(file(name)) ? fs.readFileSync(file(name)) : null);
+  try { for (const name of names) cli.write(file(name), fs.readFileSync(staged(name))); }
+  catch (error) {
+    names.forEach((name, i) => { if (previous[i] !== null) cli.write(file(name), previous[i]); else fs.rmSync(file(name), { force: true }); });
+    throw error;
+  }
+} catch (error) { throw new Error(error.stderr ? String(error.stderr).trim() : error.message); }
+finally { fs.rmSync(stage, { recursive: true, force: true }); }
 
 const graph = JSON.parse(fs.readFileSync(file("atlas.graph.json"), "utf8"));
 const all = Atlas.claims(graph);
@@ -85,4 +99,4 @@ if (acc) {
   for (const x of acc.items.filter((i) => acc.declared || i.verdict !== "unmet").slice(0, 12)) console.log(`    [${WORD[x.verdict]}] ${x.title}：${x.reason}`);
   console.log(`  三条总闸：${acc.gates.added.length ? `新增 ${acc.gates.added.length} 处违反` : "没有新增违反"} · ${acc.gates.weakened.length ? `${acc.gates.weakened.length} 条保证变弱` : "没有保证变弱"} · ${acc.gates.downgraded.length ? `${acc.gates.downgraded.length} 条证据降级` : "没有证据降级"}`);
 }
-if (args.includes("--check") && acc && !acc.ok) { console.error(`\n--check：${acc.declared && acc.items.some((x) => x.verdict !== "met") ? "声明的目标没有全部达成" : "这次比上一次多了违反、少了保证或丢了证据"}，未通过。`); process.exit(1); }
+if (options["--check"] && acc && !acc.ok) { console.error(`\n--check：${acc.declared && acc.items.some((x) => x.verdict !== "met") ? "声明的目标没有全部达成" : "这次比上一次多了违反、少了保证或丢了证据"}，未通过。`); process.exit(1); }

@@ -9,11 +9,11 @@
 const fs = require("fs");
 const Atlas = require("../lib/core.cjs");
 
-const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const json = process.argv.includes("--json"), every = process.argv.includes("--all");
-const [file, key] = args;
+const cli = require("./cli.cjs");
+const { positional: [file, key], options } = cli.parse("用法：node tests.cjs <图谱.json> [状态机 id] [--all] [--json]", [], ["--all", "--json"], 1, 2);
+const json = !!options["--json"], every = !!options["--all"];
 if (!file) { console.error("用法：node tests.cjs <图谱.json> [状态机 id] [--all 连已有测试的也列出] [--json]"); process.exit(2); }
-const graph = JSON.parse(fs.readFileSync(file, "utf8"));
+const graph = cli.graph(file, Atlas);
 const errors = Atlas.validate(graph).errors;
 if (errors.length) { console.error(`图谱不合格（${errors.length} 处），先用 validate.cjs 修正。`); process.exit(1); }
 const ids = key ? [Atlas.resolve(graph, key)] : graph.entities.filter((e) => e.kind === "machine").map((e) => e.id);
@@ -24,7 +24,7 @@ if (!plans.length) { console.log("图谱里没有状态机，算不出测试清�
 const KIND = { transition: "流转", guard: "前提", regression: "回归" };
 const vars = (v) => Object.entries(v).map(([k, x]) => `${k}=${JSON.stringify(x)}`).join(", ");
 for (const { id, plan } of plans) {
-  if (!plan.ok) { console.log(`${id}：算不出测试清单（${plan.reason}）\n`); continue; }
+  if (!plan.ok) { console.error(`${id}：算不出测试清单（${plan.reason}）`); process.exitCode = 1; continue; }
   const list = every ? plan.cases : plan.cases.filter((c) => !c.done);
   console.log(`${plan.machine.name}（${id}）：${plan.total} 条流转里 ${plan.walked} 条已有测试走过；清单共 ${plan.cases.length} 条，还缺 ${plan.todo} 条${plan.exhausted ? "" : "（模型太大，没有穷尽，清单可能不全）"}`);
   for (const u of plan.unreachable) console.log(`  ! “${u.from}”上的“${u.event}”在模型里永远走不到，写不出测试：先确认是模型漏了前提，还是这条流转是死的`);

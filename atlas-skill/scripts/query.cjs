@@ -9,13 +9,16 @@
 const fs = require("fs");
 const Atlas = require("../lib/core.cjs");
 
-const args = process.argv.slice(2).filter((a) => a !== "--json");
-const json = process.argv.includes("--json");
-const [file, key, what = "about"] = args;
+const cli = require("./cli.cjs");
+const { positional, options } = cli.parse("用法：node query.cjs <图谱.json> <对象> [about|impact|rules|model|accept|tests|deps] [--json]；或 <图谱.json> --top [--json]", [], ["--json", "--top"], 1, 3);
+const json = !!options["--json"];
+const [file, object, what = "about"] = positional;
+const key = options["--top"] ? "--top" : object;
+if (options["--top"] && positional.length !== 1) throw new Error("--top 不接受对象参数");
 const SOURCE = (s) => (s && s.file ? ` [${s.line ? `${s.file}:${s.line}` : s.file}]` : "");
 if (file && key === "--top") {
   // The ledger: open conclusions that carry a number, by the unit of what fixing them gains.
-  const g = JSON.parse(fs.readFileSync(file, "utf8"));
+  const g = cli.graph(file, Atlas);
   const all = Atlas.claims(g);
   const book = Atlas.ledger(g, all);
   if (json) { console.log(JSON.stringify(book, null, 1)); process.exit(0); }
@@ -32,7 +35,7 @@ if (!file || !key || !["about", "impact", "rules", "model", "accept", "tests", "
   console.error("用法：node query.cjs <图谱.json> <对象 id 或文件路径> [about|impact|rules|model|accept|tests|deps] [--json]\n      node query.cjs <图谱.json> --top [--json]");
   process.exit(2);
 }
-const graph = JSON.parse(fs.readFileSync(file, "utf8"));
+const graph = cli.graph(file, Atlas);
 const id = Atlas.resolve(graph, key);
 if (!id) {
   const near = Atlas.directory(graph).items.filter((x) => `${x.id} ${x.name}`.toLowerCase().includes(String(key).toLowerCase())).slice(0, 8);
@@ -71,7 +74,7 @@ if (what === "about") {
   result.forEach((x) => lines.push(`  ${x.distance}  ${x.name}（${x.kind}，${x.id}）${at(x.source)}`));
 } else if (what === "accept") {
   lines.push(result.length ? `怎样算把它身上的问题处理完（${result.length} 条，改完后用 atlas.cjs --check 判定）：` : "它身上没有待处理的结论。");
-  result.forEach((c) => lines.push(`  [${SAY[c.status]} · ${c.proof}] ${c.title}（${c.id}）${at(c.evidence[0])}\n      验收：${c.accept}`));
+  result.forEach((c) => lines.push(`  [${SAY[c.status]} · ${c.proof.name}] ${c.title}（${c.id}）${at(c.evidence[0])}\n      验收：${c.accept}`));
 } else if (what === "tests") {
   const g = result.guards;
   if (!g) lines.push("图谱里没有采集到和它有关的测试。");

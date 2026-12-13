@@ -9,9 +9,10 @@
 const fs = require("fs");
 const Atlas = require("../lib/core.cjs");
 
-const file = process.argv[2];
+const cli = require("./cli.cjs");
+const { positional: [file] } = cli.parse("用法：node validate.cjs <图谱.json>", [], [], 1, 1);
 if (!file) { console.error("用法：node validate.cjs <图谱.json>"); process.exit(2); }
-const graph = JSON.parse(fs.readFileSync(file, "utf8"));
+const graph = cli.readJson(file);
 const { errors, warnings } = Atlas.validate(graph);
 if (errors.length) {
   console.log(`不合格：${errors.length} 处错误（修正后重新运行）`);

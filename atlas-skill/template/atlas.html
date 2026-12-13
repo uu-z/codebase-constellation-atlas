@@ -299,6 +299,8 @@ button.fact:hover, .fact[aria-pressed="true"] { border-color: var(--primary); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #drop { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: color-mix(in oklab, var(--bg) 88%, transparent); border: 3px dashed var(--primary); font-size: 20px; }
 #drop.show { display: flex; }
+#copy-fallback { background: var(--bg); color: var(--fg); border: 1px solid var(--border); max-width: 90vw; }
+#copy-fallback textarea { display: block; width: min(600px, 75vw); max-width: 100%; background: var(--bg); color: var(--fg); }
 .scrim { display: none; }
 
 /* simulation bar */
@@ -1127,6 +1129,17 @@ async function copyText(text) {
     let ok = false;
     try { ok = document.execCommand("copy"); } catch (_) {}
     ta.remove();
+    if (!ok) {
+      let dialog = document.getElementById("copy-fallback");
+      if (!dialog) {
+        dialog = document.createElement("dialog"); dialog.id = "copy-fallback";
+        const field = document.createElement("textarea"); field.setAttribute("aria-label", "待复制内容"); field.readOnly = true; field.rows = 16; field.cols = 60;
+        const close = document.createElement("button"); close.textContent = "关闭"; close.addEventListener("click", () => dialog.close());
+        dialog.append(field, close); document.body.append(dialog);
+      }
+      dialog.querySelector("textarea").value = text;
+      dialog.showModal(); dialog.querySelector("textarea").select();
+    }
     return ok;
   }
 }
@@ -1216,7 +1229,8 @@ document.addEventListener("keydown", (e) => {
 function loadGraphText(text) {
   let graph;
   try { graph = JSON.parse(text); } catch (_) { return toast("这不是一个有效的 JSON 文件"); }
-  const check = Atlas.validate(graph);
+  let check;
+  try { check = Atlas.validate(graph); } catch (_) { return toast("图谱结构不合格"); }
   if (check.errors.length) return toast(`图谱不合格（${check.errors.length} 处）：${check.errors[0]}`);
   GRAPHS.push(graph);
   S.shell = -1;

@@ -8,6 +8,14 @@ description: 把一个代码仓库采集成一份固定结构的图谱（实体�
 一个项目只有一份事实：`atlas.graph.json`（图谱）。页面、规则结果、范式对齐、仿真原型、对你的回答，都是它的投影。
 所以**不要直接画图，也不要手改结论，只管把图谱填对**。
 
+## 首次下载
+
+需要 Node.js 22 或 24，不需要 npm 安装、账号或密钥。Git 可选。完整快速开始见包根目录 README.md。
+
+在包根目录：`node atlas-skill/scripts/build.cjs atlas-skill/examples/shopcore.graph.json -o atlas-demo.html`，双击页面。
+
+使用下面的相对命令前切换到 `atlas-skill/`；其他目录请使用脚本完整路径。`--help` 显示用法。
+
 ## 四层
 
 | 层 | 是什么 | 在哪 |
@@ -66,7 +74,7 @@ node scripts/atlas.cjs <repo>
 ```
 
 一条命令走完采集、合并校验、出页面，并打印一屏摘要。产物都在 `<repo>` 下（用 `--out <目录>` 换位置）：`atlas.collected.json`、`atlas.graph.json`、`atlas.html`。
-`<repo>/atlas.agent.json` 存在时会自动并入；第一次运行没有它，结果只有脚本数得出来的部分。下面第 3 到 7 步用到的单个脚本都是它的内部步骤，需要时可以单独运行。
+`<repo>/atlas.agent.json` 存在时会自动并入（即使设置 `--out` 也从目标仓库读取）；`--agent <文件>` 可显式指定并优先使用；第一次运行没有它，结果只有脚本数得出来的部分。下面第 3 到 7 步用到的单个脚本都是它的内部步骤，需要时可以单独运行。
 
 脚本采集产出：文件和模块（实体）、引用关系（`depends`）、代码行数、复杂度、改动次数、经常一起修改的文件对（`cochange`）；测试文件引用了哪些代码（`verifies`）、用例数和被跳过的用例数、仓库里已有的覆盖率报告；清单里声明的库（`package`）和谁引用了它（`uses`）。脚本不运行测试，也不联网。
 引用解析支持 JS/TS 和 Python；其他语言只有文件清单和度量，依赖关系要你在第 2 步手工补。
@@ -194,6 +202,8 @@ node scripts/query.cjs <repo>/atlas.graph.json --top                         # �
 ```bash
 node scripts/atlas.cjs <repo> --check
 ```
+
+首次 `--check` 没有基线会非零退出；先普通运行，再修改后检查。
 
 摘要里的“相比上一次”列出新增的违反、修好的违反，以及从通过变成未检查的规则（说明模型没跟上代码，要回到第 2 步更新片段）。
 

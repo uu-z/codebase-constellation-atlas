@@ -50,3 +50,7 @@ use the editor.
 - Rules for the kernel's object pages, bridges, quantified findings and thresholds are in `atlas-skill/AGENTS.md`.
 - Simulation runs on `simulator()`, which shares `machineModel` and the expression evaluator with the checker, so what a person can step through is exactly what was verified; the page only presents it.
 - Every concern is a stream through the medallion (structure, behaviour, perf, complexity, tests, deps, accept), listed in `STREAMS`; a new concern is a new stream with its three cells in `streams()`, never a new board or entry point, because the user sees them all as flows on one pipeline.
+
+- CLI scripts share `scripts/cli.cjs` for parsing, input validation and safe writes; the launcher stages every output before publishing so failed generation preserves the last valid snapshot.
+- CLI E2E uses Node's built-in test runner and offline browser E2E uses development-only Python Playwright; user execution stays dependency-free.
+- Release packaging is an allowlisted deterministic ZIP built by `scripts/pack.py`; website code is excluded because the skill is the standalone product.

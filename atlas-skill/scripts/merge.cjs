@@ -13,15 +13,15 @@ const path = require("path");
 const crypto = require("crypto");
 const Atlas = require("../lib/core.cjs");
 
-const args = process.argv.slice(2);
-const outAt = args.indexOf("-o");
-const out = outAt >= 0 ? args[outAt + 1] : "atlas.graph.json";
-const inputs = args.filter((a, i) => a !== "-o" && (outAt < 0 || i !== outAt + 1));
+const cli = require("./cli.cjs");
+const { positional: inputs, options } = cli.parse("用法：node merge.cjs <输入.json> [更多输入.json] [-o 输出文件]", ["-o"], [], 1);
+const out = options["-o"] || "atlas.graph.json";
+cli.distinct(out, inputs);
 if (!inputs.length) { console.error("用法：node merge.cjs <片段.json> [更多片段.json] -o atlas.graph.json"); process.exit(2); }
 
 const graph = Atlas.mergeParts(inputs.map((file) => {
   const text = fs.readFileSync(file, "utf8");
-  return { name: path.basename(file), digest: crypto.createHash("sha256").update(text).digest("hex").slice(0, 12), graph: JSON.parse(text) };
+  return { name: path.basename(file), digest: crypto.createHash("sha256").update(text).digest("hex").slice(0, 12), graph: cli.readJson(file) };
 }));
 graph.meta.generatedAt = graph.meta.generatedAt || new Date().toISOString().slice(0, 10);
 // Remember what the previous run concluded, so the next page and `atlas.cjs --check` can say what changed.
@@ -37,6 +37,6 @@ if (errors.length) {
   if (errors.length > 40) console.error(`  … 另有 ${errors.length - 40} 处`);
   process.exit(1);
 }
-fs.writeFileSync(out, JSON.stringify(graph, null, 1));
+cli.write(out, JSON.stringify(graph, null, 1), inputs);
 console.log(`已合并 ${inputs.length} 个片段到 ${out}：${graph.entities.length} 个实体、${graph.relations.length} 条关系、${graph.invariants.length} 条规则、${graph.paradigms.length} 个范式声明`);
 for (const c of graph.meta.conflicts || []) console.log(`  ! ${c.from} 想改写脚本实测的 ${c.id} 的 ${c.field}，已保留实测值 ${JSON.stringify(c.kept)}`);

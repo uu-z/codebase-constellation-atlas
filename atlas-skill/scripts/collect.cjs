@@ -15,11 +15,14 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const args = process.argv.slice(2);
-const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
-const repo = path.resolve(args.find((a, i) => !a.startsWith("-") && !["-o", "--days"].includes(args[i - 1])) || ".");
-const out = flag("-o", "atlas.collected.json");
-const days = Number(flag("--days", "365"));
+const cli = require("./cli.cjs");
+const { positional: [target], options } = cli.parse("用法：node collect.cjs <项目目录> [-o 输出.json] [--days 365] [--exclude 目录]", ["-o", "--days", "--exclude"], [], 1, 1);
+const repo = fs.realpathSync(path.resolve(target));
+if (!fs.statSync(repo).isDirectory()) throw new Error("项目路径必须是目录");
+const out = options["-o"] || "atlas.collected.json";
+const days = Number(options["--days"] || "365");
+const excluded = options["--exclude"] ? path.resolve(options["--exclude"]) : null;
+const skipPath = (p) => excluded && (p === excluded || p.startsWith(excluded + path.sep));
 
 const SKIP_DIRS = new Set([".git", "node_modules", "dist", "build", "out", "coverage", "vendor", ".next", ".nuxt", ".cache", "target", "__pycache__", ".venv", "venv", ".turbo", ".output", "tmp"]);
 const JS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"]);
@@ -30,6 +33,7 @@ const rel = (p) => path.relative(repo, p).split(path.sep).join("/");
 const files = [];
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink() || skipPath(path.join(dir, entry.name))) continue;
     if (entry.name.startsWith(".") && entry.name !== ".") { if (entry.isDirectory()) continue; }
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) walk(full); continue; }
@@ -104,6 +108,7 @@ if (pkgJson) {
 const nested = [];
 (function find(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink() || skipPath(path.join(dir, entry.name))) continue;
     if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith(".")) find(path.join(dir, entry.name)); continue; }
     if (entry.name !== "package.json" || dir === repo) continue;
     const j = readJson(rel(path.join(dir, entry.name)));
@@ -564,7 +569,7 @@ try {
   history = `未读取到提交历史（${String(e.message).split("\n")[0]}）`;
 }
 
-fs.writeFileSync(out, JSON.stringify({ meta, entities, relations }, null, 1));
+cli.write(out, JSON.stringify({ meta, entities, relations }, null, 1), files.map((f) => path.join(repo, f.path)));
 console.log(`已写入 ${out}`);
 console.log(`  文件 ${files.length} 个，模块 ${modules.size} 个（按目录第 ${depth} 级划分）`);
 console.log(`  文件间引用 ${fileDeps.size} 条，模块间依赖 ${modDeps.size} 条`);

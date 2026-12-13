@@ -60,6 +60,10 @@
   function validate(graph) {
     const errors = [];
     const warnings = [];
+    if (!graph || typeof graph !== "object" || Array.isArray(graph)) return { errors: ["图谱必须是对象"], warnings };
+    for (const key of ["layers", "entities", "relations", "traces", "tables", "invariants", "paradigms", "scenarios", "goals", "findings"]) {
+      if (graph[key] !== undefined && (!Array.isArray(graph[key]) || graph[key].some((x) => !x || typeof x !== "object" || Array.isArray(x)))) return { errors: [`${key} 必须是对象数组`], warnings };
+    }
     const err = (m) => errors.push(m);
     if (!graph || typeof graph !== "object") return { errors: ["图谱不是一个对象"], warnings };
     if (!graph.meta || !SCHEMAS.includes(graph.meta.schema)) err(`meta.schema 必须是 "${SCHEMA}"（仍接受旧版 ${SCHEMAS.slice(0, -1).join("、")}）`);
@@ -1280,15 +1284,15 @@
     const goals = (graph.goals || []).map((g) => g.claim);
     const ids = goals.length ? uniq(goals) : Object.keys(before.claims || {}).filter((id) => bad(before.claims[id]));
     const traces = new Set((graph.traces || []).map((t) => t.id));
-    const tested = relsOf(graph, ["verifies"]).length > 0;
     const items = ids.map((id) => {
       const was = (before.claims || {})[id], c = now.get(id);
       const out = (verdict, reason) => ({ id, title: (c || was || {}).title || id, verdict, reason });
       if (!was && !c) return out("undecided", "上一次和这一次的结论里都没有这一条");
       if (bad(c)) return out("unmet", "这条结论仍然成立");
       if (c && c.status === "unchecked") return out("undecided", c.reason || "现在是未检查");
-      if (c && c.rule && was && was.status === "refuted" && tested && c.proof.level < 3) return out("unmet", "反例已经走不通，但还没有回归测试钉住它");
+      if (c && c.rule && was && was.status === "refuted" && c.proof.level < 3) return out("unmet", "反例已经走不通，但还没有回归测试钉住它");
       if (!c && was && was.trace && !traces.has(was.trace)) return out("undecided", `它是在轨迹 ${was.trace} 上测到的，这次没有采集这条轨迹`);
+      if (!c && was && (was.rule || was.level >= 3)) return out("undecided", "原规则或证据已不在这次图谱里，不能当作修好");
       return out("met", c ? "已通过" : "这条结论不再出现");
     });
     const d = diff(before, graph, all);
@@ -2575,7 +2579,7 @@
   function snapshot(graph, list) {
     const out = { generatedAt: graph.meta.generatedAt || null, commit: graph.meta.commit || null, entities: (graph.entities || []).length, relations: (graph.relations || []).length, claims: {} };
     const all = list || claims(graph);
-    for (const c of all) if (!c.partOf) out.claims[c.id] = { status: c.status, severity: c.severity, title: c.title, level: c.proof ? c.proof.level : null, ...(NEEDS_TRACE.includes(c.detector) && c.gain && c.gain.trace ? { trace: c.gain.trace } : {}) };
+    for (const c of all) if (!c.partOf) out.claims[c.id] = { status: c.status, severity: c.severity, title: c.title, level: c.proof ? c.proof.level : null, ...(c.rule ? { rule: true } : {}), ...(NEEDS_TRACE.includes(c.detector) && c.gain && c.gain.trace ? { trace: c.gain.trace } : {}) };
     out.totals = ledger(graph, all).totals;
     return out;
   }
@@ -2596,7 +2600,10 @@
       const was = a.claims[id];
       if (was && typeof was.level === "number" && typeof c.level === "number" && c.status !== "unchecked" && c.level < was.level) out.downgraded.push({ ...pick(id, c), from: PROOF[was.level], to: PROOF[c.level] });
     }
-    for (const [id, c] of Object.entries(a.claims)) if (bad(c) && !bad(b.claims[id])) out.fixed.push(pick(id, c));
+    for (const [id, c] of Object.entries(a.claims)) {
+      if (bad(c) && !bad(b.claims[id])) out.fixed.push(pick(id, c));
+      if (!b.claims[id] && (c.rule || c.level >= 3)) out.downgraded.push({ ...pick(id, c), from: PROOF[c.level] || "模型规则", to: "证据缺失" });
+    }
     // How the sums of what could be gained moved; only when the earlier run recorded them.
     if (a.totals && b.totals) out.totals = Object.keys(UNITS).filter((u) => (a.totals[u] || 0) !== (b.totals[u] || 0)).map((u) => ({ unit: u, name: UNITS[u], before: a.totals[u] || 0, after: b.totals[u] || 0 }));
     if (full(before) && full(after)) {

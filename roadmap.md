@@ -65,3 +65,11 @@ Streams: tests, dependencies, acceptance:
 
 Not done from that plan: guard cases are never struck off unless a `verifies` lists `rejects`; lockfiles other than package-lock.json are not read for duplicate versions
 
+
+Open-source finish:
+- [x] Public quick start, license, contribution, security and third-party notices
+- [x] Safe CLI, agent path, output isolation and honest --check baseline
+- [x] Zero-install CLI E2E and offline browser verification
+- [x] Clean reproducible package and CI platform matrix
+
+Local acceptance: Linux Node 22/24 CLI and Chromium file:// verified. macOS/Windows jobs are configured; remote CI execution is outside this sandbox.
