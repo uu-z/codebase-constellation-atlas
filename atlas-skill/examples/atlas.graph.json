@@ -2,8 +2,7 @@
  "meta": {
   "schema": "atlas.graph/3",
   "historyDays": 365,
-  "commit": "d4c3e4e3694f1580b1aec6c24a1e619cfc2fc194",
-  "dirty": true,
+  "commit": "c1de8af9abf67fecab46ebf454668ef214ef6cee",
   "project": "atlas-skill",
   "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构",
   "inputs": [
@@ -11,7 +10,7 @@
     "file": "atlas.collected.json",
     "by": "collect.cjs",
     "items": 27,
-    "digest": "d2e9177e3fb1"
+    "digest": "ed2ea32862b0"
    },
    {
     "file": "atlas.agent.json",
