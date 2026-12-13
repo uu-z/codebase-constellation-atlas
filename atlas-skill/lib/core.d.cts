@@ -63,6 +63,8 @@ export interface Claim {
   partOf?: string;
   parts?: string[];
   hits?: AlignmentHit[];
+  evidence?: { file: string; line?: number; note?: string }[];
+  fix?: string;
   detector?: string;
   /** Read off how the code is written and not confirmed by a trace or a person. */
   suspect?: boolean;

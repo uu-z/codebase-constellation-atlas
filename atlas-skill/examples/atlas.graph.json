@@ -2,15 +2,15 @@
  "meta": {
   "schema": "atlas.graph/3",
   "historyDays": 365,
-  "commit": "c1de8af9abf67fecab46ebf454668ef214ef6cee",
+  "commit": "cdc275f22828ddd559ca79c2d044b556765b81d3",
   "project": "atlas-skill",
   "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构",
   "inputs": [
    {
     "file": "atlas.collected.json",
     "by": "collect.cjs",
-    "items": 27,
-    "digest": "ed2ea32862b0"
+    "items": 97,
+    "digest": "1875287da9c2"
    },
    {
     "file": "atlas.agent.json",
@@ -19,50 +19,7 @@
     "digest": "3093c6946170"
    }
   ],
-  "generatedAt": "2026-12-13",
-  "previous": {
-   "generatedAt": "2026-12-13",
-   "commit": "72308334e3ec37bd83d6748fea3696a145b0353d",
-   "entities": 16,
-   "relations": 22,
-   "claims": {
-    "auto:hotspot:file:lib/core.cjs": {
-     "status": "refuted",
-     "severity": "critical",
-     "title": "lib/core.cjs：又复杂又常改"
-    },
-    "pd:medallion:forward": {
-     "status": "proved",
-     "severity": null,
-     "title": "数据只往下游流：铜 → 银 → 金"
-    },
-    "pd:medallion:no-skip": {
-     "status": "proved",
-     "severity": null,
-     "title": "金层只从银层取数，不直接碰铜层"
-    },
-    "pd:medallion:gate": {
-     "status": "proved",
-     "severity": null,
-     "title": "进入银层的数据都先过校验"
-    },
-    "pd:medallion:lineage": {
-     "status": "proved",
-     "severity": null,
-     "title": "银层和金层的产物都记得自己从哪来"
-    },
-    "pd:medallion:no-drop": {
-     "status": "proved",
-     "severity": null,
-     "title": "银层不丢数据：上游有的每一类都接住"
-    },
-    "pd:medallion:no-overwrite": {
-     "status": "proved",
-     "severity": null,
-     "title": "银层不无声改写铜层的实测值"
-    }
-   }
-  }
+  "generatedAt": "2026-12-13"
  },
  "layers": [],
  "entities": [
@@ -71,7 +28,7 @@
    "kind": "module",
    "name": "lib",
    "metrics": {
-    "loc": 1994,
+    "loc": 2500,
     "files": 1
    },
    "source": {
@@ -84,7 +41,7 @@
    "kind": "module",
    "name": "scripts",
    "metrics": {
-    "loc": 490,
+    "loc": 712,
     "files": 9
    },
    "attrs": {
@@ -101,9 +58,12 @@
    "name": "lib/core.cjs",
    "parent": "mod:lib",
    "metrics": {
-    "loc": 1994,
-    "complexity": 1307,
-    "churn": 5,
+    "loc": 2500,
+    "complexity": 1776,
+    "functions": 125,
+    "maxComplexity": 1692,
+    "maxDepth": 7,
+    "churn": 7,
     "authors": 1
    },
    "attrs": {
@@ -120,13 +80,26 @@
    "name": "scripts/atlas.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 65,
-    "complexity": 24,
-    "churn": 1,
+    "loc": 69,
+    "complexity": 30,
+    "functions": 2,
+    "maxComplexity": 2,
+    "maxDepth": 1,
+    "churn": 2,
     "authors": 1
    },
    "attrs": {
-    "lang": "cjs"
+    "lang": "cjs",
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 56
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 19
+     }
+    ]
    },
    "source": {
     "file": "scripts/atlas.cjs"
@@ -141,6 +114,7 @@
    "metrics": {
     "loc": 25,
     "complexity": 6,
+    "functions": 0,
     "churn": 3,
     "authors": 1
    },
@@ -158,13 +132,90 @@
    "name": "scripts/collect.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 186,
-    "complexity": 124,
-    "churn": 2,
+    "loc": 382,
+    "complexity": 308,
+    "functions": 7,
+    "maxComplexity": 18,
+    "maxDepth": 3,
+    "churn": 3,
     "authors": 1
    },
    "attrs": {
-    "lang": "cjs"
+    "lang": "cjs",
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 297
+     },
+     {
+      "kind": "nested-loop",
+      "line": 338
+     },
+     {
+      "kind": "nested-loop",
+      "line": 347
+     },
+     {
+      "kind": "nested-loop",
+      "line": 351
+     },
+     {
+      "kind": "nested-loop",
+      "line": 352
+     },
+     {
+      "kind": "nested-loop",
+      "line": 353
+     },
+     {
+      "kind": "nested-loop",
+      "line": 373
+     },
+     {
+      "kind": "nested-loop",
+      "line": 376
+     },
+     {
+      "kind": "nested-loop",
+      "line": 53
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 66
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 327
+     },
+     {
+      "kind": "nested-loop",
+      "line": 334
+     },
+     {
+      "kind": "nested-loop",
+      "line": 339
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 370
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 17
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 297
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 326
+     },
+     {
+      "kind": "loop-sort",
+      "line": 375
+     }
+    ]
    },
    "source": {
     "file": "scripts/collect.cjs"
@@ -179,6 +230,7 @@
    "metrics": {
     "loc": 22,
     "complexity": 10,
+    "functions": 0,
     "churn": 1,
     "authors": 1
    },
@@ -198,6 +250,7 @@
    "metrics": {
     "loc": 39,
     "complexity": 14,
+    "functions": 0,
     "churn": 3,
     "authors": 1
    },
@@ -217,6 +270,9 @@
    "metrics": {
     "loc": 10,
     "complexity": 1,
+    "functions": 1,
+    "maxComplexity": 1,
+    "maxDepth": 0,
     "churn": 1,
     "authors": 1
    },
@@ -234,13 +290,26 @@
    "name": "scripts/query.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 57,
-    "complexity": 38,
-    "churn": 1,
+    "loc": 79,
+    "complexity": 67,
+    "functions": 2,
+    "maxComplexity": 3,
+    "maxDepth": 1,
+    "churn": 3,
     "authors": 1
    },
    "attrs": {
-    "lang": "cjs"
+    "lang": "cjs",
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 78
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 38
+     }
+    ]
    },
    "source": {
     "file": "scripts/query.cjs"
@@ -255,6 +324,7 @@
    "metrics": {
     "loc": 26,
     "complexity": 9,
+    "functions": 0,
     "churn": 1,
     "authors": 1
    },
@@ -274,14 +344,2461 @@
    "metrics": {
     "loc": 60,
     "complexity": 27,
+    "functions": 0,
     "churn": 4,
     "authors": 1
    },
    "attrs": {
-    "lang": "cjs"
+    "lang": "cjs",
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 55
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 47
+     },
+     {
+      "kind": "nested-loop",
+      "line": 57
+     }
+    ]
    },
    "source": {
     "file": "scripts/validate.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#index@27",
+   "kind": "function",
+   "name": "index()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 27,
+    "complexity": 19,
+    "depth": 2,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 47
+     },
+     {
+      "kind": "nested-loop",
+      "line": 50
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 27
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#validate@60",
+   "kind": "function",
+   "name": "validate()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 133,
+    "complexity": 155,
+    "depth": 3,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 80
+     },
+     {
+      "kind": "nested-loop",
+      "line": 103
+     },
+     {
+      "kind": "nested-loop",
+      "line": 118
+     },
+     {
+      "kind": "nested-loop",
+      "line": 119
+     },
+     {
+      "kind": "nested-loop",
+      "line": 121
+     },
+     {
+      "kind": "nested-loop",
+      "line": 129
+     },
+     {
+      "kind": "nested-loop",
+      "line": 139
+     },
+     {
+      "kind": "nested-loop",
+      "line": 155
+     },
+     {
+      "kind": "nested-loop",
+      "line": 158
+     },
+     {
+      "kind": "nested-loop",
+      "line": 164
+     },
+     {
+      "kind": "nested-loop",
+      "line": 175
+     },
+     {
+      "kind": "nested-loop",
+      "line": 189
+     },
+     {
+      "kind": "nested-loop",
+      "line": 102
+     },
+     {
+      "kind": "nested-loop",
+      "line": 117
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 156
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 161
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 176
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 183
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 100
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 132
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 144
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 60
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#sccs@196",
+   "kind": "function",
+   "name": "sccs()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 22,
+    "complexity": 12,
+    "depth": 3,
+    "params": 2
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 196
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#runDetectors@221",
+   "kind": "function",
+   "name": "runDetectors()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 328,
+    "complexity": 255,
+    "depth": 4,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 245
+     },
+     {
+      "kind": "nested-loop",
+      "line": 273
+     },
+     {
+      "kind": "nested-loop",
+      "line": 295
+     },
+     {
+      "kind": "nested-loop",
+      "line": 325
+     },
+     {
+      "kind": "nested-loop",
+      "line": 326
+     },
+     {
+      "kind": "nested-loop",
+      "line": 350
+     },
+     {
+      "kind": "nested-loop",
+      "line": 360
+     },
+     {
+      "kind": "nested-loop",
+      "line": 381
+     },
+     {
+      "kind": "nested-loop",
+      "line": 382
+     },
+     {
+      "kind": "nested-loop",
+      "line": 433
+     },
+     {
+      "kind": "nested-loop",
+      "line": 491
+     },
+     {
+      "kind": "nested-loop",
+      "line": 537
+     },
+     {
+      "kind": "nested-loop",
+      "line": 241
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 244
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 247
+     },
+     {
+      "kind": "nested-loop",
+      "line": 247
+     },
+     {
+      "kind": "nested-loop",
+      "line": 268
+     },
+     {
+      "kind": "nested-loop",
+      "line": 271
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 271
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 274
+     },
+     {
+      "kind": "nested-loop",
+      "line": 275
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 275
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 276
+     },
+     {
+      "kind": "nested-loop",
+      "line": 277
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 281
+     },
+     {
+      "kind": "nested-loop",
+      "line": 292
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 293
+     },
+     {
+      "kind": "nested-loop",
+      "line": 294
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 297
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 298
+     },
+     {
+      "kind": "nested-loop",
+      "line": 300
+     },
+     {
+      "kind": "nested-loop",
+      "line": 304
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 308
+     },
+     {
+      "kind": "nested-loop",
+      "line": 310
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 323
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 324
+     },
+     {
+      "kind": "nested-loop",
+      "line": 338
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 347
+     },
+     {
+      "kind": "nested-loop",
+      "line": 347
+     },
+     {
+      "kind": "nested-loop",
+      "line": 362
+     },
+     {
+      "kind": "nested-loop",
+      "line": 363
+     },
+     {
+      "kind": "nested-loop",
+      "line": 365
+     },
+     {
+      "kind": "nested-loop",
+      "line": 367
+     },
+     {
+      "kind": "nested-loop",
+      "line": 368
+     },
+     {
+      "kind": "nested-loop",
+      "line": 370
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 371
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 384
+     },
+     {
+      "kind": "nested-loop",
+      "line": 386
+     },
+     {
+      "kind": "nested-loop",
+      "line": 388
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 439
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 453
+     },
+     {
+      "kind": "nested-loop",
+      "line": 453
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 485
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 487
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 490
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 491
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 497
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 506
+     },
+     {
+      "kind": "nested-loop",
+      "line": 509
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 510
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 511
+     },
+     {
+      "kind": "nested-loop",
+      "line": 552
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 569
+     },
+     {
+      "kind": "nested-loop",
+      "line": 569
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 576
+     },
+     {
+      "kind": "nested-loop",
+      "line": 576
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 259
+     },
+     {
+      "kind": "loop-sort",
+      "line": 372
+     },
+     {
+      "kind": "loop-sort",
+      "line": 383
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 221
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#dependents@597",
+   "kind": "function",
+   "name": "dependents()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 10,
+    "complexity": 5,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 602
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 597
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#tableGaps@609",
+   "kind": "function",
+   "name": "tableGaps()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 32,
+    "complexity": 14,
+    "depth": 4,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 619
+     },
+     {
+      "kind": "nested-loop",
+      "line": 622
+     },
+     {
+      "kind": "nested-loop",
+      "line": 628
+     },
+     {
+      "kind": "nested-loop",
+      "line": 613
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 614
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 620
+     },
+     {
+      "kind": "nested-loop",
+      "line": 620
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 632
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 609
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#mergeFindings@643",
+   "kind": "function",
+   "name": "mergeFindings()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 21,
+    "complexity": 14,
+    "depth": 3,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 650
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 652
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 658
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 643
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#mergeParts@672",
+   "kind": "function",
+   "name": "mergeParts()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 45,
+    "complexity": 31,
+    "depth": 6,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 685
+     },
+     {
+      "kind": "nested-loop",
+      "line": 687
+     },
+     {
+      "kind": "nested-loop",
+      "line": 698
+     },
+     {
+      "kind": "nested-loop",
+      "line": 701
+     },
+     {
+      "kind": "nested-loop",
+      "line": 682
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 706
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 672
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#parseExpr@721",
+   "kind": "function",
+   "name": "parseExpr()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 35,
+    "complexity": 19,
+    "depth": 2,
+    "params": 1
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 721
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#evalExpr@764",
+   "kind": "function",
+   "name": "evalExpr()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 23,
+    "complexity": 18,
+    "depth": 1,
+    "params": 2
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 764
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#machineModel@797",
+   "kind": "function",
+   "name": "machineModel()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 27,
+    "complexity": 23,
+    "depth": 3,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 809
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 797
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#explore@826",
+   "kind": "function",
+   "name": "explore()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 41,
+    "complexity": 18,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 849
+     },
+     {
+      "kind": "nested-loop",
+      "line": 852
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 826
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#checkInvariants@871",
+   "kind": "function",
+   "name": "checkInvariants()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 54,
+    "complexity": 40,
+    "depth": 5,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 906
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 894
+     },
+     {
+      "kind": "nested-loop",
+      "line": 904
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 904
+     },
+     {
+      "kind": "nested-loop",
+      "line": 908
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 908
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 899
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 900
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 910
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 920
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 871
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#claims@933",
+   "kind": "function",
+   "name": "claims()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 53,
+    "complexity": 48,
+    "depth": 4,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 957
+     },
+     {
+      "kind": "nested-loop",
+      "line": 962
+     },
+     {
+      "kind": "nested-loop",
+      "line": 970
+     },
+     {
+      "kind": "nested-loop",
+      "line": 938
+     },
+     {
+      "kind": "nested-loop",
+      "line": 951
+     },
+     {
+      "kind": "nested-loop",
+      "line": 961
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 963
+     },
+     {
+      "kind": "nested-loop",
+      "line": 968
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 970
+     },
+     {
+      "kind": "nested-loop",
+      "line": 978
+     },
+     {
+      "kind": "nested-loop",
+      "line": 980
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 933
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#paradigmRoles@990",
+   "kind": "function",
+   "name": "paradigmRoles()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 9,
+    "complexity": 6,
+    "depth": 1,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 994
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 997
+     },
+     {
+      "kind": "nested-loop",
+      "line": 997
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 990
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#paradigmContext@999",
+   "kind": "function",
+   "name": "paradigmContext()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 27,
+    "complexity": 22,
+    "depth": 3,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1002
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 999
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#alignment@1172",
+   "kind": "function",
+   "name": "alignment()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 19,
+    "complexity": 13,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1183
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1188
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1172
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#toTLA@1198",
+   "kind": "function",
+   "name": "toTLA()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 42,
+    "complexity": 15,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1214
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1214
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1217
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1228
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1198
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#simulator@1245",
+   "kind": "function",
+   "name": "simulator()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 55,
+    "complexity": 28,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1259
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1245
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#machineSlice@1303",
+   "kind": "function",
+   "name": "machineSlice()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 16,
+    "complexity": 14,
+    "depth": 1,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1315
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1303
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#layoutLayered@1334",
+   "kind": "function",
+   "name": "layoutLayered()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 126,
+    "complexity": 51,
+    "depth": 3,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1363
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1388
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1407
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1433
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1368
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1369
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1369
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1410
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1430
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1437
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1438
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1442
+     },
+     {
+      "kind": "loop-sort",
+      "line": 1411
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1334
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#layoutRings@1464",
+   "kind": "function",
+   "name": "layoutRings()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 52,
+    "complexity": 19,
+    "depth": 5,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1496
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1497
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1476
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1477
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1479
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1482
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1483
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1485
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1489
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1490
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1507
+     },
+     {
+      "kind": "loop-sort",
+      "line": 1486
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1464
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#squarify@1518",
+   "kind": "function",
+   "name": "squarify()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 31,
+    "complexity": 10,
+    "depth": 3,
+    "params": 5
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1528
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1539
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1530
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1532
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1536
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1518
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#finishGraph@1570",
+   "kind": "function",
+   "name": "finishGraph()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 15,
+    "complexity": 13,
+    "depth": 2,
+    "params": 4
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1579
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1570
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectGraph@1586",
+   "kind": "function",
+   "name": "projectGraph()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 65,
+    "complexity": 39,
+    "depth": 2,
+    "params": 4
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1591
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1605
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1626
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1646
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1586
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectCross@1672",
+   "kind": "function",
+   "name": "projectCross()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 17,
+    "complexity": 13,
+    "depth": 1,
+    "params": 4
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1672
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectRules@1690",
+   "kind": "function",
+   "name": "projectRules()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 13,
+    "complexity": 4,
+    "depth": 2,
+    "params": 4
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1698
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1690
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectTrace@1704",
+   "kind": "function",
+   "name": "projectTrace()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 16,
+    "complexity": 11,
+    "depth": 2,
+    "params": 4
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1704
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectScatter@1721",
+   "kind": "function",
+   "name": "projectScatter()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 10,
+    "complexity": 7,
+    "depth": 0,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1728
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1721
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectTreemap@1732",
+   "kind": "function",
+   "name": "projectTreemap()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 16,
+    "complexity": 15,
+    "depth": 2,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1742
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1737
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1732
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#run@1790",
+   "kind": "function",
+   "name": "run()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 16,
+    "complexity": 9,
+    "depth": 1,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1794
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1790
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#elementIds@1813",
+   "kind": "function",
+   "name": "elementIds()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 12,
+    "complexity": 12,
+    "depth": 3,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1815
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1817
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1813
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#objectScope@1833",
+   "kind": "function",
+   "name": "objectScope()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 8,
+    "complexity": 7,
+    "depth": 1,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1838
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1833
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#soleMachine@1852",
+   "kind": "function",
+   "name": "soleMachine()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 4,
+    "complexity": 8,
+    "depth": 0,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1854
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1852
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#objectViews@1875",
+   "kind": "function",
+   "name": "objectViews()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 18,
+    "complexity": 27,
+    "depth": 1,
+    "params": 2
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1875
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#projectObject@1893",
+   "kind": "function",
+   "name": "projectObject()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 41,
+    "complexity": 27,
+    "depth": 2,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1922
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1893
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#holders@1943",
+   "kind": "function",
+   "name": "holders()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 12,
+    "complexity": 12,
+    "depth": 1,
+    "params": 1
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1943
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#tree@1957",
+   "kind": "function",
+   "name": "tree()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 19,
+    "complexity": 14,
+    "depth": 1,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1968
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1957
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#lenses@1983",
+   "kind": "function",
+   "name": "lenses()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 17,
+    "complexity": 15,
+    "depth": 1,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1996
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1983
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#locate@2005",
+   "kind": "function",
+   "name": "locate()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 18,
+    "complexity": 23,
+    "depth": 1,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 2010
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2011
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2019
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2005
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#mapUnits@2026",
+   "kind": "function",
+   "name": "mapUnits()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 13,
+    "complexity": 10,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2031
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2034
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2032
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2037
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2026
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#home@2044",
+   "kind": "function",
+   "name": "home()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 55,
+    "complexity": 60,
+    "depth": 2,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 2079
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2048
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2071
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2072
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2075
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2086
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2044
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#lineage@2106",
+   "kind": "function",
+   "name": "lineage()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 22,
+    "complexity": 21,
+    "depth": 0,
+    "params": 2
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2106
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#describe@2141",
+   "kind": "function",
+   "name": "describe()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 41,
+    "complexity": 38,
+    "depth": 2,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2170
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2170
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2175
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2141
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#impact@2184",
+   "kind": "function",
+   "name": "impact()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 16,
+    "complexity": 11,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 2197
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2190
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2184
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#diff@2215",
+   "kind": "function",
+   "name": "diff()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 20,
+    "complexity": 23,
+    "depth": 2,
+    "params": 3
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2215
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#ledger@2244",
+   "kind": "function",
+   "name": "ledger()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 12,
+    "complexity": 20,
+    "depth": 1,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2245
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2249
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2251
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2251
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2253
+     },
+     {
+      "kind": "loop-sort",
+      "line": 2249
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2244
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#bridge@2271",
+   "kind": "function",
+   "name": "bridge()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 25,
+    "complexity": 35,
+    "depth": 1,
+    "params": 1
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2271
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#pageOf@2306",
+   "kind": "function",
+   "name": "pageOf()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 18,
+    "complexity": 22,
+    "depth": 1,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2316
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2306
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#panoramaOf@2356",
+   "kind": "function",
+   "name": "panoramaOf()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 73,
+    "complexity": 69,
+    "depth": 2,
+    "params": 5
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 2361
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2402
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2406
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2359
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2369
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2377
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2420
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2426
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2356
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#threadsOf@2434",
+   "kind": "function",
+   "name": "threadsOf()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 28,
+    "complexity": 20,
+    "depth": 2,
+    "params": 4
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 2453
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2456
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2441
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2443
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2443
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2444
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2444
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2447
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2448
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2450
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2451
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2453
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2457
+     },
+     {
+      "kind": "nested-loop",
+      "line": 2459
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2459
+     },
+     {
+      "kind": "loop-sort",
+      "line": 2458
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2434
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#dossier@2468",
+   "kind": "function",
+   "name": "dossier()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 103,
+    "complexity": 110,
+    "depth": 2,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2476
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2507
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2520
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2500
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2563
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2569
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2468
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#add@225",
+   "kind": "function",
+   "name": "add()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 10,
+    "complexity": 16,
+    "depth": 1,
+    "params": 8
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 229
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 225
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#primary@735",
+   "kind": "function",
+   "name": "primary()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 10,
+    "complexity": 10,
+    "depth": 1,
+    "params": 0
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 735
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#push@833",
+   "kind": "function",
+   "name": "push()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 9,
+    "complexity": 4,
+    "depth": 1,
+    "params": 4
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 837
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 833
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#fromDetectors@1071",
+   "kind": "function",
+   "name": "fromDetectors()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 5,
+    "complexity": 5,
+    "depth": 0,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1074
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1071
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#place@1416",
+   "kind": "function",
+   "name": "place()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 14,
+    "complexity": 6,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1423
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1428
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1416
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#count@1827",
+   "kind": "function",
+   "name": "count()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 1,
+    "complexity": 4,
+    "depth": 0,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1827
+     },
+     {
+      "kind": "loop-sort",
+      "line": 1827
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1827
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#link@2152",
+   "kind": "function",
+   "name": "link()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 11,
+    "complexity": 10,
+    "depth": 1,
+    "params": 1
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2152
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#place@2282",
+   "kind": "function",
+   "name": "place()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 8,
+    "complexity": 12,
+    "depth": 0,
+    "params": 2
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2282
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#near@2485",
+   "kind": "function",
+   "name": "near()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 12,
+    "complexity": 10,
+    "depth": 1,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2488
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2485
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#check@1040",
+   "kind": "function",
+   "name": "check()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 10,
+    "complexity": 3,
+    "depth": 1,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1044
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1045
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1040
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#check@1139",
+   "kind": "function",
+   "name": "check()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 9,
+    "complexity": 6,
+    "depth": 1,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1143
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1144
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1139
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#check@1155",
+   "kind": "function",
+   "name": "check()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 11,
+    "complexity": 6,
+    "depth": 1,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1162
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1159
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1155
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#violations@1292",
+   "kind": "function",
+   "name": "violations()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 6,
+    "complexity": 3,
+    "depth": 0,
+    "params": 0
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1294
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1292
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:scripts/collect.cjs#walk@28",
+   "kind": "function",
+   "name": "walk()",
+   "parent": "file:scripts/collect.cjs",
+   "metrics": {
+    "loc": 12,
+    "complexity": 10,
+    "depth": 2,
+    "params": 1
+   },
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 28
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:scripts/collect.cjs#maskJs@82",
+   "kind": "function",
+   "name": "maskJs()",
+   "parent": "file:scripts/collect.cjs",
+   "metrics": {
+    "loc": 16,
+    "complexity": 18,
+    "depth": 3,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 91
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 87
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 88
+     }
+    ]
+   },
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 82
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:scripts/collect.cjs#complexity@43",
+   "kind": "function",
+   "name": "complexity()",
+   "parent": "file:scripts/collect.cjs",
+   "metrics": {
+    "loc": 4,
+    "complexity": 17,
+    "depth": 0,
+    "params": 1
+   },
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 43
    },
    "origin": "observed"
   },
@@ -447,7 +2964,7 @@
    "to": "file:lib/core.cjs",
    "source": {
     "file": "scripts/query.cjs",
-    "line": 9
+    "line": 10
    },
    "origin": "observed"
   },
@@ -506,6 +3023,36 @@
    "label": "4 次",
    "attrs": {
     "count": 4,
+    "imports": true
+   },
+   "source": {
+    "file": "lib/core.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "co:lib/core.cjs~scripts/collect.cjs",
+   "kind": "cochange",
+   "from": "file:lib/core.cjs",
+   "to": "file:scripts/collect.cjs",
+   "label": "3 次",
+   "attrs": {
+    "count": 3,
+    "imports": false
+   },
+   "source": {
+    "file": "lib/core.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "co:lib/core.cjs~scripts/query.cjs",
+   "kind": "cochange",
+   "from": "file:lib/core.cjs",
+   "to": "file:scripts/query.cjs",
+   "label": "3 次",
+   "attrs": {
+    "count": 3,
     "imports": true
    },
    "source": {
