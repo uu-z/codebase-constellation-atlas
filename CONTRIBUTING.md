@@ -5,7 +5,7 @@
 ## 验证
 
 ```sh
-node --test atlas-skill/test/cli-e2e.test.cjs
+node --test atlas-skill/test/cli-e2e.test.cjs atlas-skill/test/install.test.cjs
 bun install
 bunx vitest run --maxWorkers=2
 ```
@@ -14,4 +14,4 @@ bunx vitest run --maxWorkers=2
 
 新规则需具体输入与失败断言；脚本不运行被分析项目的测试。提交时附环境、复现步骤、验证结果和证据边界，不把静态推断写成实测。
 
-打包：`python3 atlas-skill/scripts/pack.py --out /tmp/atlas-skill.zip`。解压到干净目录，重新执行 README 的示例与 CLI 测试。
+源码打包：`python3 atlas-skill/scripts/pack.py --format source --out /tmp/atlas-source.zip`。可安装 skill 打包：`python3 atlas-skill/scripts/pack.py --format skill --out /tmp/atlas-agent-skill.zip`。解压到干净目录，重新执行 README 的示例与 CLI 测试。

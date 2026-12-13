@@ -17,3 +17,13 @@
 - 其他浏览器、全部助手平台、全部语言与超大仓库：没有全覆盖保证。
 - 不执行被分析项目的测试，不运行 TLC，不自动生成可运行业务测试，不把模型检查当作代码证明。
 - 真实性能依赖用户提供的轨迹；虚构示例不作为实测证据。
+
+## Portable agent-skill release
+
+The archive places `SKILL.md` directly under `atlas/`, with its scripts, core, template, schema and references. English first-run instructions resolve scripts from the installed skill, not the target project's working directory. Existing CLI and offline labels remain Chinese.
+
+Installation is tested without runtime packages: discover the manifest, install in a skills parent directory, analyze a separate repository, query its generated graph and rerun acceptance. Existing destinations and source-overlapping paths are refused. The downloadable package is not an already-activated skill or a public marketplace listing.
+
+Archify alignment is an independent, engineering-focused positioning, not a complete feature-superset claim. Comparison basis and known presentation/language differences are in `reference/archify.md`.
+
+Verified for this release: all 18 CLI/installation tests pass on Linux Node 24; the four new installation tests also pass on Node 22. The actual skill ZIP was extracted, installed into a separate host directory, and used to generate and browse offline output with zero external requests and zero uncaught page errors. Existing 115 regression tests pass. No claim is made that a named third-party agent host has been exercised.

@@ -13,3 +13,6 @@ The project-wide rules are in the root `AGENTS.md`; these are the ones that only
 - "Fixed" is decided by `acceptance()`, never by a claim disappearing: a refuted rule also needs a pinning test, and a finding measured on a trace that was not collected again is `undecided`. `--check` fails on new violations, weakened rules, downgraded proof or unmet goals.
 - Entity ids must not contain line numbers, or shifting lines would read as one problem fixed and another added.
 - Scripts never run the project's tests and never touch the network; coverage and audit data are read only from reports already in the repository.
+
+- Release packaging uses `scripts/pack.py`: source mode keeps repository paths; skill mode puts SKILL.md and runtime directly under atlas/ for discovery without website dependencies.
+- Resolve runtime scripts from the installed SKILL.md directory, never the analyzed project; installation copies a fixed payload and refuses existing targets to protect user data.

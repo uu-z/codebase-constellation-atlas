@@ -53,4 +53,4 @@ use the editor.
 
 - CLI scripts share `scripts/cli.cjs` for parsing, input validation and safe writes; the launcher stages every output before publishing so failed generation preserves the last valid snapshot.
 - CLI E2E uses Node's built-in test runner and offline browser E2E uses development-only Python Playwright; user execution stays dependency-free.
-- Release packaging is an allowlisted deterministic ZIP built by `scripts/pack.py`; website code is excluded because the skill is the standalone product.
+- Portable skill packaging and installation rules live in `atlas-skill/AGENTS.md`.

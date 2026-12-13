@@ -1,4 +1,5 @@
 """Developer E2E: generate real artifacts, open file://, forbid network, drive UI."""
+import argparse
 import asyncio
 import json
 import subprocess
@@ -6,7 +7,9 @@ import tempfile
 from pathlib import Path
 from playwright.async_api import async_playwright
 
-ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument('--skill-root', type=Path, default=Path(__file__).resolve().parents[1])
+ROOT = parser.parse_args().skill_root.resolve()
 
 async def main():
     with tempfile.TemporaryDirectory(prefix='atlas-offline-') as tmp:

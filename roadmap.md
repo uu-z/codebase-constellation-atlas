@@ -73,3 +73,9 @@ Open-source finish:
 - [x] Clean reproducible package and CI platform matrix
 
 Local acceptance: Linux Node 22/24 CLI and Chromium file:// verified. macOS/Windows jobs are configured; remote CI execution is outside this sandbox.
+
+Agent skill release:
+- [x] Portable atlas/SKILL.md archive and English skill entry point
+- [x] Dependency-free installer with safe destination handling
+- [x] Installed skill first-run test and verified downloadable release
+- [x] Align public positioning with Archify as the enhanced agent-skill alternative, with evidence-backed comparison

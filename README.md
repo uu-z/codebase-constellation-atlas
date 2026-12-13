@@ -1,99 +1,97 @@
-# Atlas · 项目的全景投影 OS
+# Atlas — the project's panoramic projection OS
 
-把代码仓库采集成一份有出处的图谱，再从同一份事实查看架构、复杂度、性能疑点、测试缺口、依赖、规则和验收。目录是入口，不需要先选择图表类型。
+**An engineering-focused, enhanced alternative to Archify, delivered as an agent skill.** Install once, ask your agent to understand a repository, and get a source-backed offline workspace—not a pile of separate diagrams.
 
-**核心完全本地：无需账号、API 密钥、云服务或 npm 安装。** 产品在 `atlas-skill/`，网站代码只用于预览。
+One graph connects architecture, performance, complexity, tests, dependencies, model behavior, and repair acceptance. Atlas is independent of Archify; it extends the project-analysis loop, not every Archify feature. [Comparison and boundaries](atlas-skill/reference/archify.md).
 
-## 环境
+## Install the agent skill
 
-- Node.js **22 或 24**（`node --version`）。
-- Git 可选：有提交历史时补充改动次数；没有 Git 或没有历史时仍可采集。
-- 现代浏览器，直接打开生成的 HTML，断网也能使用。
-- 自动引用解析主要支持 JS / TS / Python；其他列出的代码语言只有文件清单和基础度量，语义关系需助手补充。
+Download **atlas-agent-skill.zip** and extract it. It contains `atlas/SKILL.md` at the skill root, with all runtime scripts and references bundled.
 
-## 三分钟看示例
+Ask your agent:
 
-下载仓库 ZIP 并解压，在仓库根目录执行：
+> Install the Atlas skill from this extracted atlas directory into your supported skills directory. Then use Atlas to analyze the current repository, generate its offline panorama, inspect high-value problems, and report testing and acceptance gaps.
+
+The included installer needs only Node.js **22 or 24**:
+
+```sh
+node atlas/scripts/install.cjs --target "/path/to/your/agent/skills"
+```
+
+Use the parent directory your agent recognizes; the installer creates `<target>/atlas` and refuses existing installations. Reload your agent's skills if needed. No npm installation, cloud account, API key, server or website is required. Git is optional.
+
+This is a downloadable skill, not an already-published marketplace listing. Your agent must support SKILL.md discovery; we do not claim to have tested every agent host.
+
+## One request, first result
+
+From the project you want analyzed:
+
+> Use Atlas to understand this repository. Generate the project panorama, inspect architecture, N+1 and complexity hotspots, dependencies and reinvented utilities, test gaps, and repair acceptance. Enrich the graph from real code; do not invent measurements or run the project's code.
+
+The agent runs the bundled launcher, reads actual source for semantic facts, updates the graph, and returns **`atlas-output/atlas.html`**. Double-click it. Search an object, open its dossier, inspect who uses it, what flows through it, and what a change reaches. Runnable state-machine models can be simulated and counterexamples replayed.
+
+Generated files:
+
+- `atlas-output/atlas.collected.json`: bronze, static collection.
+- `atlas.agent.json` at the project root: bronze, agent-supplied facts with sources.
+- `atlas-output/atlas.graph.json`: validated silver graph.
+- `atlas-output/atlas.html`: offline gold projection.
+
+Do not edit generated conclusions. Update source-backed bronze fragments and rebuild.
+
+## What is enhanced
+
+- **Panoramic understanding:** a directory of project objects and cross-relation dossiers, not chart-type navigation.
+- **High-value engineering work:** N+1 and algorithm-cost suspicions, complexity/change-cost hotspots, measured-trace findings, and gain/effort rankings in real units.
+- **Testing:** source-linked tests, existing coverage reports, named rules and transitions, missing protection and model-derived test plans.
+- **Dependencies:** declared/used libraries, replacement impact, and confirmed opportunities to reuse established libraries.
+- **Behavior and acceptance:** guarded simulation, exhaustive model checks within bounds, counterexamples, scenarios, before/after evidence and failing acceptance gates.
+- **Medallion pipeline:** seven streams share bronze → silver → gold, one graph and one evidence ladder.
+
+Archify also has explainer pages, story/video exports and PR/MR walkthroughs that Atlas does not replicate. See the comparison rather than treating “enhanced” as a universal superset claim.
+
+## Manual use from the source repository
+
+The source checkout keeps runtime in `atlas-skill/`. These commands work without installing the skill:
+
+```sh
+node atlas-skill/scripts/atlas.cjs "/path/to/project" --out "/path/to/project/atlas-output"
+node atlas-skill/scripts/query.cjs "/path/to/project/atlas-output/atlas.graph.json" --top --json
+```
+
+From an installed skill, replace `atlas-skill/scripts` with the absolute installed `atlas/scripts` path. Never resolve bundled scripts relative to the target project's working directory.
+
+For a fictional demo:
 
 ```sh
 node atlas-skill/scripts/build.cjs atlas-skill/examples/shopcore.graph.json -o atlas-demo.html
 ```
 
-双击 `atlas-demo.html`。从首页进入对象档案，搜索对象，查看结论；打开订单状态机即可运行模型、重放反例。
-
-`shopcore` 是虚构演示，不是实测项目。`zustand` 是固定提交的采集示例，详见 [第三方说明](atlas-skill/THIRD_PARTY.md)。
-
-## 分析自己的仓库
-
-从下载的 Atlas 根目录运行，把 `../my-project` 换成你的仓库路径（带空格时加引号）：
+For change investigation:
 
 ```sh
-node atlas-skill/scripts/atlas.cjs ../my-project --out ../atlas-output
+node atlas-skill/scripts/query.cjs "/path/to/project/atlas-output/atlas.graph.json" "src/example.ts" impact --json
+node atlas-skill/scripts/query.cjs "/path/to/project/atlas-output/atlas.graph.json" "src/example.ts" tests --json
+node atlas-skill/scripts/atlas.cjs "/path/to/project" --out "/path/to/project/atlas-output" --check
 ```
 
-输出目录包含 `atlas.collected.json`（原始采集）、`atlas.graph.json`（校验后的事实）、`atlas.html`（离线投影）。双击 HTML 即可；页面也支持拖入合格的图谱 JSON。
+Use actual collected ids or file paths. Queries support `about`, `impact`, `rules`, `model`, `accept`, `tests`, `deps`, and `--top`. Establish a normal baseline **before** editing and checking. First checks without a baseline fail. Unmet/undecidable goals, new violations, weakened guarantees and downgraded evidence also fail. Without declared goals, a passing check means the three gates passed—not that every historical issue is fixed.
 
-不写 `--out` 时输出到被分析仓库。第二次运行读取上一份图谱，显示变化；输出目录应专用于 Atlas，不要把要分析的代码放进去。
+## Boundaries
 
-脚本**不运行目标项目代码或测试，不联网**。没有覆盖率报告、性能轨迹或模型，就如实留空；不能自动从任意代码推导完整业务状态机。
+Static import analysis focuses on JS/TS/Python; other supported source languages have limited collection. No existing report, trace or model means an empty stream, not success. Static N+1, O(n²), dead-code and wheel hits need confirmation. No invented ROI or timing.
 
-## 让编程助手补齐业务事实
+Scripts do not run the analyzed project's tests, builds, installs or code, and do not fetch remote data. Test plans are framework-neutral steps, not executable tests. Simulation and invariant checks concern a graph model, not proof of real code. CLI and offline-page labels currently remain Chinese; the skill's first-run instructions are English. Graphs can disclose private paths or architecture; review before sharing.
 
-给你已有的编程助手这段指令（替换目录）：
-
-> 读取 Atlas 包里的 atlas-skill/SKILL.md，按流程分析我的项目。先运行 scripts/atlas.cjs，读懂需要补充的代码，把状态机、规则、测试标注、验收场景和确认的问题写到我的项目根目录 atlas.agent.json。每条带出处，不编耗时或证据；重新合并后汇报收益榜和未走通的流。
-
-助手执行命令时必须使用 Atlas 包的实际脚本路径。没有专属平台插件依赖；未宣称验证所有助手产品。
-
-默认读取 **目标仓库根目录** 的 `atlas.agent.json`，与输出目录无关。也可以显式指定片段（优先于默认）：
-
-```sh
-node atlas-skill/scripts/atlas.cjs ../my-project --out ../atlas-output --agent ../my-project/atlas.agent.json
-```
-
-片段格式、测试标注、规则与模型说明见 [技能流程](atlas-skill/SKILL.md) 和 [图谱参考](atlas-skill/reference/graph.md)。不要手改银层图谱或生成页面。
-
-## 改动之前与之后
-
-```sh
-node atlas-skill/scripts/query.cjs ../atlas-output/atlas.graph.json --top
-node atlas-skill/scripts/query.cjs ../atlas-output/atlas.graph.json src/example.ts impact
-node atlas-skill/scripts/query.cjs ../atlas-output/atlas.graph.json src/example.ts tests
-node atlas-skill/scripts/atlas.cjs ../my-project --out ../atlas-output --check
-```
-
-查询对象可以是图谱 id 或已采集文件路径；不在图谱中的路径会明确报错。支持 `about / impact / rules / model / accept / tests / deps`，加 `--json` 返回结构化结果。
-
-**先普通运行建立基线，再修改后 `--check`。** 首次 `--check` 没有基线会非零退出；目标未达成或无法判定、新增违反、保证变弱、证据降级也非零退出。没有声明目标时，检查的是三条总闸，并不表示所有历史问题都已解决。需要验收具体问题时，在片段声明 `goals`。
-
-```sh
-node atlas-skill/scripts/tests.cjs atlas-skill/examples/shopcore.graph.json sm:order
-node atlas-skill/scripts/simulate.cjs atlas-skill/examples/shopcore.graph.json sm:order -o order.sim.html
-node atlas-skill/scripts/export-tla.cjs atlas-skill/examples/shopcore.graph.json sm:order -o Order.tla
-```
-
-这些是模型推导的清单、仿真和导出，不是可运行业务测试，也不是对真实代码的形式化证明。TLA+ 导出不运行 TLC。
-
-## 常见情况
-
-- `--help`：每条命令都提供参数说明。错误参数退出码 2；读取、校验、写入和验收失败退出码 1。
-- 没有代码文件：明确失败；检查目标路径和支持语言。
-- 片段 JSON 不合格：修正铜层后重跑；旧有效图谱与页面不会因生成失败被覆盖。
-- 没有历史：仍能看结构；无法给出依赖历史的改动成本。
-- 复制被浏览器禁止：会显示可手动选择的文本。
-- 静态 N+1 / O(n²) / 造轮子只是疑点；确认或实测之前不给虚构收益。
-- 图谱、HTML 和日志可能含内部文件路径与架构，请先审查再公开。
-
-## 开发与验证
-
-用户运行不需要这些依赖。开发者可执行：
+## Development and releases
 
 ```sh
 node --test atlas-skill/test/cli-e2e.test.cjs
+node --test atlas-skill/test/install.test.cjs
+python3 atlas-skill/scripts/pack.py --format skill --out /tmp/atlas-agent-skill.zip
+python3 atlas-skill/scripts/pack.py --format source --out /tmp/atlas-source.zip
 ```
 
-内核回归用仓库根目录的开发依赖：`bun install`，然后 `bunx vitest run --maxWorkers=2`。离线浏览器回归需要 Python 3 和 Playwright，命令是 `python3 atlas-skill/test/offline-e2e.py`（安装步骤见贡献说明）。
+Packaging uses Python 3 only for release development; installing and running the skill use Node only. Developer core tests use `bun install` then `bunx vitest run --maxWorkers=2`. Offline browser tests use Python Playwright; see [contribution instructions](CONTRIBUTING.md).
 
-打包：`python3 atlas-skill/scripts/pack.py --out /tmp/atlas-skill.zip`。发布包只包含核心技能与使用说明，不含网站依赖。测试和平台矩阵见 `.github/workflows/atlas.yml`；只有已运行的结果才算已验证。
-
-[已执行的验收与边界](atlas-skill/ACCEPTANCE.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [MIT 许可](LICENSE)
+[Skill entry](atlas-skill/SKILL.md) · [Installation](atlas-skill/README.md) · [Graph reference](atlas-skill/reference/graph.md) · [Acceptance](atlas-skill/ACCEPTANCE.md) · [Third-party notices](atlas-skill/THIRD_PARTY.md) · [Security](SECURITY.md) · [MIT License](LICENSE)

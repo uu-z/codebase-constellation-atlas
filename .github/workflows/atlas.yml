@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: node --test atlas-skill/test/cli-e2e.test.cjs
+      - run: node --test atlas-skill/test/cli-e2e.test.cjs atlas-skill/test/install.test.cjs
   offline:
     runs-on: ubuntu-latest
     steps:
@@ -34,6 +34,17 @@ jobs:
           python -m zipfile -e "$RUNNER_TEMP/atlas-skill.zip" "$RUNNER_TEMP/release"
           node --test "$RUNNER_TEMP/release/atlas/atlas-skill/test/cli-e2e.test.cjs"
           python "$RUNNER_TEMP/release/atlas/atlas-skill/test/offline-e2e.py"
+      - name: Build and test portable agent skill
+        shell: bash
+        run: |
+          python atlas-skill/scripts/pack.py --format skill --out "$RUNNER_TEMP/atlas-agent-skill.zip"
+          python -m zipfile -e "$RUNNER_TEMP/atlas-agent-skill.zip" "$RUNNER_TEMP/skill-release"
+          node "$RUNNER_TEMP/skill-release/atlas/scripts/install.cjs" --target "$RUNNER_TEMP/installed-skills"
+          python atlas-skill/test/offline-e2e.py --skill-root "$RUNNER_TEMP/installed-skills/atlas"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-agent-skill
+          path: ${{ runner.temp }}/atlas-agent-skill.zip
   kernel:
     runs-on: ubuntu-latest
     steps:
