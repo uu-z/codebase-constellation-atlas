@@ -7,13 +7,13 @@
 (function (root) {
   "use strict";
 
-  const SCHEMA = "atlas.graph/3";
-  const SCHEMAS = ["atlas.graph/1", "atlas.graph/2", SCHEMA];
+  const SCHEMA = "atlas.graph/4";
+  const SCHEMAS = ["atlas.graph/1", "atlas.graph/2", "atlas.graph/3", SCHEMA];
   const ORDER = { critical: 0, warn: 1, info: 2 };
   /* Where a measure starts to count as a problem. A graph can override any of them in meta.thresholds. */
-  const THRESHOLDS = { complexity: 15, depth: 5, functionLoc: 80, repeat: 5, slowShare: 0.3, serialShare: 0.2, fanIn: 8, godLoc: 300, chain: 6, shotgunModules: 3, duplicateLines: 8, listed: 12 };
+  const THRESHOLDS = { complexity: 15, depth: 5, functionLoc: 80, repeat: 5, slowShare: 0.3, serialShare: 0.2, fanIn: 8, godLoc: 300, chain: 6, shotgunModules: 3, duplicateLines: 8, listed: 12, thinUses: 2, scatterFiles: 8, scatterModules: 3 };
   const limits = (graph) => ({ ...THRESHOLDS, ...((graph.meta || {}).thresholds || {}) });
-  const UNITS = { ms: "省时间", change: "降改动成本", lines: "可删代码", objects: "缩小波及面" };
+  const UNITS = { ms: "省时间", change: "降改动成本", lines: "可删代码", objects: "缩小波及面", unguarded: "没有保护的高风险地带", reuse: "可以交给现成库的代码" };
   const BASES = { measured: "实测", computed: "由代码算出", estimated: "估计" };
   const fmtTime = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)}s` : `${Math.round(ms)}ms`);
 
@@ -146,6 +146,36 @@
       if (v.expr !== undefined && v.expr !== "") tryExpr(v.expr, `规则 ${v.id} 的 expr`);
       needSource(v, `规则 ${v.id}`);
     }
+    const invIds = new Set((graph.invariants || []).map((v) => v.id));
+    const transIds = new Set((graph.relations || []).filter((r) => r.kind === "transition").map((r) => r.id));
+    for (const sc of graph.scenarios || []) {
+      claim(sc.id, "验收场景");
+      if (!sc.name) err(`验收场景 ${sc.id} 需要 name`);
+      if (!ents.has(sc.machine)) err(`验收场景 ${sc.id} 的 machine 不存在：${sc.machine}`);
+      if (!Array.isArray(sc.steps) || !sc.steps.every((x) => typeof x === "string")) err(`验收场景 ${sc.id} 的 steps 必须是动作名称的数组`);
+      if (typeof sc.expect !== "string" || !sc.expect) err(`验收场景 ${sc.id} 需要 expect（走完后应当成立的条件）`);
+      else tryExpr(sc.expect, `验收场景 ${sc.id} 的 expect`);
+      needSource(sc, `验收场景 ${sc.id}`);
+    }
+    const scIds = new Set((graph.scenarios || []).map((x) => x.id));
+    for (const r of graph.relations || []) {
+      if (r.kind !== "verifies") continue;
+      const a = r.attrs || {};
+      for (const x of a.rules || []) if (!invIds.has(x)) err(`关系 ${r.id} 说它验证规则 ${x}，但图谱里没有这条规则`);
+      for (const x of [...(a.transitions || []), ...(a.rejects || [])]) if (!transIds.has(x)) err(`关系 ${r.id} 说它走过流转 ${x}，但图谱里没有这条流转`);
+      for (const x of a.scenarios || []) if (!scIds.has(x)) err(`关系 ${r.id} 说它对应验收场景 ${x}，但图谱里没有这个场景`);
+    }
+    for (const e of graph.entities || []) {
+      const c = (e.metrics || {}).coverage;
+      if (c === undefined) continue;
+      // A coverage figure is only as good as the report it was read from.
+      if (typeof c !== "number" || c < 0 || c > 1) err(`${e.id} 的 metrics.coverage 必须是 0 到 1 之间的数`);
+      else if (!(e.attrs || {}).coverageFrom) err(`${e.id} 写了覆盖率，就必须用 attrs.coverageFrom 写明读自哪份报告`);
+    }
+    for (const g of graph.goals || []) {
+      claim(g.id, "目标");
+      if (typeof g.claim !== "string" || !g.claim) err(`目标 ${g.id} 需要 claim（要解决的那条结论的 id）`);
+    }
     for (const p of graph.paradigms || []) {
       claim(p.id, "范式");
       const def = PARADIGMS[p.paradigm];
@@ -185,6 +215,7 @@
     }
     if (!errors.length) {
       for (const f of mergeFindings(graph)) if (f.unconfirmed) warnings.push(`发现 ${f.id} 声称来自检测器 ${f.detector}，但检测器没有在图谱里算出它`);
+      for (const x of runScenarios(graph)) if (x.status === "unchecked") warnings.push(`验收场景 ${x.id} 未检查：${x.reason}`);
       for (const c of checkInvariants(graph)) if (c.status === "unchecked") warnings.push(`规则 ${c.id} 未检查：${c.reason}`);
       for (const a of alignment(graph)) for (const r of a.rules) if (r.status === "unchecked") warnings.push(`${a.name}的“${r.name}”未检查：${r.reason}`);
       for (const c of graph.meta.conflicts || []) warnings.push(`合并时 ${c.from} 想改写脚本实测的 ${c.id} 的 ${c.field}（${JSON.stringify(c.kept)} → ${JSON.stringify(c.rejected)}），已保留实测值`);
@@ -591,6 +622,98 @@
       add("deep-chain", "info", "坏范式", chain, `依赖链有 ${chain.length} 层：${names(chain).join(" → ")}`, "最上面的模块要穿过这么多层才到最底层。最底层的一个改动要一层层传上来，定位问题时也要一层层往下找。", "看看中间有没有只做转发的层，可以合并或跳过。",
         { gain: { value: chain.length, unit: "objects", basis: "computed", text: `${chain.length} 层` } });
     }
+
+    /* ---- the test stream: what ties the code, and the model of it, to something that runs ---- */
+    // Judged only where tests were collected at all; a graph without them says so in streams(), not here.
+    const verifies = relsOf(graph, ["verifies"]);
+    if (verifies.length) {
+      const guarded = new Set(verifies.map((r) => r.to));
+      const isGuarded = (f) => guarded.has(f.id) || kids(ix, f.id).some((c) => guarded.has(c.id));
+      const bare = ofKind(graph, ["file"]).filter((f) => !isTestCode(f) && f.metrics && f.metrics.churn > 0 && f.metrics.complexity >= T.complexity && !isGuarded(f) && !(f.metrics.coverage > 0))
+        .sort((a, b) => b.metrics.complexity * b.metrics.churn - a.metrics.complexity * a.metrics.churn).slice(0, T.listed);
+      for (const f of bare) {
+        add("untested-hotspot", f.metrics.complexity >= T.complexity * 2 ? "warn" : "info", "测试", [f.id], `${f.name}：没有任何测试引用它`,
+          `复杂度 ${f.metrics.complexity}、近期改了 ${f.metrics.churn} 次，而采集到的测试没有一个引用这个文件。每次改动都没有东西告诉你有没有改坏。`,
+          "先为它现有的行为补上测试，再去改它。",
+          { gain: { value: f.metrics.complexity * f.metrics.churn, unit: "unguarded", basis: "computed", text: `复杂度 ${f.metrics.complexity} × 改动 ${f.metrics.churn} 次` }, effort: { files: 1 } });
+      }
+      for (const e of ofKind(graph, ["function"])) {
+        const m = e.metrics || {};
+        if (m.coverage !== 0 || isTestCode(e) || !(m.complexity >= T.complexity)) continue;
+        const churn = churnOf(e);
+        add("uncovered-function", "warn", "测试", [e.id], `${e.name} 一行都没有被测试跑到`,
+          `覆盖率报告（${(e.attrs || {}).coverageFrom}）里，这个函数没有一行被执行过，而它的复杂度是 ${m.complexity}。`, "为它的主要分支各补一条测试。",
+          { gain: { value: m.complexity * Math.max(1, churn), unit: "unguarded", basis: "computed", text: churn ? `复杂度 ${m.complexity} × 改动 ${churn} 次` : `复杂度 ${m.complexity}` }, effort: { files: 1 } });
+      }
+      const skipped = ofKind(graph, ["file"]).filter((f) => (f.metrics || {}).skipped > 0);
+      if (skipped.length) {
+        const n = skipped.reduce((sum, f) => sum + f.metrics.skipped, 0);
+        add("skipped-tests", "info", "测试", skipped.map((f) => f.id), `${n} 条测试被跳过，分布在 ${skipped.length} 个文件里`,
+          `被跳过的测试不会失败，也就什么都不保证：${skipped.slice(0, 4).map((f) => `${f.name}（${f.metrics.skipped} 条）`).join("、")}${skipped.length > 4 ? " 等" : ""}。`, "逐条确认：还有用就恢复，没用就删掉。");
+      }
+      // Rules are checked against the model; only a test says the code still behaves like the model.
+      const pinned = new Set(verifies.flatMap((r) => (r.attrs || {}).rules || []));
+      const walked = new Set(verifies.flatMap((r) => (r.attrs || {}).transitions || []));
+      const results = checkInvariants(graph).filter((x) => !String(x.id).startsWith("type:"));
+      for (const m of ofKind(graph, ["machine"])) {
+        const mine = results.filter((x) => x.machine === m.id);
+        const loose = mine.filter((x) => x.status === "proved" && !pinned.has(x.id));
+        if (loose.length) add("unpinned-rule", "warn", "测试", [m.id, ...loose.map((x) => x.id)], `${m.name}：${loose.length} 条规则只在模型里成立，没有测试钉住`,
+          `${loose.slice(0, 3).map((x) => `“${x.invariant.name}”`).join("、")}${loose.length > 3 ? " 等" : ""}已在模型里穷举通过，但没有一条测试标明在验证它们。代码改了而模型没跟着改，这些“通过”就不再说明什么。`,
+          "为每条规则写一条测试，并在图谱里用 verifies 关系标明它验证的是哪条规则。");
+        const open = mine.filter((x) => x.status === "refuted" && !pinned.has(x.id));
+        if (open.length) add("unregressed-counterexample", "warn", "测试", [m.id, ...open.map((x) => x.id)], `${m.name}：${open.length} 个反例没有回归测试`,
+          `${open.slice(0, 3).map((x) => `“${x.invariant.name}”`).join("、")}${open.length > 3 ? " 等" : ""}有反例路径，却没有一条测试按这条路径走。修好之后没有东西防止它再坏。`,
+          "把反例路径写成一条测试（先失败），修好代码后它通过，并用 verifies 关系标到这条规则上。");
+        const sid = new Set(kids(ix, m.id, "state").map((x) => x.id));
+        const trans = relsOf(graph, ["transition"]).filter((r) => sid.has(r.from) && sid.has(r.to));
+        const unwalked = trans.filter((r) => !walked.has(r.id));
+        if (trans.length && unwalked.length) add("untested-transition", "info", "测试", [m.id, ...unwalked.map((r) => r.id)], `${m.name}：${trans.length} 条流转里有 ${unwalked.length} 条没有测试走过`,
+          "没有测试走过的流转，前提条件和对变量的修改只存在于图谱里，没有东西确认代码真的这样做。", "按测试清单补齐：每条流转至少被一条测试走到一次。");
+      }
+    }
+
+    /* ---- the dependency stream: what is leaned on, what is carried for nothing, what was written again ---- */
+    const pkgs = ofKind(graph, ["package"]);
+    const useRels = relsOf(graph, ["uses"]);
+    if (pkgs.length && useRels.length) {
+      const usersOf = (p) => useRels.filter((r) => r.to === p.id);
+      const sites = (p) => usersOf(p).reduce((n, r) => n + ((r.attrs || {}).count || 1), 0);
+      const list = (ps) => `${names(ps.slice(0, 6).map((p) => p.id)).join("、")}${ps.length > 6 ? " 等" : ""}`;
+      // Import names and package names only line up reliably for npm.
+      const npm = pkgs.filter((p) => ((p.attrs || {}).ecosystem || "npm") === "npm");
+      const runtime = npm.filter((p) => (p.attrs || {}).declared !== false && !(p.attrs || {}).dev && !(p.attrs || {}).manifest && !/^@types\//.test(p.name));
+      const idle = runtime.filter((p) => !usersOf(p).length);
+      if (idle.length) add("unused-dependency", "info", "依赖", idle.map((p) => p.id), `${idle.length} 个库声明了，却没有代码引用：${list(idle)}`,
+        "清单里写着它们是运行时依赖，但采集到的代码没有一处引用。它们可能是被配置文件、命令行或动态加载用到的，所以这只是疑点。", "逐个确认：真没用就从清单里删掉；是被配置或命令行用到的，就在发现里写明。", { suspect: true });
+      // Without any manifest there is nothing to be missing from.
+      const ghost = npm.some((p) => (p.attrs || {}).declared !== false) ? npm.filter((p) => (p.attrs || {}).declared === false && usersOf(p).length) : [];
+      if (ghost.length) add("undeclared-dependency", "warn", "依赖", ghost.map((p) => p.id), `${ghost.length} 个库被代码引用，却没有写进清单：${list(ghost)}`,
+        "它们现在能用，只是因为别的库顺带把它们装了进来。那个库一升级，这里就可能断。", "把它们写进清单，或改用已经声明的库。");
+      const twice = pkgs.filter((p) => ((p.attrs || {}).versions || []).length > 1);
+      if (twice.length) add("duplicate-version", "info", "依赖", twice.map((p) => p.id), `${twice.length} 个库同时装了多个版本：${list(twice)}`,
+        `${twice.slice(0, 3).map((p) => `${p.name}（${p.attrs.versions.join("、")}）`).join("；")}。同一个库的两份代码都会被打包，行为也可能不一致。`, "对齐版本范围，让它们解析到同一个版本。");
+      const thin = runtime.filter((p) => { const n = sites(p); return n > 0 && n <= T.thinUses; });
+      if (thin.length) add("thin-usage", "info", "依赖", thin.map((p) => p.id), `${thin.length} 个库整个项目只用了一两处：${list(thin)}`,
+        "为一两处用途背一个依赖，要跟着它升级、处理它的问题。用到的那点功能如果十来行就能写完，不一定值得。这是疑点，要看用到的是什么。", "看一眼用到的地方：是核心能力就留着；只是一个小工具函数，可以自己写或换成已有的库。", { suspect: true });
+      const heldBy = holders(graph).up;
+      const spread = pkgs.map((p) => {
+        const fs = uniq(usersOf(p).map((r) => r.from).filter((x) => ix.ent.has(x) && !isTestCode(ix.ent.get(x))));
+        return { p, files: fs, mods: uniq(fs.map((x) => heldBy.get(x)).filter(Boolean)) };
+      }).filter((x) => x.files.length >= T.scatterFiles && x.mods.length >= T.scatterModules).sort((a, b) => b.files.length - a.files.length).slice(0, 5);
+      for (const x of spread) add("scattered-dependency", "info", "依赖", [x.p.id], `${x.p.name} 被 ${x.files.length} 个文件直接引用，没有一处收口`,
+        `分布在 ${x.mods.length} 个模块里。它的接口一变、或者想换掉它，这 ${x.files.length} 个文件都要改。`, "如果它是可能被替换的东西（请求、日期、存储之类），让各处通过项目自己的一个文件来用它。它就是项目的地基（比如界面框架）时不用管。",
+        { gain: { value: x.files.length, unit: "objects", basis: "computed", text: `换库要改 ${x.files.length} 个文件` }, effort: { files: x.files.length } });
+    }
+    // Code that looks like a general-purpose part someone already publishes. Read off how it is written, so a suspicion.
+    for (const e of withCode) {
+      const w = ((e.attrs || {}).suspects || []).filter((x) => x.kind === "wheel");
+      if (!w.length) continue;
+      const have = w[0].have && ix.ent.has(w[0].have) ? ix.ent.get(w[0].have) : null;
+      add("reinvented", "info", "依赖", [e.id, ...(have ? [have.id] : [])], have ? `项目已经装了 ${have.name}，${e.name} 却又写了一份${w[0].what}` : `${e.name} 疑似造轮子：${w[0].what}`,
+        `第 ${lines(w)} 行看起来是通用的“${w[0].what}”${have ? `，而清单里的 ${have.name} 就提供它` : "，这类功能有成熟的现成实现"}。这是按写法找到的疑点：也可能是有意为之（不想多一个依赖、体积、行为有差别）。`,
+        have ? `确认行为一致后改用 ${have.name}，删掉这一份。` : "读一下代码：是通用件就换成现成的库并写明依据；是有意自己写的，就在发现里写明理由。", { suspect: true, evidence: spots(e, w) });
+    }
     return found;
   }
 
@@ -667,7 +790,7 @@
    * Bronze to silver: lays graph fragments over each other into one graph. Every section is carried over,
    * the inputs are recorded, and a later fragment cannot silently change what a script measured.
    */
-  const SECTIONS = ["layers", "entities", "relations", "traces", "tables", "invariants", "paradigms", "findings"];
+  const SECTIONS = ["layers", "entities", "relations", "traces", "tables", "invariants", "paradigms", "scenarios", "goals", "findings"];
   const MEASURED = ["kind", "from", "to", "source", "origin"];
   function mergeParts(parts) {
     const graph = { meta: { schema: SCHEMA } };
@@ -981,8 +1104,254 @@
         });
       }
     }
+    for (const x of runScenarios(graph)) {
+      const sc = x.scenario, last = x.path[x.path.length - 1];
+      const walk = x.path.map((p) => `“${p.name}”`).join(" → ");
+      out.push({
+        id: x.id, scenario: true, status: x.status === "passed" ? "proved" : x.status === "unchecked" ? "unchecked" : "refuted", outcome: x.status,
+        severity: x.status === "passed" ? null : x.status === "unchecked" ? "info" : sc.severity || "warn",
+        category: "验收", title: sc.name,
+        why: x.status === "passed" ? `在模型里按场景走了 ${x.path.length - 1} 步（${walk}），最后满足 ${sc.expect}。`
+          : x.status === "failed" ? `在模型里按场景走完（${walk}）后，${sc.expect} 不成立。`
+          : x.status === "blocked" ? `在模型里走不通：${x.reason}。已经走到${last ? `“${last.name}”` : "起点"}。` : `未检查：${x.reason}。`,
+        fix: x.status === "passed" || x.status === "unchecked" ? "" : "先确认场景写得对；写得对，就是模型里的前提条件或变量修改和需求不一致，回到代码确认哪一边是对的。",
+        targets: uniq([x.id, sc.machine, ...x.path.map((p) => p.state), ...x.path.map((p) => p.via).filter(Boolean)]),
+        evidence: [sc.source], origin: sc.origin, expr: sc.expect, scope: sc.machine, reason: x.reason, steps: sc.steps,
+        counterexample: x.status === "failed" || x.status === "blocked" ? x.path : null,
+        walk: x.status === "passed" ? x.path : null,
+      });
+    }
+    const T = limits(graph);
+    const pins = pinnedBy(graph);
+    for (const c of out) {
+      c.stream = streamOf(c);
+      if ((c.rule || c.scenario) && pins.has(c.id)) c.tests = pins.get(c.id);
+      c.proof = proofOf(c);
+      if (c.status !== "proved") c.accept = acceptOf(c, T);
+    }
     const rank = (c) => (c.severity ? ORDER[c.severity] : 9);
     return out.sort((a, b) => rank(a) - rank(b));
+  }
+
+  /* ---------- streams: every concern runs the same way, collected, unified, concluded ---------- */
+  const STREAM_OF_CATEGORY = { 性能: "perf", 复杂度: "complexity", 测试: "tests", 依赖: "deps", 行为: "behaviour", 验收: "accept" };
+  const streamOf = (c) => (c.scenario ? "accept" : c.rule ? "behaviour" : c.paradigm ? "structure" : c.detector === "hotspot" ? "complexity" : STREAM_OF_CATEGORY[c.category] || "structure");
+  /** Which tests say they check a rule or a scenario, by its id. */
+  function pinnedBy(graph) {
+    const ix = index(graph);
+    const m = new Map();
+    for (const r of relsOf(graph, ["verifies"])) {
+      const a = r.attrs || {};
+      for (const id of [...(a.rules || []), ...(a.scenarios || [])]) {
+        if (!m.has(id)) m.set(id, []);
+        m.get(id).push({ file: r.source.file, ...(r.source.line ? { line: r.source.line } : {}), name: a.case || (ix.ent.get(r.from) || {}).name || r.from });
+      }
+    }
+    return m;
+  }
+  /**
+   * How far a conclusion has been carried: 0 not checked, 1 someone's reading, 2 worked out from the graph
+   * (for a rule: every reachable case of the model), 3 a test says the code does it, 4 seen in a measured run.
+   */
+  const PROOF = ["未检查", "仅推断", "由图谱算出", "有测试钉住", "运行中实测到"];
+  function proofOf(c) {
+    const level = c.status === "unchecked" ? 0 : c.status === "inferred" ? 1 : c.gain && c.gain.basis === "measured" ? 4 : (c.tests || []).length ? 3 : 2;
+    return { level, name: level === 2 && c.rule ? "模型里穷举过" : level === 2 && c.scenario ? "在模型里走过" : PROOF[level] };
+  }
+  const NEEDS_TRACE = ["repeated-call", "slow-step", "serial-calls"];
+  /** What has to be true for a conclusion to count as dealt with, in words; `acceptance()` decides it. */
+  function acceptOf(c, T) {
+    if (c.rule) return c.status === "refuted" ? "反例不再走得通（规则变成已穷举通过），并且有一条回归测试钉住它" : "补齐数据后，这条规则得到通过或反例";
+    if (c.scenario) return c.status === "unchecked" ? "补齐模型后，场景可以重放" : "按场景走得通，并且走完后条件成立";
+    if (c.paradigm) return c.status === "refuted" ? "列出的每一处都不再违反" : "补齐数据后，这条要求得到通过或违反";
+    const by = {
+      "repeated-call": "重新采集的同一条请求轨迹里，这个调用不再重复", "n-plus-one": "循环里不再逐个调用；有经过这里的轨迹时，轨迹里也不再重复",
+      "slow-step": `重新采集的轨迹里，这一步占不到全程的 ${Math.round(T.slowShare * 100)}%`, "serial-calls": "重新采集的轨迹里，这几个调用同时进行",
+      "complex-function": `复杂度低于 ${T.complexity}，嵌套少于 ${T.depth} 层，长度少于 ${T.functionLoc} 行`, quadratic: "循环里不再逐个查找或排序，或确认数据规模恒定且很小",
+      hotspot: "复杂度或改动次数不再同时排在全项目前列", cycle: "环上至少一条依赖不再存在", layer: "这条依赖不再存在", "unstable-dependency": "这条依赖改为指向稳定的接口", duplicate: "重复的代码块不再被采集到",
+      "dead-file": "文件已删除，或出现了引用它的代码", "untested-hotspot": "至少有一个测试文件引用它", "uncovered-function": "覆盖率报告里它有被执行到的行",
+      "unpinned-rule": "每条规则都有测试标明在验证它", "unregressed-counterexample": "每个反例都有一条测试按它的路径走", "untested-transition": "每条流转都被至少一条测试走过",
+      "skipped-tests": "没有被跳过的测试", "unused-dependency": "从清单里删掉，或代码里出现了对它的引用", "undeclared-dependency": "写进清单，或不再被引用",
+      "duplicate-version": "只解析到一个版本", "scattered-dependency": "直接引用它的文件降到一处", reinvented: "这段代码不在了，对应的库被引用；或写明了保留它的理由",
+    };
+    return by[c.detector] || "重新采集后，这条结论不再出现";
+  }
+
+  /** Replays each acceptance scenario on the model: passed, failed (ran, the expectation does not hold), blocked (cannot be walked) or unchecked. */
+  function runScenarios(graph) {
+    const ix = index(graph);
+    return (graph.scenarios || []).map((sc) => {
+      const res = { id: sc.id, scenario: sc, status: "unchecked", reason: null, path: [] };
+      const sim = simulator(graph, sc.machine);
+      if (!sim.ok) { res.reason = sim.reason; return res; }
+      let tree;
+      try { tree = parseExpr(sc.expect); } catch (e) { res.reason = e.message; return res; }
+      const given = sc.given || {};
+      const start = { ...sim.current(), vars: { ...sim.current().vars } };
+      for (const [k, v] of Object.entries(given)) {
+        if (k === "state") {
+          const st = kids(ix, sc.machine, "state").find((x) => x.name === v || x.id === v);
+          if (!st) { res.reason = `场景的起始状态 ${v} 不在状态机里`; return res; }
+          start.state = st.id; start.name = st.name;
+        } else if (!(k in start.vars)) { res.reason = `场景给定了状态机没有声明的变量 ${k}`; return res; }
+        else start.vars[k] = v;
+      }
+      const unknown = [...exprRefs(tree)].filter((r) => r !== "state" && !(r in start.vars));
+      if (unknown.length) { res.reason = `场景的条件用到了状态机没有声明的变量 ${unknown.join("、")}`; return res; }
+      sim.load([start]);
+      for (let i = 0; i < (sc.steps || []).length; i++) {
+        const want = sc.steps[i];
+        const options = sim.actions().filter((a) => a.label === want || a.id === want);
+        const a = options.find((x) => x.enabled) || options[0];
+        res.path = sim.history();
+        if (!a) { res.status = "blocked"; res.reason = `第 ${i + 1} 步“${want}”在“${sim.current().name}”下没有这个动作`; return res; }
+        if (!a.enabled) { res.status = "blocked"; res.reason = `第 ${i + 1} 步“${want}”的前提不满足：${a.guard}`; return res; }
+        sim.step(a.id);
+      }
+      res.path = sim.history();
+      const c = sim.current();
+      res.status = evalExpr(tree, { ...c.vars, state: c.name }) ? "passed" : "failed";
+      return res;
+    });
+  }
+
+  /**
+   * The tests a machine calls for, worked out from the same model the checker explores: the fewest paths that
+   * take every transition once, one refusal per guard, and one path per counterexample. Framework-neutral steps;
+   * a case is `done` when collected tests already say they cover it.
+   */
+  function testPlan(graph, machineId) {
+    const ix = index(graph);
+    const m = ix.ent.get(machineId);
+    if (!m || m.kind !== "machine") return { ok: false, reason: "这不是一个状态机" };
+    const model = machineModel(graph, ix, m);
+    if (model.problem) return { ok: false, reason: model.problem };
+    const run = explore(model, DEFAULT_LIMIT);
+    const verifies = relsOf(graph, ["verifies"]);
+    const walked = new Set(verifies.flatMap((r) => (r.attrs || {}).transitions || []));
+    const refused = new Set(verifies.flatMap((r) => (r.attrs || {}).rejects || []));
+    const pinned = new Set(verifies.flatMap((r) => (r.attrs || {}).rules || []));
+    const label = (t) => t.r.label || (t.r.attrs || {}).event || run.name.get(t.r.to);
+    const stepsOf = (path) => path.slice(1).map((p, i) => ({ event: p.label || run.name.get(p.state), from: path[i].name, to: p.name, vars: p.vars, via: p.via }));
+    const given = { state: (model.initial[0] || {}).name, vars: Object.fromEntries(model.vars.map((v) => [v.name, v.init])) };
+    const reach = [], guards = [], unreachable = [];
+    for (const t of model.trans) {
+      const at = run.configs.findIndex((c) => !c.bad && c.s === t.r.from && (!t.guard || evalExpr(t.guard, run.env(c))));
+      if (at < 0) { if (run.exhausted) unreachable.push({ id: t.r.id, event: label(t), from: run.name.get(t.r.from) }); }
+      else {
+        const c = run.configs[at], env = run.env(c), vars = { ...c.v };
+        for (const [k, tree] of t.effect) vars[k] = evalExpr(tree, env);
+        const path = [...run.path(at), { state: t.r.to, name: run.name.get(t.r.to), vars, via: t.r.id, label: label(t) }];
+        reach.push({ t, path, covers: uniq(path.map((p) => p.via).filter(Boolean)) });
+      }
+      if (!t.guard) continue;
+      const no = run.configs.findIndex((c) => !c.bad && c.s === t.r.from && !evalExpr(t.guard, run.env(c)));
+      if (no >= 0) guards.push({ t, path: run.path(no) });
+    }
+    const cases = [], covered = new Set();
+    for (const x of reach.sort((a, b) => b.path.length - a.path.length)) {
+      if (x.covers.every((id) => covered.has(id))) continue;
+      x.covers.forEach((id) => covered.add(id));
+      const last = x.path[x.path.length - 1];
+      cases.push({ kind: "transition", title: `走到“${last.name}”（经过 ${x.covers.length} 条流转）`, given, steps: stepsOf(x.path), expect: { state: last.name, vars: last.vars }, covers: x.covers, done: x.covers.every((id) => walked.has(id)) });
+    }
+    cases.reverse();
+    for (const g of guards) {
+      const last = g.path[g.path.length - 1];
+      cases.push({ kind: "guard", title: `在“${last.name}”下，“${label(g.t)}”应当被拒绝`, given, steps: stepsOf(g.path), reject: { event: label(g.t), guard: String(g.t.r.attrs.guard) }, expect: { state: last.name, vars: last.vars }, covers: [g.t.r.id], done: refused.has(g.t.r.id) });
+    }
+    for (const res of checkInvariants(graph)) {
+      if (res.machine !== machineId || res.status !== "refuted") continue;
+      const last = res.counterexample[res.counterexample.length - 1];
+      cases.push({ kind: "regression", title: `回归：${res.invariant.name}`, given, steps: stepsOf(res.counterexample), expect: { state: last.name, vars: last.vars }, breaks: res.invariant.expr || res.invariant.name, rule: res.id, covers: [], done: pinned.has(res.id) });
+    }
+    cases.forEach((c, i) => (c.id = `case:${machineId}:${i + 1}`));
+    return { ok: true, machine: { id: m.id, name: m.name, source: m.source }, exhausted: run.exhausted, total: model.trans.length, walked: model.trans.filter((t) => walked.has(t.r.id)).length, unreachable, cases, todo: cases.filter((c) => !c.done).length };
+  }
+
+  /**
+   * After a change: for each conclusion that was open last time (or each declared goal), whether its condition is now
+   * met, not met, or cannot be decided from what was collected; and the three gates no change may break.
+   */
+  function acceptance(before, graph, list) {
+    const all = list || claims(graph);
+    const now = new Map(all.filter((c) => !c.partOf).map((c) => [c.id, c]));
+    const bad = (c) => !!c && (c.status === "refuted" || (c.status === "inferred" && c.severity !== "info"));
+    const goals = (graph.goals || []).map((g) => g.claim);
+    const ids = goals.length ? uniq(goals) : Object.keys(before.claims || {}).filter((id) => bad(before.claims[id]));
+    const traces = new Set((graph.traces || []).map((t) => t.id));
+    const tested = relsOf(graph, ["verifies"]).length > 0;
+    const items = ids.map((id) => {
+      const was = (before.claims || {})[id], c = now.get(id);
+      const out = (verdict, reason) => ({ id, title: (c || was || {}).title || id, verdict, reason });
+      if (!was && !c) return out("undecided", "上一次和这一次的结论里都没有这一条");
+      if (bad(c)) return out("unmet", "这条结论仍然成立");
+      if (c && c.status === "unchecked") return out("undecided", c.reason || "现在是未检查");
+      if (c && c.rule && was && was.status === "refuted" && tested && c.proof.level < 3) return out("unmet", "反例已经走不通，但还没有回归测试钉住它");
+      if (!c && was && was.trace && !traces.has(was.trace)) return out("undecided", `它是在轨迹 ${was.trace} 上测到的，这次没有采集这条轨迹`);
+      return out("met", c ? "已通过" : "这条结论不再出现");
+    });
+    const d = diff(before, graph, all);
+    const gates = { added: d.added, weakened: d.weakened, downgraded: d.downgraded };
+    const n = (v) => items.filter((x) => x.verdict === v).length;
+    return {
+      declared: goals.length > 0, items, met: n("met"), unmet: n("unmet"), undecided: n("undecided"), gates,
+      ok: !gates.added.length && !gates.weakened.length && !gates.downgraded.length && (!goals.length || items.every((x) => x.verdict === "met")),
+    };
+  }
+
+  /**
+   * One row per stream, one cell per tier: what was collected (bronze), what the graph holds of it (silver),
+   * what was concluded (gold). An empty cell is where that stream stops in this project.
+   */
+  const STREAMS = [
+    { id: "structure", name: "结构" }, { id: "behaviour", name: "行为" }, { id: "perf", name: "性能" }, { id: "complexity", name: "复杂度" },
+    { id: "tests", name: "测试" }, { id: "deps", name: "依赖" }, { id: "accept", name: "验收" },
+  ];
+  function streams(graph, list) {
+    const all = (list || claims(graph)).filter((c) => !c.partOf);
+    const count = (kinds) => ofKind(graph, kinds).length, rels = (kinds) => relsOf(graph, kinds).length;
+    const cell = (n, text) => ({ state: n ? "ok" : "empty", text: n ? text : "没有" });
+    const gold = (id) => {
+      const mine = all.filter((c) => c.stream === id);
+      const open = mine.filter((c) => c.status === "refuted" || c.status === "inferred").length, passed = mine.filter((c) => c.status === "proved").length, un = mine.filter((c) => c.status === "unchecked").length;
+      return { state: mine.length ? (open ? "warn" : "ok") : "empty", text: mine.length ? [open ? `${open} 条待处理` : "", passed ? `${passed} 条通过` : "", un ? `${un} 条未检查` : ""].filter(Boolean).join("，") : "没有结论" };
+    };
+    const files = ofKind(graph, ["file"]);
+    const testFiles = files.filter((f) => (f.attrs || {}).test);
+    const cases = testFiles.reduce((n, f) => n + ((f.metrics || {}).cases || 0), 0);
+    const covered = files.filter((f) => (f.metrics || {}).coverage !== undefined);
+    const report = covered.length ? (covered[0].attrs || {}).coverageFrom : null;
+    const fns = ofKind(graph, ["function"]).filter((e) => e.metrics && e.metrics.complexity);
+    const churned = files.filter((f) => (f.metrics || {}).churn > 0).length;
+    const traces = graph.traces || [], measured = traces.filter((t) => t.measured).length;
+    const suspects = graph.entities.reduce((n, e) => n + ((e.attrs || {}).suspects || []).filter((x) => x.kind !== "wheel").length, 0);
+    const steps = traces.reduce((n, t) => n + (t.steps || []).filter((x) => x.at).length, 0);
+    const machines = ofKind(graph, ["machine"]);
+    const ix = index(graph);
+    const runnable = machines.filter((m) => !machineModel(graph, ix, m).problem && ((m.attrs || {}).vars || []).length).length;
+    const verifies = relsOf(graph, ["verifies"]);
+    const pins = pinnedBy(graph);
+    const pkgs = ofKind(graph, ["package"]);
+    const goals = (graph.goals || []).length, scs = (graph.scenarios || []).length;
+    const tables = (graph.tables || []).length, flows = uniq(ofKind(graph, ["step"]).map((e) => e.parent)).length;
+    const open = all.filter((c) => c.accept && (c.status === "refuted" || c.status === "inferred")).length;
+    const prev = graph.meta && graph.meta.previous ? acceptance(graph.meta.previous, graph, all) : null;
+    const rows = {
+      structure: [cell(files.length + rels(["depends"]), `${files.length} 个文件，${rels(["depends"])} 条引用`), cell(count(["module", "domain", "service"]), `${count(["module"])} 个模块${(graph.layers || []).length ? `，${graph.layers.length} 个分层` : ""}${(graph.paradigms || []).length ? `，${graph.paradigms.length} 个范式声明` : ""}`)],
+      behaviour: [cell(count(["state", "step"]) + rels(["transition"]) + tables, [`${count(["state"])} 个状态，${rels(["transition"])} 条流转`, count(["step"]) ? `${count(["step"])} 个分支步骤` : "", tables ? `${tables} 张规则表` : ""].filter(Boolean).join("，")),
+        cell(machines.length + flows + tables, [`${machines.length} 个状态机（${runnable} 个可穷举），${(graph.invariants || []).length} 条规则`, flows ? `${flows} 个函数有分支流程` : ""].filter(Boolean).join("，"))],
+      perf: [cell(traces.length + suspects, `${traces.length} 条轨迹（${measured} 条实测），${suspects} 处写法疑点`), cell(steps, `${steps} 个步骤对上了代码位置`)],
+      complexity: [cell(fns.length + churned, `${fns.length} 个函数有度量，${churned} 个文件有改动记录`), cell(fns.length + churned, "度量已并入图谱")],
+      tests: [cell(testFiles.length, `${testFiles.length} 个测试文件${cases ? `，${cases} 条用例` : ""}，${report ? `覆盖率读自 ${report}` : "没有覆盖率报告"}`), cell(verifies.length, `${verifies.length} 条“谁验证谁”，${pins.size} 条规则或场景有测试钉住`)],
+      deps: [cell(pkgs.length, `${pkgs.length} 个库，${pkgs.filter((p) => (p.attrs || {}).declared !== false).length} 个写在清单里`), cell(rels(["uses"]), `${rels(["uses"])} 条“谁用了哪个库”`)],
+      accept: [cell(goals + scs, `${goals} 个目标，${scs} 个验收场景`), cell(open, `${open} 条待处理的结论各有可判定的条件`)],
+    };
+    return STREAMS.map((st) => {
+      let g = gold(st.id);
+      if (st.id === "accept" && prev) g = { state: prev.unmet || prev.gates.added.length ? "warn" : "ok", text: `相比上一次：${prev.met} 条达成，${prev.unmet} 条未达成，${prev.undecided} 条无法判定${g.state !== "empty" ? `；场景 ${g.text}` : ""}` };
+      return { id: st.id, name: st.name, cells: [{ tier: "bronze", ...rows[st.id][0] }, { tier: "silver", ...rows[st.id][1] }, { tier: "gold", ...g }] };
+    });
   }
 
   /* ---------- paradigms: a named pack of rules, checked against the roles a project declares ---------- */
@@ -1829,7 +2198,7 @@
   }
 
   /* Object browsing: the directory and all views derive from the same graph. */
-  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表", invariant: "规则", paradigm: "范式", dataset: "数据产物" };
+  const KIND_NAMES = { domain: "领域", module: "模块", file: "文件", class: "类", function: "函数", step: "步骤", service: "服务", table: "数据表", column: "字段", machine: "状态机", state: "状态", event: "事件", participant: "参与方", role: "角色", action: "操作", route: "页面", interaction: "调用轨迹", request: "请求轨迹", profile: "采样轨迹", rules: "规则表", invariant: "规则", paradigm: "范式", dataset: "数据产物", package: "库" };
   function objectScope(graph, id) {
     const ids = new Set(id ? [id] : graph.entities.map((e) => e.id));
     if (!id) return ids;
@@ -2089,6 +2458,8 @@
       numbers: {
         rules: tally(related.filter((c) => c.rule)),
         paradigms: tally(related.filter((c) => c.paradigm)),
+        // How many of the rules a test ties to the code; null when no tests were collected.
+        pinned: relsOf(graph, ["verifies"]).length ? { total: related.filter((c) => c.rule && c.status !== "unchecked").length, tested: related.filter((c) => c.rule && c.proof.level >= 3).length } : null,
         issues: { critical: plain.filter((c) => c.severity === "critical").length, warn: plain.filter((c) => c.severity === "warn").length, info: plain.filter((c) => c.severity === "info").length },
       },
       start: open.filter(urgent).sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || sure(a) - sure(b)).slice(0, 3).map((c) => ({ id: c.id, title: c.title, severity: c.severity, status: c.status, at: locate(graph, c) })),
@@ -2170,9 +2541,9 @@
       roles: alignment(graph).flatMap((a) => a.roles.filter((r) => r.members.includes(id)).map((r) => ({ paradigm: a.name, role: r.name }))),
       contains: inside.size - 1,
       // The same dossier the page shows, without its diagram.
-      ...(() => { const d = item.category === "entity" ? dossier(graph, id, all) : null; return d ? { page: d.id === id ? null : { id: d.id, name: d.name, kind: d.kind }, facts: d.facts.map((f) => f.text), threads: d.threads.map((t) => ({ id: t.id, name: t.name, kind: t.kind, measured: t.measured, steps: t.count, ...(t.ms !== undefined ? { ms: t.ms, totalMs: t.totalMs, share: t.share, rank: t.rank, among: t.among, slowest: t.slowest } : { as: t.as }) })), runs: d.runs, located: d.located, heat: d.heat } : { page: null, facts: [], threads: [], runs: [], located: null, heat: null }; })(),
+      ...(() => { const d = item.category === "entity" ? dossier(graph, id, all) : null; return d ? { page: d.id === id ? null : { id: d.id, name: d.name, kind: d.kind }, facts: d.facts.map((f) => f.text), threads: d.threads.map((t) => ({ id: t.id, name: t.name, kind: t.kind, measured: t.measured, steps: t.count, ...(t.ms !== undefined ? { ms: t.ms, totalMs: t.totalMs, share: t.share, rank: t.rank, among: t.among, slowest: t.slowest } : { as: t.as }) })), runs: d.runs, located: d.located, heat: d.heat, guards: d.guards, packages: d.packages.items } : { page: null, facts: [], threads: [], runs: [], located: null, heat: null, guards: null, packages: [] }; })(),
       uses: link("out"), usedBy: link("in"),
-      claims: all.filter((c) => !c.partOf && c.targets.some((t) => inside.has(t))).map((c) => ({ id: c.id, status: c.status, severity: c.severity, title: c.title, why: c.why, evidence: c.evidence || [] })),
+      claims: all.filter((c) => !c.partOf && c.targets.some((t) => inside.has(t))).map((c) => ({ id: c.id, status: c.status, severity: c.severity, title: c.title, why: c.why, evidence: c.evidence || [], proof: c.proof.name, ...(c.accept ? { accept: c.accept } : {}), ...(c.tests ? { tests: c.tests } : {}) })),
       model: model ? {
         states: model.states.map((x) => ({ name: x.name, initial: !!(x.attrs || {}).initial, final: !!(x.attrs || {}).final })),
         vars: model.vars.map((v) => ({ name: v.name, label: v.label || v.name, values: v.values, init: v.init })),
@@ -2187,7 +2558,7 @@
     // An edge points from the one that is affected to the one it relies on.
     const edges = [];
     for (const r of graph.relations) {
-      if (["depends", "reads", "references", "navigates", "calls", "hosts"].includes(r.kind)) edges.push([r.from, r.to]);
+      if (["depends", "reads", "references", "navigates", "calls", "hosts", "uses"].includes(r.kind)) edges.push([r.from, r.to]);
       else if (r.kind === "writes") edges.push([r.to, r.from]);
     }
     const dist = new Map([...start].map((x) => [x, 0]));
@@ -2204,7 +2575,7 @@
   function snapshot(graph, list) {
     const out = { generatedAt: graph.meta.generatedAt || null, commit: graph.meta.commit || null, entities: (graph.entities || []).length, relations: (graph.relations || []).length, claims: {} };
     const all = list || claims(graph);
-    for (const c of all) if (!c.partOf) out.claims[c.id] = { status: c.status, severity: c.severity, title: c.title };
+    for (const c of all) if (!c.partOf) out.claims[c.id] = { status: c.status, severity: c.severity, title: c.title, level: c.proof ? c.proof.level : null, ...(NEEDS_TRACE.includes(c.detector) && c.gain && c.gain.trace ? { trace: c.gain.trace } : {}) };
     out.totals = ledger(graph, all).totals;
     return out;
   }
@@ -2217,10 +2588,13 @@
     const a = full(before) ? snapshot(before) : before, b = full(after) ? snapshot(after, list) : after;
     const bad = (c) => !!c && (c.status === "refuted" || c.status === "inferred");
     const pick = (id, c) => ({ id, title: c.title, severity: c.severity, status: c.status });
-    const out = { since: { generatedAt: a.generatedAt, commit: a.commit }, added: [], fixed: [], weakened: [], structure: { entities: b.entities - a.entities, relations: b.relations - a.relations } };
+    const out = { since: { generatedAt: a.generatedAt, commit: a.commit }, added: [], fixed: [], weakened: [], downgraded: [], structure: { entities: b.entities - a.entities, relations: b.relations - a.relations } };
     for (const [id, c] of Object.entries(b.claims)) {
       if (bad(c) && !bad(a.claims[id])) out.added.push(pick(id, c));
       if (c.status === "unchecked" && a.claims[id] && a.claims[id].status === "proved") out.weakened.push(pick(id, c));
+      // Same conclusion, less behind it: a test that pinned it is gone, or a measurement is.
+      const was = a.claims[id];
+      if (was && typeof was.level === "number" && typeof c.level === "number" && c.status !== "unchecked" && c.level < was.level) out.downgraded.push({ ...pick(id, c), from: PROOF[was.level], to: PROOF[c.level] });
     }
     for (const [id, c] of Object.entries(a.claims)) if (bad(c) && !bad(b.claims[id])) out.fixed.push(pick(id, c));
     // How the sums of what could be gained moved; only when the earlier run recorded them.
@@ -2250,9 +2624,9 @@
       // Upper bounds overlap what they bound, so they are left out of the sum.
       return { unit, name: UNITS[unit], total: items.filter((c) => !c.gain.upper).reduce((n, c) => n + c.gain.value, 0), items: items.map(row) };
     }).filter((g) => g.items.length);
-    const suspects = all.filter((c) => !c.gain && c.suspect && ["n-plus-one", "quadratic"].includes(c.detector)).map(row);
+    const suspects = all.filter((c) => !c.gain && c.suspect && ["n-plus-one", "quadratic", "reinvented"].includes(c.detector)).map(row);
     // Only time and lines add up; complexity × churn of a file and of its functions overlap.
-    for (const g of groups) if (g.unit !== "ms" && g.unit !== "lines") g.total = null;
+    for (const g of groups) if (!["ms", "lines", "reuse"].includes(g.unit)) g.total = null;
     return { groups, suspects, totals: Object.fromEntries(groups.filter((g) => g.total !== null).map((g) => [g.unit, g.total])) };
   }
 
@@ -2334,8 +2708,8 @@
   }
 
   /* ---------- the dossier: everything the graph knows about one object, on one page ---------- */
-  const EDGE_WORD = { reads: "读", writes: "写", calls: "调用", references: "引用", navigates: "跳转", grants: "授权", represents: "即", hosts: "承载" };
-  const STRUCTURAL = ["contains", "belongs-to", "ignores", "cochange", "transition", "flow", "represents", "duplicates"];
+  const EDGE_WORD = { reads: "读", writes: "写", calls: "调用", references: "引用", navigates: "跳转", grants: "授权", represents: "即", hosts: "承载", uses: "引用库" };
+  const STRUCTURAL = ["contains", "belongs-to", "ignores", "cochange", "transition", "flow", "represents", "duplicates", "verifies"];
   const DATA_KINDS = ["table", "dataset"];
   const LANES = ["谁在用它", "它本身", "它用了谁", "它读写的数据"];
   const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)}s` : `${Math.round(ms)}ms`);
@@ -2366,7 +2740,7 @@
     const lane = new Map();
     const raw = [];
     for (const r of graph.relations || []) {
-      if (STRUCTURAL.includes(r.kind)) continue;
+      if (STRUCTURAL.includes(r.kind) || (r.kind === "uses" && self.kind !== "package")) continue;
       const a = scope.has(r.from), b = scope.has(r.to);
       if (!a && !b) continue;
       const from = a ? inner(r.from) : outer(r.from), to = b ? inner(r.to) : outer(r.to);
@@ -2485,7 +2859,7 @@
     const near = (dir) => {
       const m = new Map();
       for (const r of graph.relations || []) {
-        if (STRUCTURAL.includes(r.kind)) continue;
+        if (STRUCTURAL.includes(r.kind) || (r.kind === "uses" && self.kind !== "package")) continue;
         const here = dir === "out" ? r.from : r.to, there = dir === "out" ? r.to : r.from;
         if (!scope.has(here) || scope.has(there) || !ix.ent.has(there)) continue;
         const to = liftTo(there);
@@ -2535,10 +2909,44 @@
     const fileChurn = (e) => { const f = ix.ent.get(e.parent); return f && f.metrics && f.metrics.churn ? f.metrics.churn : 0; };
     const functions = fns.sort((a, b) => b.metrics.complexity - a.metrics.complexity).slice(0, 5).map((e) => brief(e.id, { complexity: e.metrics.complexity, depth: e.metrics.depth || 0, loc: e.metrics.loc || 0, churn: fileChurn(e), source: e.source }));
     const book = ledger(graph, all, scope);
+    // Who stands guard: the tests that refer to it, what a coverage report says, and the rules no test pins.
+    const verifies = relsOf(graph, ["verifies"]);
+    const codeFiles = [...scope].map((x) => ix.ent.get(x)).filter((e) => e && e.kind === "file" && !(e.attrs || {}).test);
+    const cov = codeFiles.filter((f) => f.metrics && f.metrics.coverage !== undefined);
+    const ruled = mine.filter((c) => c.rule && c.status !== "unchecked");
+    const trans = relsOf(graph, ["transition"]).filter((r) => scope.has(r.from) && scope.has(r.to));
+    let guards = null;
+    if ((verifies.length || cov.length) && (codeFiles.length || ruled.length || trans.length) && !(self.attrs || {}).auxiliary) {
+      const by = new Map();
+      for (const r of verifies) if (scope.has(r.to) && !scope.has(r.from) && ix.ent.has(r.from)) by.set(r.from, (by.get(r.from) || 0) + 1);
+      const weight = cov.reduce((n, f) => n + (f.metrics.loc || 1), 0);
+      const walked = new Set(verifies.flatMap((r) => (r.attrs || {}).transitions || []));
+      guards = {
+        count: by.size, tests: [...by].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x, n]) => brief(x, { links: n, cases: (ix.ent.get(x).metrics || {}).cases || null, source: ix.ent.get(x).source })),
+        coverage: cov.length ? cov.reduce((n, f) => n + f.metrics.coverage * (f.metrics.loc || 1), 0) / weight : null, report: cov.length ? (cov[0].attrs || {}).coverageFrom || null : null,
+        unpinned: ruled.filter((c) => c.proof.level < 3).map((c) => ({ id: c.id, title: c.title, status: c.status })),
+        transitions: trans.length ? { total: trans.length, walked: trans.filter((r) => walked.has(r.id)).length } : null,
+      };
+    }
+    const pk = new Map();
+    if (self.kind !== "package") for (const r of relsOf(graph, ["uses"])) {
+      if (!scope.has(r.from) || !ix.ent.has(r.to)) continue;
+      const v = pk.get(r.to) || { files: 0, count: 0 };
+      v.files += 1; v.count += (r.attrs || {}).count || 1;
+      pk.set(r.to, v);
+    }
+    const packages = [...pk].sort((a, b) => b[1].count - a[1].count).map(([x, v]) => brief(x, v));
     const facts = [];
     const fact = (text, tone, targets, open) => facts.push({ text, tone: tone || "", targets: (targets || []).filter((x) => onMap.has(x)), ...(open ? { open } : {}) });
     const bad = mine.filter((c) => c.status === "refuted" || (c.status === "inferred" && c.severity !== "info"));
     if (bad.length) fact(`${bad.length} 条结论指出它有问题${bad.some((c) => c.severity === "critical") ? "，其中有严重的" : ""}`, "bad");
+    if (self.kind === "package") {
+      const a = self.attrs || {};
+      fact(`${a.dev ? "开发时" : "运行时"}依赖${a.version ? `，声明版本 ${a.version}` : ""}${a.declared === false ? "，清单里没有声明" : ""}${a.latest && a.latest !== a.version ? `，报告里的最新版本是 ${a.latest}` : ""}${a.advisory ? `，审计报告标为 ${a.advisory}` : ""}`, a.declared === false || a.advisory ? "warn" : "");
+    }
+    if (guards && codeFiles.length) fact(guards.count ? `${guards.count} 个测试文件引用它${guards.coverage !== null ? `，行覆盖 ${Math.round(guards.coverage * 100)}%` : ""}` : guards.coverage !== null ? `没有测试引用它，行覆盖 ${Math.round(guards.coverage * 100)}%` : "没有任何测试引用它", guards.count ? "" : "warn");
+    if (guards && guards.unpinned.length) fact(`${guards.unpinned.length} 条规则没有测试钉住`, "warn");
+    if (packages.length) fact(`直接用到 ${packages.length} 个库`, "");
     const total = reach.size;
     if (users.size || total) fact(users.size ? `被 ${users.size} 个对象直接用到${total > users.size ? `，改它一共波及 ${total} 个` : ""}` : `改它波及 ${total} 个对象`, total >= 8 ? "warn" : "", [...users.keys()]);
     else if (panorama) fact("图谱里没有任何对象用到它", "");
@@ -2565,7 +2973,7 @@
       id: page, name: self.name, kind: self.kind, kindName: KIND_NAMES[self.kind] || self.kind, source: self.source, origin: self.origin,
       layer: layer ? layer.name : null,
       located,
-      functions, ledger: book,
+      functions, ledger: book, guards, packages: { total: packages.length, items: packages.slice(0, 8) },
       focus: f ? { ...brief(focus), source: f.source, metrics: f.metrics || null, note: f.note || null, usedBy: count("in"), uses: count("out"), onMap: onMap.has(focus), claims: all.filter((c) => !c.partOf && c.status !== "proved" && c.targets.includes(focus)).length } : null,
       facts: facts.slice(0, 7),
       panorama, threads, runs,
@@ -2581,6 +2989,7 @@
     PARADIGMS, alignment, openParadigms, mergeParts,
     tree, lenses, home, lineage, locate, resolve, describe, impact, snapshot, diff,
     bridge, pageOf, pathOf, dossier, LEAF_KINDS, ledger, THRESHOLDS, UNITS, BASES,
+    streams, STREAMS, PROOF, testPlan, runScenarios, acceptance,
     directory, objectScope, objectViews, projectObject, KIND_NAMES,
     available, scopes, project, elementIds, kindsIn, nodeSize,
   };

@@ -70,9 +70,20 @@ export interface Claim {
   suspect?: boolean;
   gain?: Gain;
   effort?: Effort;
+  /** The stream the conclusion belongs to: structure, behaviour, perf, complexity, tests, deps or accept. */
+  stream: string;
+  /** How far it has been carried: 0 unchecked, 1 inferred, 2 computed from the graph or the model, 3 pinned by a test, 4 seen in a measured run. */
+  proof: { level: 0 | 1 | 2 | 3 | 4; name: string };
+  /** What has to be true for it to count as dealt with; absent on what already passes. */
+  accept?: string;
+  /** The tests that say they check this rule or scenario. */
+  tests?: { file: string; line?: number; name: string }[];
+  scenario?: boolean;
+  outcome?: "passed" | "failed" | "blocked" | "unchecked";
+  walk?: ReplayStep[] | null;
 }
 /** What fixing a problem gains, in a real unit, and where the number comes from. */
-export interface Gain { value: number; unit: "ms" | "change" | "lines" | "objects"; basis: "measured" | "computed" | "estimated"; text: string; trace?: string; upper?: boolean }
+export interface Gain { value: number; unit: "ms" | "change" | "lines" | "objects" | "unguarded" | "reuse"; basis: "measured" | "computed" | "estimated"; text: string; trace?: string; upper?: boolean }
 export interface Effort { files?: number; lines?: number }
 export interface LedgerRow { id: string; title: string; severity: string | null; status: string; detector: string | null; gain: Gain | null; effort: Effort | null; at: string | null }
 export interface Ledger { groups: { unit: Gain["unit"]; name: string; total: number | null; items: (LedgerRow & { gain: Gain })[] }[]; suspects: LedgerRow[]; totals: Record<string, number> }
@@ -155,6 +166,8 @@ export interface Change {
   added: { id: string; title: string }[];
   fixed: { id: string; title: string }[];
   weakened: { id: string; title: string }[];
+  /** Same conclusion with less behind it than last time: a test or a measurement is gone. */
+  downgraded: { id: string; title: string; from: string; to: string }[];
   totals?: { unit: string; name: string; before: number; after: number }[];
   structure: { entities: number; relations: number; entityIds?: { added: string[]; removed: string[] }; relationIds?: { added: string[]; removed: string[] } };
 }
@@ -166,7 +179,7 @@ export interface Home {
   hidden: number;
   frames: { label: string; x: number; y: number; w: number; h: number }[];
   tiles: { id: string; label: string; kind: string; debt: number; size: number; issues: number; severity: "critical" | "warn" | "info" | null; x: number; y: number; w: number; h: number }[];
-  numbers: { rules: Record<"proved" | "refuted" | "unchecked", number>; paradigms: Record<"proved" | "refuted" | "unchecked", number>; issues: Record<"critical" | "warn" | "info", number> };
+  numbers: { rules: Record<"proved" | "refuted" | "unchecked", number>; paradigms: Record<"proved" | "refuted" | "unchecked", number>; issues: Record<"critical" | "warn" | "info", number>; pinned: { total: number; tested: number } | null };
   start: { id: string; title: string; severity: string | null; status: string; at: string | null }[];
   ledger: Ledger;
   runnable: { id: string; name: string }[];
@@ -225,6 +238,9 @@ export interface Dossier extends Brief {
   rules: { id: string; title: string; status: string; severity: string | null; of: string }[];
   functions: (Brief & { complexity: number; depth: number; loc: number; churn: number })[];
   ledger: Ledger;
+  /** Who stands guard over it; null when no tests were collected or it holds nothing to guard. */
+  guards: null | { count: number; tests: (Brief & { links: number; cases: number | null })[]; coverage: number | null; report: string | null; unpinned: { id: string; title: string; status: string }[]; transitions: { total: number; walked: number } | null };
+  packages: { total: number; items: (Brief & { files: number; count: number })[] };
   heat: { loc: number; churn: number; hot: (Brief & { churn: number })[]; together: (Brief & { count: number; declared: boolean })[] };
 }
 export interface BridgeLink { id: string; kind: "located-in"; from: string; to: string; origin: "derived"; source: { file: string }; basis: string }
@@ -238,3 +254,35 @@ export function dossier(graph: unknown, id: string, claims?: Claim[]): Dossier |
 export const LEAF_KINDS: string[];
 export function snapshot(graph: unknown, claims?: Claim[]): any;
 export function diff(before: unknown, after: unknown, claims?: Claim[]): Change;
+export interface ScenarioResult { id: string; status: "passed" | "failed" | "blocked" | "unchecked"; reason: string | null; path: ReplayStep[] }
+/** Replays each acceptance scenario on the model. */
+export function runScenarios(graph: unknown): ScenarioResult[];
+export interface TestCase {
+  id: string; kind: "transition" | "guard" | "regression"; title: string;
+  given: { state: string; vars: Record<string, unknown> };
+  steps: { event: string; from: string; to: string; vars: Record<string, unknown>; via: string | null }[];
+  expect: { state: string; vars: Record<string, unknown> };
+  reject?: { event: string; guard: string };
+  rule?: string;
+  covers: string[];
+  /** Collected tests already say they cover it. */
+  done: boolean;
+}
+export type TestPlan = { ok: false; reason: string } | { ok: true; machine: { id: string; name: string }; exhausted: boolean; total: number; walked: number; unreachable: { id: string; event: string; from: string }[]; cases: TestCase[]; todo: number };
+/** The tests a machine calls for, worked out from the model the checker explores. */
+export function testPlan(graph: unknown, machineId: string): TestPlan;
+export interface Acceptance {
+  /** True when the fragment declared goals; then only those are judged. */
+  declared: boolean;
+  items: { id: string; title: string; verdict: "met" | "unmet" | "undecided"; reason: string }[];
+  met: number; unmet: number; undecided: number;
+  gates: { added: Change["added"]; weakened: Change["weakened"]; downgraded: Change["downgraded"] };
+  ok: boolean;
+}
+/** After a change: each conclusion that was open before (or each declared goal) judged met, unmet or undecided, plus the three gates. */
+export function acceptance(before: unknown, graph: unknown, claims?: Claim[]): Acceptance;
+export interface Stream { id: string; name: string; cells: { tier: "bronze" | "silver" | "gold"; state: "ok" | "warn" | "empty"; text: string }[] }
+/** One row per stream, one cell per medallion tier; an empty cell is where that stream stops in this project. */
+export function streams(graph: unknown, claims?: Claim[]): Stream[];
+export const STREAMS: { id: string; name: string }[];
+export const PROOF: string[];

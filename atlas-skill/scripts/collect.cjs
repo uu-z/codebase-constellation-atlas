@@ -5,6 +5,9 @@
  * frequency and co-change pairs as a graph fragment; and per function its size,
  * complexity and nesting, the loops that may hide repeated queries or quadratic
  * work (suspects, with line numbers), duplicated blocks and unreferenced files.
+ * Tests: which test file refers to which code, how many cases and skipped cases, and line coverage when the
+ * repository already holds a report. Dependencies: the libraries the manifests declare and the code imports,
+ * and functions that look like general-purpose parts a library already provides. Nothing is run or fetched.
  *
  *   node collect.cjs <repo> [-o atlas.collected.json] [--days 365]
  */
@@ -71,11 +74,65 @@ for (const f of files) {
 }
 for (const [dir, m] of modules) entities.push({ id: `mod:${dir}`, kind: "module", name: dir, metrics: { loc: m.loc, files: m.files }, ...(m.aux ? { attrs: { auxiliary: true } } : {}), source: { file: dir === "(root)" ? m.first : dir }, origin: "observed" });
 const shortName = (p) => p.split("/").slice(-2).join("/");
+// Test cases and the ones switched off, counted from how the common runners are written.
+const countCases = (f) => {
+  const n = (re) => (f.text.match(re) || []).length;
+  if (f.ext === ".py") return { cases: n(/^[ \t]*(?:async\s+)?def\s+test_\w*\s*\(/gm), skipped: n(/@(?:pytest\.mark\.(?:skip|skipif|xfail)|unittest\.skip\w*)\b/g) };
+  const skipped = n(/\b(?:it|test|describe)\.(?:skip|todo)\s*[(.`]|\bx(?:it|test|describe)\s*\(/g);
+  return { cases: n(/(?:^|[^.\w])(?:it|test)(?:\.(?:only|each|concurrent|skip|todo))?\s*[(`]/g), skipped };
+};
 for (const f of files) {
-  entities.push({ id: `file:${f.path}`, kind: "file", name: shortName(f.path), parent: `mod:${moduleOf(f.path)}`, metrics: { loc: f.loc, complexity: f.complexity }, attrs: { lang: f.ext.slice(1), ...(isTest(f.path) ? { test: true } : {}) }, source: { file: f.path }, origin: "observed" });
+  const t = isTest(f.path) ? countCases(f) : null;
+  entities.push({ id: `file:${f.path}`, kind: "file", name: shortName(f.path), parent: `mod:${moduleOf(f.path)}`, metrics: { loc: f.loc, complexity: f.complexity, ...(t ? { cases: t.cases, ...(t.skipped ? { skipped: t.skipped } : {}) } : {}) }, attrs: { lang: f.ext.slice(1), ...(t ? { test: true } : {}) }, source: { file: f.path }, origin: "observed" });
 }
 
-const lineAt = (text, index) => text.slice(0, index).split("\n").length;
+/* ---- 1a. dependencies declared in the manifests ---- */
+const readText = (name) => { try { return fs.readFileSync(path.join(repo, name), "utf8"); } catch (_) { return ""; } };
+const readJson = (name) => { try { return JSON.parse(readText(name)); } catch (_) { return null; } };
+const pkgJson = readJson("package.json");
+const declared = new Map();
+const declare = (name, version, dev, manifest, ecosystem) => {
+  if (declared.has(name)) return;
+  const text = readText(manifest);
+  const at = text.indexOf(ecosystem === "npm" ? `"${name}"` : name);
+  declared.set(name, { name, version: version || null, dev, ecosystem, source: { file: manifest, ...(at >= 0 ? { line: lineAt(text, at) } : {}) } });
+};
+if (pkgJson) {
+  for (const [key, dev] of [["dependencies", false], ["peerDependencies", false], ["optionalDependencies", false], ["devDependencies", true]]) for (const [name, v] of Object.entries(pkgJson[key] || {})) declare(name, String(v), dev, "package.json", "npm");
+}
+// A folder with a manifest of its own (an example, a website, a workspace package) declares for the files under it.
+const nested = [];
+(function find(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith(".")) find(path.join(dir, entry.name)); continue; }
+    if (entry.name !== "package.json" || dir === repo) continue;
+    const j = readJson(rel(path.join(dir, entry.name)));
+    if (j) nested.push({ dir: rel(dir), file: rel(path.join(dir, entry.name)), names: new Set(["dependencies", "peerDependencies", "optionalDependencies", "devDependencies"].flatMap((k) => Object.keys(j[k] || {}))) });
+  }
+})(repo);
+const pyName = (n) => n.toLowerCase().replace(/[-_.]+/g, "-");
+for (const line of readText("requirements.txt").split("\n")) { const m = /^\s*([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]]*\])?\s*((?:[=<>!~]=?|===)\s*[\w.*]+)?/.exec(line); if (m && !line.trim().startsWith("#")) declare(pyName(m[1]), m[2] ? m[2].replace(/\s+/g, "") : null, false, "requirements.txt", "python"); }
+{ const block = /\bdependencies\s*=\s*\[([\s\S]*?)\]/.exec(readText("pyproject.toml")); if (block) for (const m of block[1].matchAll(/["']([A-Za-z0-9][\w.-]*)\s*([^"']*)["']/g)) declare(pyName(m[1]), m[2].trim() || null, false, "pyproject.toml", "python"); }
+// General-purpose parts that libraries already provide, and the libraries a project may already have for them.
+const WHEELS = [
+  { re: /^(debounce|throttle)$/i, what: "防抖或节流", libs: ["lodash", "lodash-es", "lodash.debounce", "lodash.throttle", "es-toolkit", "radash", "underscore", "throttle-debounce"] },
+  { re: /^(deepClone|cloneDeep|deepCopy)$/i, what: "深拷贝", libs: ["lodash", "lodash-es", "lodash.clonedeep", "es-toolkit", "radash", "rfdc", "klona"] },
+  { re: /^(deepMerge|mergeDeep)$/i, what: "深合并", libs: ["lodash", "lodash-es", "lodash.merge", "deepmerge", "es-toolkit", "defu"] },
+  { re: /^(deepEqual|isEqual|isDeepEqual)$/i, what: "深比较", libs: ["lodash", "lodash-es", "lodash.isequal", "fast-deep-equal", "es-toolkit", "dequal"] },
+  { re: /^(groupBy|uniqBy|sortBy|chunk|flattenDeep|keyBy|partition)$/, what: "集合处理", libs: ["lodash", "lodash-es", "es-toolkit", "radash", "remeda", "ramda"] },
+  { re: /^(uuid|uuidv4|generateUuid|generateUUID)$/, what: "生成 UUID", libs: ["uuid", "nanoid"] },
+  { re: /^(retry|withRetry|retryWithBackoff|exponentialBackoff)$/i, what: "失败重试", libs: ["p-retry", "async-retry", "retry", "radash", "tenacity", "backoff"] },
+  { re: /^(formatDate|parseDate|formatDuration|timeAgo|formatRelativeTime)$/i, what: "日期处理", libs: ["date-fns", "dayjs", "luxon", "moment", "python-dateutil", "arrow", "pendulum"] },
+  { re: /^(parseQuery|parseQueryString|stringifyQuery|buildQueryString)$/i, what: "解析查询串", libs: ["qs", "query-string"] },
+  { re: /^(parseArgs|parseArgv|parseCliArgs)$/i, what: "解析命令行参数", libs: ["yargs", "commander", "minimist", "cac", "meow", "click", "typer"] },
+  { re: /^(slugify|kebabCase|camelCase|snakeCase|pascalCase)$/, what: "字符串格式转换", libs: ["lodash", "lodash-es", "change-case", "slugify", "es-toolkit", "scule", "python-slugify"] },
+  { re: /^(escapeHtml|sanitizeHtml|stripTags)$/i, what: "HTML 转义或清洗", libs: ["dompurify", "sanitize-html", "escape-html", "he", "bleach"] },
+  { re: /^(memoize|memoise|lruCache|createLruCache|LRUCache)$/, what: "缓存或记忆化", libs: ["lru-cache", "lodash", "lodash-es", "memoize-one", "micro-memoize", "p-memoize", "quick-lru", "cachetools"] },
+  { re: /^(classNames|classnames|cx|clsx)$/, what: "拼接 class 名", libs: ["clsx", "classnames"] },
+];
+const wheelOf = (name) => { const w = WHEELS.find((x) => x.re.test(name)); if (!w) return null; const have = w.libs.find((l) => declared.has(l)); return { what: w.what, ...(have ? { have: `pkg:${have}` } : {}) }; };
+
+function lineAt(text, index) { return text.slice(0, index).split("\n").length; }
 
 /* ---- 1b. functions: size, complexity, nesting, and places worth a second look ---- */
 // Comments and string contents become spaces, so keywords and braces inside them are not counted. Offsets and lines are kept.
@@ -167,6 +224,7 @@ function outline(f) {
   return null;
 }
 const fnEntities = [];
+const fnSpan = new Map();
 for (const f of files) {
   const o = outline(f);
   if (!o) continue;
@@ -209,6 +267,8 @@ for (const f of files) {
       fn.depth = max;
     }
     fn.suspects = kept.filter((s) => owner(s.at) === fn).map(({ kind, line: ln }) => ({ kind, line: ln }));
+    const wheel = !isTest(f.path) && fn.loc >= 4 && fn.name ? wheelOf(fn.name) : null;
+    if (wheel) fn.suspects.push({ kind: "wheel", line: line(fn.from), ...wheel });
     top = Math.max(top, fn.complexity); maxDepth = Math.max(maxDepth, fn.depth);
   }
   const loose = kept.filter((s) => !owner(s.at)).map(({ kind, line: ln }) => ({ kind, line: ln }));
@@ -223,7 +283,11 @@ for (const f of files) {
     if (inner.length >= 5 && inner.reduce((n, x) => n + x.loc, 0) > fn.loc * 0.6) continue;
     if (fn.complexity < 10 && fn.loc < 50 && fn.depth < 4 && !fn.suspects.length) continue;
     const at = line(fn.from);
-    fnEntities.push({ id: `fn:${f.path}#${fn.name}@${at}`, kind: "function", name: `${fn.name}()`, parent: `file:${f.path}`, metrics: { loc: fn.loc, complexity: fn.complexity, depth: fn.depth, params: fn.params }, ...(fn.suspects.length ? { attrs: { suspects: fn.suspects } } : {}), source: { file: f.path, line: at }, origin: "observed" });
+    // The id must survive lines shifting, or every edit above a function would look like one problem fixed and another added.
+    const nth = fns.filter((x) => x.name === fn.name && x.from < fn.from).length;
+    const fid = `fn:${f.path}#${fn.name}${nth ? `~${nth + 1}` : ""}`;
+    fnSpan.set(fid, [at, line(fn.end)]);
+    fnEntities.push({ id: fid, kind: "function", name: `${fn.name}()`, parent: `file:${f.path}`, metrics: { loc: fn.loc, complexity: fn.complexity, depth: fn.depth, params: fn.params }, ...(fn.suspects.length ? { attrs: { suspects: fn.suspects } } : {}), source: { file: f.path, line: at }, origin: "observed" });
   }
 }
 entities.push(...fnEntities);
@@ -291,12 +355,125 @@ const addDep = (from, to, line, typeOnly) => {
   if (!cur) fileDeps.set(key, { from, to, line, typeOnly });
   else if (!typeOnly) cur.typeOnly = false;
 };
+// What an import names when it is not a file of the project: a library, unless it is part of the language runtime.
+const NODE_BUILTINS = new Set("assert async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process punycode querystring readline repl stream string_decoder sys timers tls trace_events tty url util v8 vm wasi worker_threads zlib test".split(" "));
+const PY_STDLIB = new Set("abc argparse array ast asyncio base64 bisect builtins calendar collections concurrent configparser contextlib copy csv ctypes dataclasses datetime decimal difflib dis email enum errno fnmatch fractions functools gc getpass gettext glob gzip hashlib heapq hmac html http importlib inspect io ipaddress itertools json keyword linecache locale logging lzma math mimetypes multiprocessing numbers operator os pathlib pickle platform pprint queue random re sched secrets select shlex shutil signal site smtplib socket sqlite3 ssl stat statistics string struct subprocess sys tempfile textwrap threading time timeit tkinter token tokenize traceback types typing unicodedata unittest urllib uuid warnings weakref xml zipfile zlib zoneinfo __future__ typing_extensions".split(" "));
+const ownName = pkgJson && pkgJson.name;
+const pkgUses = new Map();
+// `export ... from` passes a file's contents on: whoever imports the passing file reaches the original too.
+const reexports = new Map();
+const usePkg = (from, name, line, ecosystem) => {
+  const key = `${from}>${name}`;
+  const cur = pkgUses.get(key);
+  if (cur) cur.count += 1; else pkgUses.set(key, { from, name, line, count: 1, ecosystem });
+};
+const npmName = (spec) => {
+  if (/^[./~#]|^@\/|^[a-z]+:/i.test(spec) && !spec.startsWith("node:")) return null;
+  if (spec.startsWith("node:") || aliases.some((a) => (a.wild ? spec.startsWith(a.head) : spec === a.head))) return null;
+  const parts = spec.split("/");
+  const name = spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+  return !name || NODE_BUILTINS.has(name) || name === ownName || !/^(@[\w.-]+\/)?[\w.-]+$/.test(name) ? null : name;
+};
 for (const f of files) {
   if (JS.has(f.ext)) {
     const patterns = [/(?:^|[\s;])(import|export)\s+(type\s+)?[^'"`;]*?from\s*['"]([^'"]+)['"]/g, /(?:^|[\s;])(import)\s*()['"]([^'"]+)['"]/g, /\b(require|import)\s*\(\s*()['"]([^'"]+)['"]\s*\)/g];
-    for (const re of patterns) for (const m of f.text.matchAll(re)) addDep(f.path, resolveJs(f.path, m[3]), lineAt(f.text, m.index + m[0].indexOf(m[3])), !!m[2]);
+    for (const re of patterns) for (const m of f.text.matchAll(re)) {
+      const to = resolveJs(f.path, m[3]), at = lineAt(f.text, m.index + m[0].indexOf(m[3]));
+      if (to) { addDep(f.path, to, at, !!m[2]); if (m[1] === "export" && to !== f.path) { if (!reexports.has(f.path)) reexports.set(f.path, new Set()); reexports.get(f.path).add(to); } }
+      else { const name = npmName(m[3]); if (name) usePkg(f.path, name, at, "npm"); }
+    }
   } else if (f.ext === ".py") {
-    for (const m of f.text.matchAll(/^[ \t]*(?:from\s+([.\w]+)\s+import|import\s+([\w.]+))/gm)) addDep(f.path, resolvePy(f.path, m[1] || m[2]), lineAt(f.text, m.index), false);
+    for (const m of f.text.matchAll(/^[ \t]*(?:from\s+([.\w]+)\s+import|import\s+([\w.]+))/gm)) {
+      const spec = m[1] || m[2], to = resolvePy(f.path, spec);
+      if (to) addDep(f.path, to, lineAt(f.text, m.index), false);
+      else if (!spec.startsWith(".") && !PY_STDLIB.has(spec.split(".")[0])) usePkg(f.path, pyName(spec.split(".")[0]), lineAt(f.text, m.index), "python");
+    }
+  }
+}
+/* ---- 2a. libraries: one object each, and who uses it ---- */
+const lock = readJson("package-lock.json");
+const versions = new Map();
+for (const [key, v] of Object.entries((lock && lock.packages) || {})) {
+  const at = key.lastIndexOf("node_modules/");
+  if (at < 0 || !v || !v.version) continue;
+  const name = key.slice(at + 13);
+  if (!versions.has(name)) versions.set(name, new Set());
+  versions.get(name).add(v.version);
+}
+const outdated = readJson("npm-outdated.json") || {};
+const audit = ((readJson("npm-audit.json") || {}).vulnerabilities) || {};
+const used = new Map();
+for (const u of pkgUses.values()) if (!used.has(u.name)) used.set(u.name, u);
+for (const name of new Set([...declared.keys(), ...used.keys()])) {
+  const d = declared.get(name), u = used.get(name);
+  // Declared by the manifest of the folder every use sits in, not by the project's own.
+  const local = d ? null : nested.find((n) => n.names.has(name) && [...pkgUses.values()].filter((x) => x.name === name).every((x) => x.from.startsWith(`${n.dir}/`)));
+  const vs = versions.has(name) ? [...versions.get(name)].sort() : [];
+  entities.push({
+    id: `pkg:${name}`, kind: "package", name,
+    attrs: { ecosystem: (d || u).ecosystem, declared: !!(d || local), ...(local ? { manifest: local.file } : {}), ...(d && d.version ? { version: d.version } : {}), ...(d && d.dev ? { dev: true } : {}), ...(vs.length > 1 ? { versions: vs } : {}), ...(outdated[name] && outdated[name].latest ? { latest: outdated[name].latest } : {}), ...(audit[name] && audit[name].severity ? { advisory: audit[name].severity } : {}) },
+    source: d ? d.source : { file: u.from, line: u.line }, origin: "observed",
+  });
+}
+for (const u of pkgUses.values()) relations.push({ id: `use:${u.from}>${u.name}`, kind: "uses", from: `file:${u.from}`, to: `pkg:${u.name}`, attrs: { count: u.count }, source: { file: u.from, line: u.line }, origin: "observed" });
+/* ---- 2c. tests: which test file refers to which code ---- */
+let verifies = 0;
+const reached = new Set();
+for (const d of fileDeps.values()) {
+  if (!isTest(d.from) || isTest(d.to)) continue;
+  // The file the test imports, and what that file only passes on from elsewhere.
+  const queue = [{ to: d.to, via: null }];
+  while (queue.length) {
+    const { to, via } = queue.shift();
+    const key = `${d.from}>${to}`;
+    if (reached.has(key) || isTest(to)) continue;
+    reached.add(key);
+    relations.push({ id: `ver:${key}`, kind: "verifies", from: `file:${d.from}`, to: `file:${to}`, ...(via ? { attrs: { via: `file:${via}` } } : {}), source: { file: d.from, line: d.line }, origin: "observed" });
+    verifies++;
+    for (const next of reexports.get(to) || []) queue.push({ to: next, via: to });
+  }
+}
+/* ---- 2d. coverage, only from a report that is already in the repository ---- */
+let coverageFrom = null;
+const hits = new Map();
+const mark = (p, ln, n) => { if (!hits.has(p)) hits.set(p, new Map()); const m = hits.get(p); m.set(ln, (m.get(ln) || 0) + n); };
+const local = (p) => { const q = p.split(path.sep).join("/"); if (known.has(q)) return q; const r = path.isAbsolute(p) ? rel(p) : q.replace(/^\.\//, ""); if (known.has(r)) return r; return [...known].find((k) => q.endsWith(`/${k}`)) || null; };
+for (const name of ["coverage/lcov.info", "lcov.info"]) {
+  const text = readText(name);
+  if (!text) continue;
+  let cur = null;
+  for (const l of text.split("\n")) {
+    if (l.startsWith("SF:")) cur = local(l.slice(3).trim());
+    else if (cur && l.startsWith("DA:")) { const [ln, n] = l.slice(3).split(","); mark(cur, Number(ln), Number(n)); }
+  }
+  coverageFrom = name;
+  break;
+}
+if (!coverageFrom) {
+  const final = readJson("coverage/coverage-final.json");
+  if (final) {
+    for (const [p, data] of Object.entries(final)) { const cur = local(p); if (cur) for (const [id, loc] of Object.entries(data.statementMap || {})) mark(cur, loc.start.line, (data.s || {})[id] || 0); }
+    coverageFrom = "coverage/coverage-final.json";
+  }
+}
+const rate = (m, from, to) => { let all = 0, hit = 0; for (const [ln, n] of m) if (ln >= from && ln <= to) { all++; if (n > 0) hit++; } return all ? Math.round((hit / all) * 1000) / 1000 : null; };
+if (coverageFrom) {
+  for (const e of entities) {
+    const m = hits.get(e.source.file);
+    if (!m || (e.kind !== "file" && e.kind !== "function")) continue;
+    const span = e.kind === "file" ? [1, Infinity] : fnSpan.get(e.id);
+    const r = span ? rate(m, span[0], span[1]) : null;
+    if (r === null) continue;
+    e.metrics.coverage = r;
+    e.attrs = { ...(e.attrs || {}), coverageFrom };
+  }
+} else {
+  // Cobertura gives a rate per file, which is all that is read from it.
+  const xml = readText("coverage.xml");
+  for (const m of xml.matchAll(/<class\b[^>]*\bfilename="([^"]+)"[^>]*\bline-rate="([\d.]+)"/g)) {
+    const p = local(m[1]);
+    const e = p && entities.find((x) => x.id === `file:${p}`);
+    if (e) { e.metrics.coverage = Number(m[2]); e.attrs.coverageFrom = "coverage.xml"; coverageFrom = "coverage.xml"; }
   }
 }
 const modDeps = new Map();
@@ -312,8 +489,7 @@ for (const d of fileDeps.values()) {
 for (const d of modDeps.values()) relations.push({ id: `dep:${d.a}>${d.b}`, kind: "depends", from: `mod:${d.a}`, to: `mod:${d.b}`, attrs: { count: d.count, ...(d.typeOnly ? { typeOnly: true } : {}) }, source: { file: d.file, line: d.line }, origin: "observed" });
 
 /* ---- 2b. code nobody refers to, and code written twice ---- */
-let pkgText = "";
-try { pkgText = fs.readFileSync(path.join(repo, "package.json"), "utf8"); } catch (_) { /* not a Node project */ }
+const pkgText = readText("package.json");
 const imported = new Set([...fileDeps.values()].map((d) => d.to));
 let unreferenced = 0;
 // Only where imports were resolved well enough for a missing one to mean something.
@@ -393,4 +569,6 @@ console.log(`已写入 ${out}`);
 console.log(`  文件 ${files.length} 个，模块 ${modules.size} 个（按目录第 ${depth} 级划分）`);
 console.log(`  文件间引用 ${fileDeps.size} 条，模块间依赖 ${modDeps.size} 条`);
 console.log(`  值得单独看的函数 ${fnEntities.length} 个，疑点 ${entities.reduce((n, e) => n + ((e.attrs || {}).suspects || []).length, 0)} 处，重复代码 ${Math.min(blocks.length, 40)} 块，无人引用的文件 ${unreferenced} 个`);
+console.log(`  测试文件 ${files.filter((f) => isTest(f.path)).length} 个，“谁验证谁” ${verifies} 条，${coverageFrom ? `覆盖率读自 ${coverageFrom}` : "没有找到覆盖率报告"}`);
+console.log(`  库 ${declared.size + [...used.keys()].filter((n) => !declared.has(n)).length} 个（清单里声明 ${declared.size} 个），引用 ${pkgUses.size} 条`);
 console.log(`  ${history}`);

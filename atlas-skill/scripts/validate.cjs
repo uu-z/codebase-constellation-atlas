@@ -61,5 +61,18 @@ for (const a of aligned) {
 const open = Atlas.openParadigms(graph);
 if (open.length) console.log(`  还可对照：${open.map((p) => p.name).join("、")}（没有声明角色，不下结论）`);
 
+const all = Atlas.claims(graph);
+const scs = all.filter((c) => c.scenario);
+if (scs.length) {
+  const OUT = { passed: "通过", failed: "不通过", blocked: "走不通", unchecked: "未检查" };
+  console.log(`\n验收场景 ${scs.length} 个`);
+  for (const c of scs) console.log(`  [${OUT[c.outcome]}] ${c.title}${c.tests ? "（有测试对应）" : "（没有测试对应）"}${c.outcome === "passed" ? "" : `：${c.reason || c.why}`}`);
+}
+const CELL = { ok: "●", warn: "▲", empty: "○" };
+console.log("\n各条流走到了哪（铜 采集 · 银 图谱 · 金 结论）");
+for (const st of Atlas.streams(graph, all)) console.log(`  ${st.name.padEnd(4, "　")} ${st.cells.map((c) => CELL[c.state]).join(" ")}  ${st.cells.map((c) => c.text).join(" → ")}`);
+const ladder = [0, 1, 2, 3, 4].map((l) => all.filter((c) => !c.partOf && c.proof.level === l).length);
+console.log(`\n证据阶梯：未检查 ${ladder[0]} · 仅推断 ${ladder[1]} · 由图谱算出或模型里穷举过 ${ladder[2]} · 有测试钉住 ${ladder[3]} · 运行中实测到 ${ladder[4]}`);
+
 const ready = Object.entries(Atlas.RECIPES).filter(([id]) => Atlas.available(graph, id).state === "ready").map(([, r]) => r.name);
 console.log(`\n可投影 ${ready.length} 种图：${ready.join("、")}`);

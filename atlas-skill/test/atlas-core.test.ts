@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import Atlas from "../../atlas-skill/lib/core.cjs";
+import Atlas from "../lib/core.cjs";
 
 const load = (name: string) =>
-  JSON.parse(readFileSync(path.resolve(__dirname, "../../atlas-skill/examples", name), "utf8"));
+  JSON.parse(readFileSync(path.resolve(__dirname, "../examples", name), "utf8"));
 const shopcore = load("shopcore.graph.json");
 const zustand = load("zustand.graph.json");
 const atlas = load("atlas.graph.json");
@@ -749,10 +749,11 @@ describe("change between two collections", () => {
 
   it("reports a violation that is gone as fixed and one that appeared as added", () => {
     const forward = Atlas.diff(shopcore, fixed());
-    expect(forward.fixed.map((c) => c.id)).toEqual(["inv:order:cancel-frees-stock"]);
+    // The acceptance scenario that walks the same path starts holding too.
+    expect(forward.fixed.map((c) => c.id).sort()).toEqual(["inv:order:cancel-frees-stock", "sc:order:timeout-frees-stock"]);
     expect(forward.added).toEqual([]);
     const back = Atlas.diff(fixed(), shopcore);
-    expect(back.added.map((c) => c.id)).toEqual(["inv:order:cancel-frees-stock"]);
+    expect(back.added.map((c) => c.id).sort()).toEqual(["inv:order:cancel-frees-stock", "sc:order:timeout-frees-stock"]);
     expect(back.fixed).toEqual([]);
   });
 
@@ -778,7 +779,7 @@ describe("change between two collections", () => {
     expect(Object.keys(now.meta.previous.claims)).toContain("inv:order:cancel-frees-stock");
     expect(Atlas.validate(now).errors).toEqual([]);
     const change = Atlas.home(now).change!;
-    expect(change.fixed.map((c) => c.title)).toEqual(["已取消的订单不能还占着库存"]);
+    expect(change.fixed.map((c) => c.title)).toEqual(["已取消的订单不能还占着库存", "支付超时后，占用的库存被释放"]);
     expect(change.added).toEqual([]);
     expect(change.structure).toEqual({ entities: 0, relations: 0 });
     // A fragment cannot smuggle in a previous snapshot.
@@ -1012,7 +1013,7 @@ describe("quantified findings and the ledger", () => {
 
   it("ranks by unit: measured first, then gain per line touched; what has no number is listed apart", () => {
     const book = Atlas.ledger(shopcore);
-    expect(book.groups.map((g) => g.unit)).toEqual(["ms", "change", "lines", "objects"]);
+    expect(book.groups.map((g) => g.unit)).toEqual(["ms", "change", "lines", "objects", "unguarded", "reuse"]);
     const time = book.groups[0]!.items;
     expect(time.map((c) => c.gain.basis)).toEqual(["measured", "measured", "estimated"]);
     expect(time[0]!.gain).toMatchObject({ value: 638, basis: "measured" });
@@ -1021,7 +1022,7 @@ describe("quantified findings and the ledger", () => {
     // Complexity of a file and of its functions overlap: no sum is claimed.
     expect(book.groups[1]!.total).toBeNull();
     expect(book.groups[1]!.items[0]!.id).toBe("auto:complex-function:fn:applyRefund");
-    expect(book.suspects.map((c) => c.detector).sort()).toEqual(["n-plus-one", "quadratic", "quadratic"]);
+    expect(book.suspects.map((c) => c.detector).sort()).toEqual(["n-plus-one", "quadratic", "quadratic", "reinvented", "reinvented"]);
     expect(book.suspects.every((c) => c.gain === null)).toBe(true);
     expect(book.groups.flatMap((g) => g.items).every((c) => c.status !== "proved")).toBe(true);
     expect(Atlas.home(shopcore).ledger.groups[0]!.items[0]!.at).toBe("trace:post-orders");
@@ -1045,3 +1046,204 @@ describe("quantified findings and the ledger", () => {
     expect(change.totals!.find((t) => t.unit === "ms")).toMatchObject({ before: 638, after: 0 });
   });
 });
+
+describe("streams: tests, dependencies and acceptance", () => {
+  const ent = (id: string, kind: string, file: string, extra: Record<string, unknown> = {}) => ({ id, kind, name: id, source: { file }, origin: "observed", ...extra });
+  const rel = (id: string, kind: string, from: string, to: string, attrs?: Record<string, unknown>) => ({ id, kind, from, to, ...(attrs ? { attrs } : {}), source: { file: "x.ts" }, origin: "observed" });
+  const base = (entities: unknown[], relations: unknown[] = [], extra: Record<string, unknown> = {}) => ({ meta: { schema: Atlas.SCHEMA, project: "t" }, entities, relations, ...extra });
+  const by = (graph: unknown, detector: string) => Atlas.runDetectors(graph).filter((f) => f.detector === detector);
+  const code = (id: string, complexity: number, churn: number) => ent(`file:${id}`, "file", `src/${id}.ts`, { parent: "mod:src", metrics: { loc: 100, complexity, churn } });
+  const test = (id: string, extra: Record<string, unknown> = {}) => ent(`file:${id}.test`, "file", `tests/${id}.test.ts`, { parent: "mod:src", attrs: { test: true }, metrics: { loc: 10, complexity: 1, cases: 3, ...extra } });
+  const claim = (graph: unknown, id: string) => Atlas.claims(graph).find((c) => c.id === id)!;
+
+  it("lists complex, changing code no test refers to; and says nothing when no tests were collected", () => {
+    const g = base([ent("mod:src", "module", "src"), code("a", 40, 10), code("b", 40, 10), code("c", 5, 10), test("a")], [rel("v1", "verifies", "file:a.test", "file:a")]);
+    const found = by(g, "untested-hotspot");
+    expect(found.map((f) => f.targets[0])).toEqual(["file:b"]);
+    expect(found[0]).toMatchObject({ gain: { value: 400, unit: "unguarded", basis: "computed" } });
+    g.relations = [];
+    expect(by(g, "untested-hotspot")).toEqual([]);
+  });
+
+  it("reports a complex function a coverage report never saw run, and skipped tests", () => {
+    const fn = ent("fn:a#f", "function", "src/a.ts", { parent: "file:a", metrics: { loc: 40, complexity: 20, coverage: 0 }, attrs: { coverageFrom: "coverage/lcov.info" } });
+    const g = base([ent("mod:src", "module", "src"), code("a", 40, 3), fn, test("a", { skipped: 2 })], [rel("v1", "verifies", "file:a.test", "file:a")]);
+    expect(by(g, "uncovered-function")[0]).toMatchObject({ targets: ["fn:a#f"], gain: { value: 60, unit: "unguarded" } });
+    expect(by(g, "skipped-tests")[0]!.title).toContain("2 条测试被跳过");
+    // A coverage figure without the report it came from is refused.
+    delete (fn as { attrs?: unknown }).attrs;
+    expect(Atlas.validate(g).errors.join("\n")).toContain("coverageFrom");
+  });
+
+  it("tells a rule that holds only in the model from one a test pins, and a counterexample without a regression test", () => {
+    expect(by(shopcore, "unpinned-rule")[0]!.targets).toEqual(["sm:order", "inv:order:refund-not-shipped"]);
+    expect(by(shopcore, "unregressed-counterexample")[0]!.targets).toEqual(["sm:order", "inv:order:cancel-frees-stock", "inv:order:always-ends"]);
+    expect(by(shopcore, "untested-transition")[0]!.title).toContain("11 条流转里有 4 条没有测试走过");
+    expect(claim(shopcore, "inv:order:pay-before-ship").proof).toEqual({ level: 3, name: "有测试钉住" });
+    expect(claim(shopcore, "inv:order:pay-before-ship").tests![0]).toMatchObject({ file: "tests/order.test.ts", line: 96 });
+    expect(claim(shopcore, "inv:order:refund-not-shipped").proof).toEqual({ level: 2, name: "模型里穷举过" });
+    expect(Atlas.home(shopcore).numbers.pinned).toEqual({ total: 4, tested: 1 });
+  });
+
+  it("puts every conclusion on one rung of the evidence ladder", () => {
+    const all = Atlas.claims(shopcore);
+    expect(claim(shopcore, "f:wf:n-plus-1").proof.level).toBe(4);
+    expect(all.find((c) => c.detector === "cycle")!.proof.name).toBe("由图谱算出");
+    expect(all.filter((c) => c.status === "inferred").every((c) => c.proof.level === 1)).toBe(true);
+    expect(all.filter((c) => c.status === "unchecked").every((c) => c.proof.level === 0)).toBe(true);
+    expect(all.every((c) => c.status === "proved" || typeof c.accept === "string")).toBe(true);
+  });
+
+  it("refuses a verifies relation that names a rule, transition or scenario the graph does not hold", () => {
+    const g = clone(shopcore);
+    g.relations.find((r: { id: string }) => r.id === "ver:order.test:charge-once").attrs.rules = ["inv:nope"];
+    expect(Atlas.validate(g).errors.join("\n")).toContain("inv:nope");
+  });
+
+  it("finds libraries declared but unused, used but undeclared, installed twice, barely used and spread everywhere", () => {
+    expect(by(shopcore, "unused-dependency")[0]).toMatchObject({ targets: ["pkg:request"], suspect: true });
+    expect(by(shopcore, "undeclared-dependency")[0]!.targets).toEqual(["pkg:uuid"]);
+    expect(by(shopcore, "duplicate-version")[0]!.targets).toEqual(["pkg:axios"]);
+    expect(by(shopcore, "thin-usage")[0]!.targets.sort()).toEqual(["pkg:amqplib", "pkg:left-pad", "pkg:moment"]);
+    expect(by(shopcore, "scattered-dependency")[0]).toMatchObject({ targets: ["pkg:pg"], gain: { value: 9, unit: "objects" } });
+    // Development tools are never imported by the code; they are not "unused".
+    expect(by(shopcore, "unused-dependency")[0]!.targets).not.toContain("pkg:typescript");
+    // Without any manifest there is nothing to be missing from.
+    const bare = base([ent("mod:src", "module", "src"), code("a", 5, 1), ent("pkg:x", "package", "src/a.ts", { attrs: { declared: false } })], [rel("u1", "uses", "file:a", "pkg:x")]);
+    expect(by(bare, "undeclared-dependency")).toEqual([]);
+  });
+
+  it("keeps a reinvented part a suspicion without a number until someone confirms it", () => {
+    const all = Atlas.claims(shopcore);
+    const guess = all.find((c) => c.id === "auto:reinvented:fn:utils.formatDate")!;
+    expect(guess).toMatchObject({ status: "inferred", suspect: true });
+    expect(guess.gain).toBeUndefined();
+    expect(guess.title).toContain("已经装了 dayjs");
+    const sure = all.find((c) => c.id === "f:reinvented-debounce")!;
+    expect(sure).toMatchObject({ status: "refuted", gain: { value: 28, unit: "reuse", basis: "estimated" } });
+    expect(Atlas.ledger(shopcore).groups.find((g) => g.unit === "reuse")!.total).toBe(28);
+  });
+
+  it("gives a library a page: who uses it and what replacing it reaches", () => {
+    const d = Atlas.dossier(shopcore, "pkg:pg")!;
+    expect(d.kindName).toBe("库");
+    expect(d.facts.map((f) => f.text).join("；")).toContain("运行时依赖，声明版本 ^8.11.5");
+    expect(d.impact.total).toBeGreaterThanOrEqual(5);
+    // On other pages libraries are listed, not drawn among the project's own parts.
+    const inv = Atlas.dossier(shopcore, "mod:inventory")!;
+    expect(inv.packages.items.map((p) => p.id)).toEqual(["pkg:pg"]);
+    expect((inv.panorama.nodes as { id: string }[]).some((n) => n.id.startsWith("pkg:"))).toBe(false);
+  });
+
+  it("says who guards an object: tests, coverage, rules no test pins", () => {
+    const order = Atlas.dossier(shopcore, "mod:order-svc")!;
+    expect(order.guards).toMatchObject({ count: 1, report: "coverage/lcov.info" });
+    expect(order.guards!.tests[0]).toMatchObject({ id: "file:order.test", cases: 18 });
+    expect(order.guards!.coverage).toBeCloseTo(0.62, 2);
+    expect(Atlas.dossier(shopcore, "mod:payment-svc")!.guards).toMatchObject({ count: 0, coverage: 0 });
+    const machine = Atlas.dossier(shopcore, "sm:order");
+    if (machine && machine.id === "sm:order") expect(machine.guards!.transitions).toEqual({ total: 11, walked: 7 });
+    // No tests collected: nothing is claimed either way.
+    expect(Atlas.dossier(atlas, Atlas.directory(atlas).items.find((x) => x.kind === "dataset")!.id)!.guards).toBeNull();
+  });
+
+  it("replays acceptance scenarios on the model: passed, failed, blocked, unchecked", () => {
+    const res = Object.fromEntries(Atlas.runScenarios(shopcore).map((x) => [x.id, x]));
+    expect(res["sc:order:happy-path"]).toMatchObject({ status: "passed" });
+    expect(res["sc:order:happy-path"]!.path.length).toBe(6);
+    expect(res["sc:order:timeout-frees-stock"]!.status).toBe("failed");
+    expect(res["sc:order:refund-after-ship"]).toMatchObject({ status: "blocked" });
+    expect(res["sc:order:refund-after-ship"]!.reason).toContain("第 4 步");
+    expect(claim(shopcore, "sc:order:happy-path")).toMatchObject({ status: "proved", proof: { level: 3 } });
+    expect(claim(shopcore, "sc:order:timeout-frees-stock")).toMatchObject({ status: "refuted", stream: "accept" });
+    const g = clone(shopcore);
+    g.scenarios[0].given = { nope: 1 };
+    expect(Atlas.runScenarios(g)[0]).toMatchObject({ status: "unchecked" });
+    g.scenarios[0].expect = "state ==";
+    expect(Atlas.validate(g).errors.join("\n")).toContain("sc:order:happy-path");
+  });
+
+  it("works out the tests a machine calls for and strikes the ones that exist", () => {
+    const plan = Atlas.testPlan(shopcore, "sm:order");
+    if (!plan.ok) throw new Error(plan.reason);
+    expect(plan).toMatchObject({ total: 11, walked: 7, exhausted: true });
+    expect(plan.unreachable.map((u) => u.id)).toEqual(["tr:partial>shipped:reship"]);
+    // Every reachable transition is on some path.
+    const covered = new Set(plan.cases.filter((c) => c.kind === "transition").flatMap((c) => c.covers));
+    expect(covered.size).toBe(10);
+    // Each step of a case follows from the one before.
+    for (const c of plan.cases) c.steps.forEach((s, k) => expect(s.from).toBe(k ? c.steps[k - 1]!.to : c.given.state));
+    const done = plan.cases.filter((c) => c.done);
+    expect(done.length).toBeGreaterThan(0);
+    expect(done.every((c) => c.kind !== "regression")).toBe(true);
+    expect(plan.cases.filter((c) => c.kind === "regression").map((c) => c.rule).sort()).toEqual(["inv:order:always-ends", "inv:order:cancel-frees-stock"]);
+    expect(plan.todo).toBe(plan.cases.length - done.length);
+    expect(Atlas.testPlan(shopcore, "mod:utils")).toMatchObject({ ok: false });
+  });
+
+  it("judges what was open last time: met, not met, or cannot be decided", () => {
+    const before = Atlas.snapshot(shopcore);
+    // Releasing stock on timeout makes the counterexample impossible, but no test pins the rule yet.
+    const half = clone(shopcore);
+    half.relations.find((r: { id: string }) => r.id === "tr:created>cancelled:pay-timeout").attrs.effect = { stock_held: false };
+    const verdict = (g: unknown, id: string) => Atlas.acceptance(before, g).items.find((x) => x.id === id)!;
+    expect(verdict(half, "inv:order:cancel-frees-stock")).toMatchObject({ verdict: "unmet", reason: "反例已经走不通，但还没有回归测试钉住它" });
+    expect(verdict(half, "sc:order:timeout-frees-stock").verdict).toBe("met");
+    const full = clone(half);
+    full.relations.find((r: { id: string }) => r.id === "ver:order.test:user-cancel").attrs.rules = ["inv:order:cancel-frees-stock"];
+    expect(verdict(full, "inv:order:cancel-frees-stock").verdict).toBe("met");
+    expect(verdict(full, "inv:order:always-ends").verdict).toBe("unmet");
+    // A finding measured on a trace cannot be called fixed when that trace was not collected again.
+    const blind = clone(shopcore);
+    blind.traces = blind.traces.filter((t: { id: string }) => t.id !== "trace:post-orders");
+    blind.findings = blind.findings.filter((f: { gain?: { trace?: string }; targets: string[] }) => !(f.gain && f.gain.trace === "trace:post-orders") && !f.targets.some((t) => t.startsWith("span:")));
+    blind.entities.forEach((e: { attrs?: { suspects?: unknown } }) => { if (e.attrs) delete e.attrs.suspects; });
+    if (Atlas.validate(blind).errors.length === 0) expect(verdict(blind, "f:wf:n-plus-1").verdict).toBe("undecided");
+  });
+
+  it("holds the three gates and, when goals are declared, judges only those", () => {
+    const before = Atlas.snapshot(shopcore);
+    expect(Atlas.acceptance(before, shopcore)).toMatchObject({ declared: false, ok: true, met: 0 });
+    // Dropping the test that pinned a rule is a downgrade even though the rule still passes.
+    const loose = clone(shopcore);
+    loose.relations = loose.relations.filter((r: { id: string }) => r.id !== "ver:order.test:pay-before-ship");
+    const acc = Atlas.acceptance(before, loose);
+    expect(acc.gates.downgraded.map((c) => c.id)).toEqual(["inv:order:pay-before-ship"]);
+    expect(acc.gates.downgraded[0]).toMatchObject({ from: "有测试钉住", to: "由图谱算出" });
+    expect(acc.ok).toBe(false);
+    const goal = clone(shopcore);
+    goal.goals = [{ id: "goal:1", claim: "inv:order:cancel-frees-stock" }];
+    expect(Atlas.validate(goal).errors).toEqual([]);
+    expect(Atlas.acceptance(before, goal)).toMatchObject({ declared: true, unmet: 1, ok: false });
+    expect(Atlas.acceptance(before, goal).items).toHaveLength(1);
+  });
+
+  it("shows where each stream stops: collected, in the graph, concluded", () => {
+    const rows = Object.fromEntries(Atlas.streams(shopcore).map((s) => [s.id, s.cells.map((c) => c.state)]));
+    expect(Object.keys(rows)).toEqual(["structure", "behaviour", "perf", "complexity", "tests", "deps", "accept"]);
+    expect(rows["tests"]).toEqual(["ok", "ok", "warn"]);
+    // Atlas collected on itself has no machine and no traces, and says so instead of leaving the row out.
+    const self = Object.fromEntries(Atlas.streams(atlas).map((s) => [s.id, s.cells.map((c) => c.state)]));
+    expect(self["behaviour"]).toEqual(["empty", "empty", "empty"]);
+    expect(self["perf"]![1]).toBe("empty");
+    const old = clone(shopcore);
+    old.relations = old.relations.filter((r: { kind: string }) => r.kind !== "verifies" && r.kind !== "uses");
+    old.entities = old.entities.filter((e: { kind: string }) => e.kind !== "package");
+    old.scenarios = [];
+    old.findings = old.findings.filter((f: { detector?: string }) => f.detector !== "reinvented");
+    expect(Atlas.validate(old).errors).toEqual([]);
+    const cells = Object.fromEntries(Atlas.streams(old).map((s) => [s.id, s.cells.map((c) => c.state)]));
+    expect(cells["deps"]!.slice(0, 2)).toEqual(["empty", "empty"]);
+    expect(cells["tests"]![1]).toBe("empty");
+  });
+
+  it("still reads graphs written before tests and libraries were collected", () => {
+    const old = clone(shopcore);
+    old.meta.schema = "atlas.graph/3";
+    expect(Atlas.validate(old).errors).toEqual([]);
+    const merged = Atlas.mergeParts([{ name: "a.json", graph: { meta: { project: "x" }, scenarios: shopcore.scenarios.slice(0, 1), goals: [{ id: "g", claim: "c" }] } }]);
+    expect(merged.scenarios).toHaveLength(1);
+    expect(merged.goals).toHaveLength(1);
+  });
+});
+

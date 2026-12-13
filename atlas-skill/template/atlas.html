@@ -85,6 +85,7 @@ select:hover { border-color: var(--border); }
 .tier-dot[data-state="bad"] { background: var(--critical); }
 .tier-dot[data-state="unknown"] { background: transparent; box-shadow: inset 0 0 0 2px var(--muted-fg); }
 .pop { position: absolute; right: 16px; top: 52px; width: min(760px, calc(100vw - 32px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.pop { max-height: calc(100vh - 68px); overflow-y: auto; }
 .pop section { padding: 16px 18px; }
 .pop section + section { border-left: 1px solid var(--border); }
 .pop h3 { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -183,6 +184,7 @@ button.fact:hover, .fact[aria-pressed="true"] { border-color: var(--primary); }
 .list .wrap h4 { flex: 1 1 100%; margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted-fg); }
 .list .wrap a, .list .wrap .tagged { flex: none; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 13px; }
 .list .wrap a:hover { border-color: var(--primary); color: var(--primary); }
+.list .wrap .tagged[data-tone="warn"] { border-color: color-mix(in oklab, var(--warn) 50%, var(--border)); color: color-mix(in oklab, var(--warn) 70%, var(--fg)); }
 .list .st { flex: none; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); }
 .list .st[data-status="refuted"] { background: color-mix(in oklab, var(--critical) 14%, transparent); color: var(--critical); }
 .list .st[data-status="proved"] { background: color-mix(in oklab, var(--ok) 16%, transparent); color: var(--ok); }
@@ -262,6 +264,21 @@ button.fact:hover, .fact[aria-pressed="true"] { border-color: var(--primary); }
 .status { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); white-space: nowrap; margin-top: 2px; }
 .status[data-status="refuted"] { background: color-mix(in oklab, var(--critical) 14%, transparent); color: var(--critical); }
 .status[data-status="unchecked"] { background: color-mix(in oklab, var(--warn) 18%, transparent); color: color-mix(in oklab, var(--warn) 70%, var(--fg)); }
+.status[data-level="1"] { background: color-mix(in oklab, var(--warn) 18%, transparent); color: color-mix(in oklab, var(--warn) 70%, var(--fg)); }
+.status[data-level="3"], .status[data-level="4"] { background: color-mix(in oklab, var(--ok) 16%, transparent); color: color-mix(in oklab, var(--ok) 75%, var(--fg)); }
+.accept { border-left: 3px solid var(--primary); padding-left: 10px; }
+.pop .flow { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); padding: 14px 18px 16px; overflow-x: auto; }
+.pop .flow h3 { margin-bottom: 2px; }
+.pop .flow p { font-size: 12.5px; color: var(--muted-fg); margin: 0 0 10px; }
+.pop .flow table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pop .flow th { text-align: left; font-weight: 500; color: var(--muted-fg); font-size: 12px; padding: 4px 10px 6px 0; white-space: nowrap; }
+.pop .flow td { padding: 6px 10px 6px 0; border-top: 1px solid var(--border); vertical-align: top; color: var(--muted-fg); overflow-wrap: anywhere; }
+.pop .flow td:first-child { color: var(--fg); font-weight: 500; white-space: nowrap; }
+.pop .flow td .tier-dot { margin-right: 7px; transform: translateY(-1px); }
+.pop .flow td[data-state="empty"] { opacity: .7; }
+.pop .flow td[data-state="empty"] .tier-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--muted-fg); }
+.pop .flow td[data-state="warn"] .tier-dot { background: var(--warn); }
+.untested .edge { stroke-dasharray: 1.5 5; stroke-linecap: round; }
 .status[data-status="proved"] { background: color-mix(in oklab, var(--ok) 16%, transparent); color: color-mix(in oklab, var(--ok) 75%, var(--fg)); }
 .detail { margin: 0; padding: 0 12px 12px 25px; font-size: 13.5px; }
 .detail dt { font-size: 12px; color: var(--muted-fg); margin-top: 10px; }
@@ -416,6 +433,11 @@ function useProject(i) {
   P.byId = new Map(Atlas.directory(P.graph).items.map((x) => [x.id, x]));
   P.tree = Atlas.tree(P.graph);
   P.tiers = Atlas.lineage(P.graph, P.claims);
+  P.streams = Atlas.streams(P.graph, P.claims);
+  // Transitions no collected test walks; only meaningful when tests were collected at all.
+  const ver = P.graph.relations.filter((r) => r.kind === "verifies");
+  const walked = new Set(ver.flatMap((r) => (r.attrs || {}).transitions || []));
+  P.untested = new Set(ver.length ? P.graph.relations.filter((r) => r.kind === "transition" && !walked.has(r.id)).map((r) => r.id) : []);
   P.mark = new Map();
   for (const c of P.open) if (c.severity && c.severity !== "info") for (const t of c.targets) if (!P.mark.has(t) || ORDER[c.severity] < ORDER[P.mark.get(t)]) P.mark.set(t, c.severity);
   S.only = null;
@@ -488,7 +510,7 @@ function drawGraph(d) {
     const g = edgeGeo(a, b, e);
     out += el(e.ids || [e.id], e.label || `${a.label} → ${b.label}`,
       `<path class="hit" d="${g.d}" stroke-width="14"/><path class="edge${e.dashed ? " dash" : ""}" d="${g.d}"${e.plain ? "" : ` marker-end="${arrowFor(edgeMark(e))}"`}/>` +
-      (e.label ? `<text class="m sv halo" x="${g.lx}" y="${g.ly}" text-anchor="middle" dominant-baseline="middle">${esc(e.label)}</text>` : ""));
+      (e.label ? `<text class="m sv halo" x="${g.lx}" y="${g.ly}" text-anchor="middle" dominant-baseline="middle">${esc(e.label)}</text>` : ""), (e.ids || [e.id]).every((x) => P.untested.has(x)) ? "untested" : "");
   }
   for (const n of d.nodes) {
     const w = n.w, h = n.h, x = n.x - w / 2, y = n.y - h / 2;
@@ -670,7 +692,7 @@ function shell() {
       <div class="search"><input id="search" type="search" placeholder="搜索对象、规则、范式…" aria-label="搜索对象、规则、范式" autocomplete="off"><div class="results" id="results" hidden></div></div>
       <button class="tiers" id="tiers" aria-expanded="false" aria-controls="tiers-pop" title="这份图谱从哪来、可信到什么程度">${P.tiers.map((t, k) => `${k ? '<span class="sep">→</span>' : ""}<i class="tier-dot" data-state="${t.state}"></i><span class="word">${TIER_WORD[t.id]}</span>`).join("")}</button>
       <button class="icon claims-toggle" data-drawer="claims" aria-label="打开结论">结论</button>
-      <div class="pop" id="tiers-pop" hidden>${P.tiers.map((t) => `<section data-tier="${t.id}"><h3><i class="tier-dot" data-state="${t.state}"></i>${esc(t.name)}</h3><ul>${t.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>`).join("")}</div>
+      <div class="pop" id="tiers-pop" hidden>${P.tiers.map((t) => `<section data-tier="${t.id}"><h3><i class="tier-dot" data-state="${t.state}"></i>${esc(t.name)}</h3><ul>${t.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>`).join("")}<section class="flow" id="streams"><h3>每条流走到了哪</h3><p>每个主题都走同一条路：采集、并入图谱、得出结论。空着的一格，就是这条流在这个项目里停下的地方。</p><table><thead><tr><th>流</th><th>铜 · 采集</th><th>银 · 图谱</th><th>金 · 结论</th></tr></thead><tbody>${P.streams.map((st) => `<tr data-stream="${st.id}"><td>${esc(st.name)}</td>${st.cells.map((c) => `<td data-state="${c.state}"><i class="tier-dot"></i>${esc(c.text)}</td>`).join("")}</tr>`).join("")}</tbody></table></section></div>
     </header>
     <nav class="tree" aria-label="项目对象">${treeHtml()}</nav>
     <main class="stage" id="stage"></main>
@@ -700,13 +722,13 @@ function panorama(id) {
   const card = (key, title, big, tone, word, line) => `<button class="num" data-only="${key}" aria-pressed="${S.only === key}"><h3>${title}</h3><div class="big ${tone}">${big}<small>${word}</small></div><p>${line}</p></button>`;
   const ruleTotal = n.rules.proved + n.rules.refuted + n.rules.unchecked, alignTotal = n.paradigms.proved + n.paradigms.refuted + n.paradigms.unchecked;
   const numbers = `<section class="numbers">
-    ${card("rules", "规则", ruleTotal ? n.rules.refuted : "—", n.rules.refuted ? "bad" : ruleTotal ? "good" : "", ruleTotal ? "条有反例" : "", ruleTotal ? `${n.rules.proved} 条穷举通过 · ${n.rules.unchecked} 条未检查` : "还没有可穷举验证的规则")}
+    ${card("rules", "规则", ruleTotal ? n.rules.refuted : "—", n.rules.refuted ? "bad" : ruleTotal ? "good" : "", ruleTotal ? "条有反例" : "", ruleTotal ? `${n.rules.proved} 条穷举通过 · ${n.rules.unchecked} 条未检查${n.pinned ? ` · ${n.pinned.tested}/${n.pinned.total} 条有测试钉住` : ""}` : "还没有可穷举验证的规则")}
     ${card("paradigms", "范式对齐", alignTotal ? n.paradigms.refuted : "—", n.paradigms.refuted ? "bad" : alignTotal ? "good" : "", alignTotal ? "条违反" : "", alignTotal ? `${n.paradigms.proved} 条对齐 · ${n.paradigms.unchecked} 条未检查` : (() => { const open = id ? [] : Atlas.openParadigms(P.graph); return open.length ? `没有声明范式 · 可对照${open.map((x) => x.name).join("、")}` : "没有声明范式"; })())}
     ${card("issues", "问题", n.issues.critical, n.issues.critical ? "bad" : "good", "个严重", `${n.issues.warn} 个警告 · ${n.issues.info} 个提示`)}
   </section>`;
   const ch = h.change;
   const since = ch ? [ch.since.generatedAt, ch.since.commit ? String(ch.since.commit).slice(0, 8) : ""].filter(Boolean).join(" · ") : "";
-  const change = ch ? `<section class="change" id="change"><span>相比上一次${since ? `（${esc(since)}）` : ""}：</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<b data-tone="${ch.added.length ? "bad" : ""}">新增 ${ch.added.length} 处违反</b><b data-tone="${ch.fixed.length ? "good" : ""}">修好 ${ch.fixed.length} 处</b>${ch.weakened.length ? `<b data-tone="bad">${ch.weakened.length} 条从通过变成未检查</b>` : ""}` : "<b>结论没有变化</b>"}${(ch.totals || []).map((t) => `<b data-tone="${t.after < t.before ? "good" : "bad"}">${esc(t.name)}的余量 ${t.unit === "ms" ? `${ms(t.before)} → ${ms(t.after)}` : `${t.before} → ${t.after} 行`}</b>`).join("")}<span class="muted">对象 ${ch.structure.entities >= 0 ? "+" : ""}${ch.structure.entities} · 关系 ${ch.structure.relations >= 0 ? "+" : ""}${ch.structure.relations}</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<ul>${ch.added.map((c) => `<li>新增：${esc(c.title)}</li>`).join("")}${ch.weakened.map((c) => `<li>变成未检查：${esc(c.title)}</li>`).join("")}${ch.fixed.map((c) => `<li>修好：${esc(c.title)}</li>`).join("")}</ul>` : ""}</section>` : "";
+  const change = ch ? `<section class="change" id="change"><span>相比上一次${since ? `（${esc(since)}）` : ""}：</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<b data-tone="${ch.added.length ? "bad" : ""}">新增 ${ch.added.length} 处违反</b><b data-tone="${ch.fixed.length ? "good" : ""}">修好 ${ch.fixed.length} 处</b>${ch.weakened.length ? `<b data-tone="bad">${ch.weakened.length} 条从通过变成未检查</b>` : ""}` : "<b>结论没有变化</b>"}${(ch.downgraded || []).length ? `<b data-tone="bad">${ch.downgraded.length} 条证据降级</b>` : ""}${(ch.totals || []).map((t) => `<b data-tone="${t.after < t.before ? "good" : "bad"}">${esc(t.name)}的余量 ${t.unit === "ms" ? `${ms(t.before)} → ${ms(t.after)}` : `${t.before} → ${t.after} 行`}</b>`).join("")}<span class="muted">对象 ${ch.structure.entities >= 0 ? "+" : ""}${ch.structure.entities} · 关系 ${ch.structure.relations >= 0 ? "+" : ""}${ch.structure.relations}</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<ul>${ch.added.map((c) => `<li>新增：${esc(c.title)}</li>`).join("")}${ch.weakened.map((c) => `<li>变成未检查：${esc(c.title)}</li>`).join("")}${ch.fixed.map((c) => `<li>修好：${esc(c.title)}</li>`).join("")}${(ch.downgraded || []).map((c) => `<li>证据降级：${esc(c.title)}（${esc(c.from)} → ${esc(c.to)}）</li>`).join("")}</ul>` : ""}</section>` : "";
   const maxDebt = Math.max(0, ...h.tiles.map((t) => t.debt || 0));
   const debtMode = S.heat === "debt" && maxDebt > 0;
   const heatOf = (t) => (maxDebt ? Math.sqrt((t.debt || 0) / maxDebt).toFixed(3) : 0);
@@ -715,7 +737,7 @@ function panorama(id) {
     <div class="legend">${debtMode ? `<span>低<i class="ramp"></i>高：这块代码有多复杂 × 近期改了多少次</span>` : `<span><i data-sev="critical"></i>有严重问题</span><span><i data-sev="warn"></i>有警告</span><span><i></i>没有发现问题</span>`}${h.hidden ? `<span>测试、示例等 ${h.hidden} 个辅助模块没有画进来，在左侧对象树里</span>` : ""}</div></section>` : "";
   const start = `<section class="block"><h2>从这里开始</h2><div class="list">${h.start.map((c) => `<a href="${href(c.at)}" data-start="${esc(c.id)}"><i class="dot" data-sev="${c.severity}"></i><span>${esc(c.title)}</span><em>${esc(c.at && P.byId.get(c.at) ? (P.byId.get(c.at).category === "invariant" ? "重放反例" : P.byId.get(c.at).name) : "")} ›</em></a>`).join("") || "<p>没有发现需要处理的问题。</p>"}</div></section>`;
   const book = h.ledger;
-  const ledgerHtml = book.groups.length || book.suspects.length ? `<section class="block" id="ledger"><h2>先做哪个最划算<small>按修它能换来什么分开排，实测的在前，再按每动一行代码换来多少；不同单位不混成一个分数</small></h2><div class="ledger">${book.groups.map((g) => ledgerGroup(g.name, g.total === null ? "" : `合计 ${g.unit === "ms" ? ms(g.total) : `${g.total} 行`}`, g.items)).join("")}${book.suspects.length ? ledgerGroup("性能疑点", "还没有数字，待确认", book.suspects) : ""}</div></section>` : start;
+  const ledgerHtml = book.groups.length || book.suspects.length ? `<section class="block" id="ledger"><h2>先做哪个最划算<small>按修它能换来什么分开排，实测的在前，再按每动一行代码换来多少；不同单位不混成一个分数</small></h2><div class="ledger">${book.groups.map((g) => ledgerGroup(g.name, g.total === null ? "" : `合计 ${g.unit === "ms" ? ms(g.total) : `${g.total} 行`}`, g.items)).join("")}${book.suspects.length ? ledgerGroup("疑点", "按写法找到，还没有数字，待确认", book.suspects) : ""}</div></section>` : start;
   const run = `<section class="block"><h2>可以运行的功能</h2><div class="list">${h.runnable.map((m) => `<a href="${href(m.id, "behaviour")}"><span>${esc(m.name)}</span><em>仿真 ›</em></a>`).join("") || "<p>还没有带状态和动作的模型。把一块功能的状态、动作和前提采集进图谱后，这里就能点着走。</p>"}</div></section>`;
   const others = h.others.length ? `<section class="block"><h2>还有这些对象<small>点一下在搜索里列出</small></h2><div class="chips">${h.others.map((o) => `<button data-find="${esc(o.name)}">${esc(o.name)} ${o.n}</button>`).join("")}</div></section>` : "";
   return `<div class="scroll"><div class="home">${change}${numbers}${ledgerHtml}${map}${run}${others}</div></div>`;
@@ -744,7 +766,11 @@ function dossierHtml(D, modelless) {
   const h = D.heat;
   const heat = h.hot.length || h.together.length ? `${h.hot.length ? `<div class="wrap"><h4>改得最勤的文件</h4>${h.hot.map((x) => `<a href="${href(x.id)}">${esc(x.name)} · ${x.churn} 次</a>`).join("")}</div>` : ""}${h.together.length ? `<div class="wrap"><h4>常和它一起改的（在它之外）</h4>${h.together.map((x) => `<a href="${href(x.id)}" title="${x.declared ? "两者之间有声明的依赖" : "两者之间没有声明的依赖"}">${esc(x.name)} · ${x.count} 次${x.declared ? "" : " · 无依赖"}</a>`).join("")}</div>` : ""}` : "";
   const fns = D.functions.length ? `<div class="wrap"><h4>最复杂的函数</h4>${D.functions.map((x) => `<a href="${href(x.id)}" title="${esc(evidenceText(x.source))}">${esc(x.name)} · 复杂度 ${x.complexity}${x.depth ? ` · 嵌套 ${x.depth}` : ""}${x.churn ? ` · 所在文件改 ${x.churn} 次` : ""}</a>`).join("")}</div>` : "";
-  const before = rings || rules || heat || fns ? `<section class="block"><h2>改它之前<small>${D.impact.total ? `一共波及 ${D.impact.total} 个对象` : "没有对象依赖它"}</small></h2><div class="list" id="before">${rings}${rules}${fns}${heat}</div></section>` : "";
+  const g = D.guards;
+  const guards = g ? `<div class="wrap" id="guards"><h4>谁在保护它${g.coverage !== null ? ` · 行覆盖 ${Math.round(g.coverage * 100)}%（${esc(g.report || "")}）` : g.count ? " · 没有覆盖率报告，引用了不等于测到了" : ""}</h4>${g.tests.map((x) => `<a href="${href(x.id)}" title="${esc(evidenceText(x.source))}">${esc(x.name)}${x.cases ? ` · ${x.cases} 条用例` : ""}</a>`).join("")}${g.count > g.tests.length ? `<span class="tagged">其余 ${g.count - g.tests.length} 个</span>` : ""}${g.count ? "" : `<span class="tagged" data-tone="warn">没有任何测试引用它</span>`}${g.unpinned.length ? `<span class="tagged" data-tone="warn">${g.unpinned.length} 条规则没有测试钉住</span>` : ""}${g.transitions ? `<span class="tagged"${g.transitions.walked < g.transitions.total ? ' data-tone="warn"' : ""}>${g.transitions.walked}/${g.transitions.total} 条流转有测试走过</span>` : ""}</div>` : "";
+  const pk = D.packages;
+  const libs = pk.total ? `<div class="wrap" id="libs"><h4>它依赖的库 · ${pk.total}</h4>${pk.items.map((x) => `<a href="${href(x.id)}" title="${x.files} 个文件、${x.count} 处">${esc(x.name)} · ${x.count} 处</a>`).join("")}${pk.total > pk.items.length ? `<span class="tagged">其余 ${pk.total - pk.items.length} 个</span>` : ""}</div>` : "";
+  const before = rings || rules || heat || fns || guards || libs ? `<section class="block"><h2>改它之前<small>${D.impact.total ? `一共波及 ${D.impact.total} 个对象` : "没有对象依赖它"}</small></h2><div class="list" id="before">${rings}${guards}${rules}${fns}${libs}${heat}</div></section>` : "";
   const empty = !facts && !map && !through && !before ? `<p class="muted">图谱里没有采集到它和别的对象之间的关系，也没有落在它身上的规则。</p>` : "";
   return `<div class="scroll"><div class="dossier">${focus}${facts}${map}${through || before ? `<div class="two">${through}${before}</div>` : ""}${empty}</div></div>`;
 }
@@ -828,7 +854,9 @@ function renderStage() {
 const evidenceText = (e) => e.note || (e.line ? `${e.file}:${e.line}` : e.file);
 const boolText = (v) => (v === true ? "是" : v === false ? "否" : String(v));
 const TAG = { inferred: "仅推断", unchecked: "未检查" };
-const tagOf = (c) => (c.status === "refuted" ? (c.rule ? "有反例" : "") : c.status === "proved" ? "" : TAG[c.status] || "");
+/* One badge per conclusion: how far it has been carried up the ladder of evidence. */
+const tagOf = (c) => (c.proof ? c.proof.name : TAG[c.status] || "");
+const WALK = { passed: "走完了", failed: "走完后条件不成立", blocked: "走到这里走不通" };
 const anyClaim = (id) => V.issues.find((i) => i.id === id) || V.passed.find((i) => i.id === id);
 /* Detector findings that are instances of a paradigm rule are listed under that rule, when it is in view. */
 const partsOf = (i) => (i.parts || []).map((id) => V.issues.find((x) => x.id === id)).filter(Boolean);
@@ -841,8 +869,8 @@ function issueCard(i) {
   const at = Atlas.locate(P.graph, i);
   const elsewhere = at && at !== S.object && P.byId.has(at) && !(V.on && i.targets.some((t) => document.querySelector(`#inner [data-el="${CSS.escape(t)}"]`)));
   return `<div class="issue${open ? " open" : ""}" data-sev="${i.severity || ""}" data-status="${i.status}" data-issue="${esc(i.id)}">
-    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span class="ttl">${esc(i.title)}${i.gain ? `<small>${esc(i.gain.text)} · ${i.status === "inferred" && i.gain.basis !== "estimated" ? "疑似" : BASIS[i.gain.basis]}${effortText(i.effort) ? ` · ${effortText(i.effort)}` : ""}</small>` : ""}</span>${tag ? `<span class="status" data-status="${i.status}">${tag}</span>` : "<span></span>"}</button>
-    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule || i.paradigm ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${i.hits && i.hits.length && !nested.length ? `<dt>不符合之处 · ${i.hits.length}</dt><dd><ul>${i.hits.map((h) => `<li>${esc(h.text)}${h.source && h.source.file ? ` <span class="loc">${esc(evidenceText(h.source))}</span>` : ""}</li>`).join("")}</ul></dd>` : ""}${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol>${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>${i.paradigm ? "角色声明的出处" : "出处"}${i.origin === "inferred" ? " · 推断" : ""}${i.auto && !i.rule ? " · 检测器算出" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd>` : ""}<div class="actions">${i.fix ? `<button class="btn main" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}${elsewhere ? `<a class="btn" href="${href(at)}">${P.byId.get(at).category === "invariant" ? "在状态图上重放" : `打开 ${esc(P.byId.get(at).name)}`}</a>` : ""}</div></dl>` : ""}
+    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span class="ttl">${esc(i.title)}${i.gain ? `<small>${esc(i.gain.text)}${i.status === "inferred" && i.gain.basis !== "estimated" ? " · 疑似" : i.gain.basis === "estimated" ? " · 估计" : ""}${effortText(i.effort) ? ` · ${effortText(i.effort)}` : ""}</small>` : ""}</span>${tag ? `<span class="status" data-level="${i.proof ? i.proof.level : ""}" title="证据阶梯：仅推断 → 由图谱算出（规则是在模型里穷举过）→ 有测试钉住 → 运行中实测到">${tag}</span>` : "<span></span>"}</button>
+    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}${i.scenario ? `<dt>验收场景</dt><dd>依次做：${i.steps.map(esc).join(" → ") || "（什么都不做）"}</dd><dd class="expr">${esc(i.expr)}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule || i.paradigm || i.scenario ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${i.hits && i.hits.length && !nested.length ? `<dt>不符合之处 · ${i.hits.length}</dt><dd><ul>${i.hits.map((h) => `<li>${esc(h.text)}${h.source && h.source.file ? ` <span class="loc">${esc(evidenceText(h.source))}</span>` : ""}</li>`).join("")}</ul></dd>` : ""}${steps.length ? `<dt>${i.scenario ? WALK[i.outcome] : "反例"} · ${steps.length - 1} 步</dt><dd><ol>${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>${i.paradigm ? "角色声明的出处" : "出处"}${i.origin === "inferred" ? " · 推断" : ""}${i.auto && !i.rule ? " · 检测器算出" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${(i.tests || []).length ? `<dt>钉住它的测试 · ${i.tests.length}</dt>${i.tests.map((t) => `<dd class="loc">${esc(evidenceText(t))} · ${esc(t.name)}</dd>`).join("")}` : (i.rule || i.scenario) && i.status !== "unchecked" && P.graph.relations.some((r) => r.kind === "verifies") ? `<dt>钉住它的测试</dt><dd class="muted">没有。这条结论只说明模型如此，没有东西确认代码也如此。</dd>` : ""}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd>` : ""}${i.accept ? `<dt>怎样算修好</dt><dd class="accept">${esc(i.accept)}</dd>` : ""}<div class="actions">${i.fix ? `<button class="btn main" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}${elsewhere ? `<a class="btn" href="${href(at)}">${P.byId.get(at).category === "invariant" ? "在状态图上重放" : `打开 ${esc(P.byId.get(at).name)}`}</a>` : ""}</div></dl>` : ""}
     ${nested.length ? `<details class="parts"${nested.some((x) => x.id === V.selected) ? " open" : ""}><summary>具体 ${nested.length} 处</summary>${nested.map(issueCard).join("")}</details>` : ""}
   </div>`;
 }
@@ -858,7 +886,8 @@ function drawIssues() {
     const add = (label, link, items) => { if (items.length) out.push({ label, link, items }); };
     for (const pid of [...new Set(list.filter((c) => c.paradigm).map((c) => c.paradigm))]) add(list.find((c) => c.paradigm === pid).paradigmName, pid === S.object ? null : pid, list.filter((c) => c.paradigm === pid));
     add("规则", null, list.filter((c) => c.rule));
-    add("问题", null, list.filter((c) => !c.rule && !c.paradigm));
+    add("验收场景", null, list.filter((c) => c.scenario));
+    add("问题", null, list.filter((c) => !c.rule && !c.paradigm && !c.scenario));
     return out.map((g) => {
       const head = g.items.slice(0, 6), tail = g.items.slice(6);
       return `${out.length > 1 || g.link ? `<div class="grp"><span>${esc(g.label)}</span>${g.link ? `<a href="${href(g.link)}">打开 ›</a>` : ""}</div>` : ""}${head.map(issueCard).join("")}${tail.length ? `<details class="more"${holds(tail) ? " open" : ""}><summary>其余 ${tail.length} 条</summary>${tail.map(issueCard).join("")}</details>` : ""}`;
@@ -890,7 +919,7 @@ function select(issueId, panTo) {
   stopRun();
   V.selected = issueId;
   const issue = anyClaim(issueId);
-  const steps = issue && issue.counterexample;
+  const steps = issue && (issue.counterexample || issue.walk);
   // A counterexample is put into the simulation when the diagram shows the states it walks through.
   if (steps && V.sim && steps.every((st) => V.diagram.nodes.some((n) => n.id === st.state))) {
     V.sim.load(steps);
@@ -931,6 +960,12 @@ function simDo(what, id) {
   showSim(what !== "reset");
   if (what === "reset") fit(true);
 }
+/* The path walked so far as an acceptance scenario, for the agent's fragment. Where it was required is for a person to fill in. */
+function scenarioText() {
+  const steps = V.sim.history(), last = steps[steps.length - 1];
+  const expect = [`state == '${last.name}'`, ...Object.entries(last.vars).filter(([k, v]) => steps[0].vars[k] !== v).map(([k, v]) => (v === true ? k : v === false ? `!${k}` : `${k} == ${JSON.stringify(v).replace(/"/g, "'")}`))].join(" && ");
+  return JSON.stringify({ id: `sc:${V.sim.machine.id.replace(/^[a-z]+:/, "")}:${Date.now().toString(36)}`, name: `${steps.slice(1).map((x) => x.label).join("、")}之后，到达${last.name}`, machine: V.sim.machine.id, steps: steps.slice(1).map((x) => x.label), expect, source: { file: "（写明这条要求出自哪份需求文档或 issue）" }, origin: "observed" }, null, 1);
+}
 function stopRun() {
   if (V.timer) { clearInterval(V.timer); V.timer = null; }
 }
@@ -961,11 +996,13 @@ function drawSim() {
   const broken = V.sim.violations();
   const atEnd = V.pathLen && steps.length === V.pathLen && !ahead && !broken.length;
   const acts = V.sim.actions();
-  bar.innerHTML = `<button class="icon-button" data-sim="back" aria-label="上一步" title="上一步（←）"${i ? "" : " disabled"}>‹</button><button class="icon-button" data-sim="forward" aria-label="下一步" title="下一步（→）"${ahead ? "" : " disabled"}>›</button><button class="icon-button" data-sim="reset" aria-label="从头再来" title="从头再来"${i || ahead ? "" : " disabled"}>↺</button><button class="run" data-sim="run" title="让机器随机走，最多 30 步">${V.timer ? "停" : "随机走"}</button>
-    <span class="step-text"><b>第 ${i}${V.pathLen ? ` / ${i + ahead}` : ""} 步</b> · ${i ? `${esc(prev.name)} —${esc(st.label || "")}→ ${esc(st.name)}` : `从“${esc(st.name)}”开始`}${broken.length ? ` · <span class="bad" id="sim-broken">违反：${broken.map((b) => esc(b.name)).join("；")}</span>` : atEnd ? ' · <span class="bad" id="sim-broken">规则在这里被违反</span>' : ""}</span>
+  const picked = V.selected ? anyClaim(V.selected) : null;
+  const sc = picked && picked.scenario ? picked : null;
+  bar.innerHTML = `<button class="icon-button" data-sim="back" aria-label="上一步" title="上一步（←）"${i ? "" : " disabled"}>‹</button><button class="icon-button" data-sim="forward" aria-label="下一步" title="下一步（→）"${ahead ? "" : " disabled"}>›</button><button class="icon-button" data-sim="reset" aria-label="从头再来" title="从头再来"${i || ahead ? "" : " disabled"}>↺</button><button class="run" data-sim="run" title="让机器随机走，最多 30 步">${V.timer ? "停" : "随机走"}</button><button class="run" data-sim="save" title="把走过的这条路径复制成一个验收场景，粘贴进 atlas.agent.json"${i ? "" : " disabled"}>存为验收场景</button>
+    <span class="step-text"><b>第 ${i}${V.pathLen ? ` / ${i + ahead}` : ""} 步</b> · ${i ? `${esc(prev.name)} —${esc(st.label || "")}→ ${esc(st.name)}` : `从“${esc(st.name)}”开始`}${broken.length ? ` · <span class="bad" id="sim-broken">违反：${broken.map((b) => esc(b.name)).join("；")}</span>` : atEnd && !sc ? ' · <span class="bad" id="sim-broken">规则在这里被违反</span>' : ""}${sc && V.pathLen && steps.length === V.pathLen && !ahead ? (sc.outcome === "passed" ? ' · <span id="sim-scenario">场景走完，条件成立</span>' : ` · <span class="bad" id="sim-scenario">${sc.outcome === "blocked" ? `场景的下一步走不通：${esc(sc.reason || "")}` : "场景的条件在这里不成立"}</span>`) : ""}</span>
     <span class="vars">${Object.entries(st.vars).map(([k, v]) => `<span${prev && prev.vars[k] !== v ? ' class="changed"' : ""}>${esc(labels[k] || k)} = ${esc(boolText(v))}</span>`).join("")}</span>
     <div class="acts" id="sim-acts"><span class="muted">${status.final ? "已到终态，流程结束。" : status.stuck ? '<span class="bad">卡住了：没有任何能做的动作，而这里不是终态。</span>' : "现在可以："}</span>${acts.map((a) => `<button class="act" data-act="${esc(a.id)}"${a.enabled ? "" : " disabled"} title="${a.enabled ? `走到“${esc(a.toName)}”` : `前提不满足：${esc(readable(a.guard))}`}">${esc(a.label)}${a.enabled ? ` → ${esc(a.toName)}` : `（前提不满足：${esc(readable(a.guard))}）`}</button>`).join("")}</div>
-    <div class="note">仿真的是图谱里的模型，不是真实代码${V.sim.inferred ? ` · 其中 ${V.sim.inferred} 条流转是推断的` : ""}</div>`;
+    <div class="note">仿真的是图谱里的模型，不是真实代码${V.sim.inferred ? ` · 其中 ${V.sim.inferred} 条流转是推断的` : ""}${P.untested.size ? " · 点线是没有测试走过的流转" : ""}</div>`;
 }
 
 /* ---------- canvas: pan, zoom about the cursor, pinch ---------- */
@@ -1093,7 +1130,7 @@ async function copyText(text) {
     return ok;
   }
 }
-const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : issue.paradigm ? `${issue.paradigmName}要求：${issue.title}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.hits && issue.hits.length ? `\n不符合之处：\n${issue.hits.map((h) => `- ${h.text}${h.source && h.source.file ? `（${evidenceText(h.source)}）` : ""}`).join("\n")}` : ""}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}${issue.gain ? `\n预期收益：${issue.gain.text}（${BASIS[issue.gain.basis]}${issue.gain.upper ? "，这是上限" : ""}）${effortText(issue.effort) ? `；预计${effortText(issue.effort)}` : ""}\n验收：修完后重新运行 atlas.cjs，这一条应当从结论里消失${issue.gain.unit === "ms" ? "，并重新采集这条请求的轨迹确认耗时确实降了" : ""}。` : issue.suspect ? "\n注意：这是按代码写法找到的疑点，没有实测数字。先确认循环次数和数据规模，确认会成为问题再改；确认不是问题就说明理由。" : ""}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
+const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : issue.paradigm ? `${issue.paradigmName}要求：${issue.title}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.hits && issue.hits.length ? `\n不符合之处：\n${issue.hits.map((h) => `- ${h.text}${h.source && h.source.file ? `（${evidenceText(h.source)}）` : ""}`).join("\n")}` : ""}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}${issue.gain ? `\n预期收益：${issue.gain.text}（${BASIS[issue.gain.basis]}${issue.gain.upper ? "，这是上限" : ""}）${effortText(issue.effort) ? `；预计${effortText(issue.effort)}` : ""}` : issue.suspect ? "\n注意：这是按代码写法找到的疑点，没有实测数字。先确认循环次数和数据规模，确认会成为问题再改；确认不是问题就说明理由。" : ""}${issue.accept ? `\n验收条件：${issue.accept}。改完后运行 atlas.cjs --check，由它逐条判定“已达成 / 未达成 / 无法判定”。` : ""}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试；测试写好后，在 atlas.agent.json 里用 verifies 关系标明它验证的是什么。`;
 function pick(elId) {
   if (P.byId.has(elId) && P.byId.get(elId).category === "entity" && elId !== S.object) { location.hash = href(elId); return; }
   const issue = V.issues.find((i) => i.targets.includes(elId));
@@ -1129,6 +1166,7 @@ app.addEventListener("click", async (e) => {
   const act = e.target.closest("[data-act]");
   if (act) { stopRun(); simDo("act", act.dataset.act); return; }
   const sim = e.target.closest("[data-sim]");
+  if (sim && sim.dataset.sim === "save") { stopRun(); toast((await copyText(scenarioText())) ? "已复制。粘贴进 atlas.agent.json 的 scenarios，并把出处改成需求文档或 issue" : "复制失败，请手动选择文字复制"); return; }
   if (sim) { if (sim.dataset.sim === "run") toggleRun(); else { stopRun(); simDo(sim.dataset.sim); } return; }
   const fact = e.target.closest("[data-fact]");
   if (fact && V.dossier) {
@@ -1201,6 +1239,7 @@ window.addEventListener("drop", async (e) => {
 
 const LENS_IDS = ["overview", "structure", "behaviour"];
 function route() {
+  setPop(false);
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const i = parts[0] === "p" && GRAPHS[+parts[1]] ? +parts[1] : 0;
   useProject(i);

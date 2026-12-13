@@ -55,3 +55,13 @@ Quantified findings (what is worth doing first):
 - [x] `query.cjs --top`, launcher summary, docs, schema, tests, examples re-collected
 
 Not done from that plan: "slowest three steps combined" on a trace; static checks cover JS / TS / Python only
+
+Streams: tests, dependencies, acceptance:
+- [x] `collect.cjs`: `verifies` (through re-exporting files), test case and skip counts, coverage from existing reports, `package` / `uses`, wheel suspects, stable function ids
+- [x] Core: `STREAMS` / `streams()`, evidence ladder (`proof`), `accept` on every open claim, `scenarios`, `goals`, `runScenarios`, `testPlan`, `acceptance`, twelve detectors, schema /4
+- [x] Page: stream table in the medallion popover, ladder badge, acceptance line, guards and libraries on dossiers, untested transitions dotted, save a walk as a scenario
+- [x] `tests.cjs`, `query.cjs accept|tests|deps`, acceptance section and gates in `atlas.cjs --check`
+- [x] Examples re-collected, tests moved into the skill, docs
+
+Not done from that plan: guard cases are never struck off unless a `verifies` lists `rejects`; lockfiles other than package-lock.json are not read for duplicate versions
+

@@ -1,6 +1,6 @@
 {
  "meta": {
-  "schema": "atlas.graph/3",
+  "schema": "atlas.graph/4",
   "project": "shopcore",
   "description": "电商订单系统（虚构的示例项目）",
   "synthetic": true,
@@ -650,7 +650,13 @@
    "source": {
     "file": "src/pricing/discount.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "metrics": {
+    "coverage": 0.9
+   },
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "step:start",
@@ -1562,12 +1568,16 @@
    "metrics": {
     "churn": 62,
     "complexity": 57,
-    "loc": 2298
+    "loc": 2298,
+    "coverage": 0.62
    },
    "source": {
     "file": "src/order-svc/order-service.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:discount",
@@ -1576,12 +1586,16 @@
    "metrics": {
     "churn": 51,
     "complexity": 48,
-    "loc": 1102
+    "loc": 1102,
+    "coverage": 0.81
    },
    "source": {
     "file": "src/pricing/discount.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:payment-callback",
@@ -1590,12 +1604,16 @@
    "metrics": {
     "churn": 42,
     "complexity": 54,
-    "loc": 870
+    "loc": 870,
+    "coverage": 0
    },
    "source": {
     "file": "src/payment-svc/payment-callback.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:utils",
@@ -1604,12 +1622,16 @@
    "metrics": {
     "churn": 65,
     "complexity": 24,
-    "loc": 1646
+    "loc": 1646,
+    "coverage": 0.12
    },
    "source": {
     "file": "src/utils/index.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:legacy-export",
@@ -1618,14 +1640,16 @@
    "metrics": {
     "churn": 4,
     "complexity": 55,
-    "loc": 1360
+    "loc": 1360,
+    "coverage": 0
    },
    "source": {
     "file": "src/legacy-export/legacy-export.ts"
    },
    "origin": "observed",
    "attrs": {
-    "unreferenced": true
+    "unreferenced": true,
+    "coverageFrom": "coverage/lcov.info"
    }
   },
   {
@@ -1635,12 +1659,16 @@
    "metrics": {
     "churn": 31,
     "complexity": 34,
-    "loc": 490
+    "loc": 490,
+    "coverage": 0
    },
    "source": {
     "file": "src/admin-api/report.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:coupon-repo",
@@ -1649,12 +1677,16 @@
    "metrics": {
     "churn": 19,
     "complexity": 29,
-    "loc": 275
+    "loc": 275,
+    "coverage": 0
    },
    "source": {
     "file": "src/promo-svc/coupon-repo.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:notify",
@@ -1663,12 +1695,16 @@
    "metrics": {
     "churn": 27,
     "complexity": 21,
-    "loc": 218
+    "loc": 218,
+    "coverage": 0
    },
    "source": {
     "file": "src/notify-svc/notify.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:db",
@@ -1677,12 +1713,16 @@
    "metrics": {
     "churn": 10,
     "complexity": 26,
-    "loc": 218
+    "loc": 218,
+    "coverage": 0.35
    },
    "source": {
     "file": "src/db/db.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:sku",
@@ -1691,12 +1731,16 @@
    "metrics": {
     "churn": 15,
     "complexity": 17,
-    "loc": 167
+    "loc": 167,
+    "coverage": 0.7
    },
    "source": {
     "file": "src/inventory/sku.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:cart",
@@ -1705,12 +1749,16 @@
    "metrics": {
     "churn": 22,
     "complexity": 13,
-    "loc": 275
+    "loc": 275,
+    "coverage": 0.9
    },
    "source": {
     "file": "src/order-domain/cart.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:user",
@@ -1719,12 +1767,16 @@
    "metrics": {
     "churn": 25,
     "complexity": 8,
-    "loc": 122
+    "loc": 122,
+    "coverage": 0.2
    },
    "source": {
     "file": "src/order-api/user.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:routes",
@@ -1733,12 +1785,16 @@
    "metrics": {
     "churn": 39,
     "complexity": 9,
-    "loc": 340
+    "loc": 340,
+    "coverage": 0.1
    },
    "source": {
     "file": "src/api-gateway/routes.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "file:address",
@@ -1747,12 +1803,16 @@
    "metrics": {
     "churn": 8,
     "complexity": 6,
-    "loc": 85
+    "loc": 85,
+    "coverage": 0
    },
    "source": {
     "file": "src/order-domain/address.ts"
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "route:/",
@@ -1919,7 +1979,8 @@
     "loc": 28,
     "complexity": 9,
     "depth": 3,
-    "params": 2
+    "params": 2,
+    "coverage": 0.75
    },
    "attrs": {
     "suspects": [
@@ -1927,7 +1988,8 @@
       "kind": "loop-query",
       "line": 47
      }
-    ]
+    ],
+    "coverageFrom": "coverage/lcov.info"
    },
    "source": {
     "file": "src/inventory/sku.ts",
@@ -1944,7 +2006,8 @@
     "loc": 34,
     "complexity": 7,
     "depth": 3,
-    "params": 1
+    "params": 1,
+    "coverage": 0
    },
    "attrs": {
     "suspects": [
@@ -1956,7 +2019,8 @@
       "kind": "loop-await",
       "line": 29
      }
-    ]
+    ],
+    "coverageFrom": "coverage/lcov.info"
    },
    "source": {
     "file": "src/notify-svc/notify.ts",
@@ -1973,13 +2037,17 @@
     "loc": 186,
     "complexity": 41,
     "depth": 6,
-    "params": 5
+    "params": 5,
+    "coverage": 0.55
    },
    "source": {
     "file": "src/order-svc/order-service.ts",
     "line": 212
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "fn:applyRefund",
@@ -1990,13 +2058,17 @@
     "loc": 97,
     "complexity": 22,
     "depth": 4,
-    "params": 3
+    "params": 3,
+    "coverage": 0.2
    },
    "source": {
     "file": "src/order-svc/order-service.ts",
     "line": 640
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "fn:handleCallback",
@@ -2007,13 +2079,17 @@
     "loc": 120,
     "complexity": 33,
     "depth": 5,
-    "params": 2
+    "params": 2,
+    "coverage": 0
    },
    "source": {
     "file": "src/payment-svc/payment-callback.ts",
     "line": 30
    },
-   "origin": "observed"
+   "origin": "observed",
+   "attrs": {
+    "coverageFrom": "coverage/lcov.info"
+   }
   },
   {
    "id": "fn:formatRows",
@@ -2024,7 +2100,8 @@
     "loc": 46,
     "complexity": 12,
     "depth": 4,
-    "params": 2
+    "params": 2,
+    "coverage": 0
    },
    "attrs": {
     "suspects": [
@@ -2040,7 +2117,8 @@
       "kind": "loop-sort",
       "line": 104
      }
-    ]
+    ],
+    "coverageFrom": "coverage/lcov.info"
    },
    "source": {
     "file": "src/admin-api/report.ts",
@@ -2057,7 +2135,8 @@
     "loc": 31,
     "complexity": 8,
     "depth": 3,
-    "params": 2
+    "params": 2,
+    "coverage": 0
    },
    "attrs": {
     "suspects": [
@@ -2065,13 +2144,384 @@
       "kind": "loop-linear-scan",
       "line": 63
      }
-    ]
+    ],
+    "coverageFrom": "coverage/lcov.info"
    },
    "source": {
     "file": "src/promo-svc/coupon-repo.ts",
     "line": 55
    },
    "origin": "observed"
+  },
+  {
+   "origin": "observed",
+   "id": "mod:tests",
+   "kind": "module",
+   "name": "tests",
+   "attrs": {
+    "auxiliary": true
+   },
+   "source": {
+    "file": "tests"
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "file:order.test",
+   "kind": "file",
+   "name": "tests/order.test.ts",
+   "parent": "mod:tests",
+   "metrics": {
+    "loc": 412,
+    "complexity": 4,
+    "cases": 18,
+    "skipped": 2
+   },
+   "attrs": {
+    "lang": "ts",
+    "test": true
+   },
+   "source": {
+    "file": "tests/order.test.ts"
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "file:discount.test",
+   "kind": "file",
+   "name": "tests/discount.test.ts",
+   "parent": "mod:tests",
+   "metrics": {
+    "loc": 530,
+    "complexity": 4,
+    "cases": 24
+   },
+   "attrs": {
+    "lang": "ts",
+    "test": true
+   },
+   "source": {
+    "file": "tests/discount.test.ts"
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "file:inventory.test",
+   "kind": "file",
+   "name": "tests/inventory.test.ts",
+   "parent": "mod:tests",
+   "metrics": {
+    "loc": 160,
+    "complexity": 4,
+    "cases": 9
+   },
+   "attrs": {
+    "lang": "ts",
+    "test": true
+   },
+   "source": {
+    "file": "tests/inventory.test.ts"
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "file:cart.test",
+   "kind": "file",
+   "name": "tests/cart.test.ts",
+   "parent": "mod:tests",
+   "metrics": {
+    "loc": 204,
+    "complexity": 4,
+    "cases": 11,
+    "skipped": 1
+   },
+   "attrs": {
+    "lang": "ts",
+    "test": true
+   },
+   "source": {
+    "file": "tests/cart.test.ts"
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:express",
+   "kind": "package",
+   "name": "express",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^4.19.2"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 8
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:pg",
+   "kind": "package",
+   "name": "pg",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^8.11.5"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 9
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:ioredis",
+   "kind": "package",
+   "name": "ioredis",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.4.1"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 10
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:amqplib",
+   "kind": "package",
+   "name": "amqplib",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^0.10.4"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 11
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:lodash",
+   "kind": "package",
+   "name": "lodash",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^4.17.21"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 12
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:dayjs",
+   "kind": "package",
+   "name": "dayjs",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^1.11.11"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 13
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:moment",
+   "kind": "package",
+   "name": "moment",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^2.29.4"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 14
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:left-pad",
+   "kind": "package",
+   "name": "left-pad",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^1.3.0"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 15
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:axios",
+   "kind": "package",
+   "name": "axios",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^1.7.2",
+    "versions": [
+     "0.27.2",
+     "1.7.2"
+    ]
+   },
+   "source": {
+    "file": "package.json",
+    "line": 16
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:request",
+   "kind": "package",
+   "name": "request",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^2.88.2"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 17
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:vitest",
+   "kind": "package",
+   "name": "vitest",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^1.6.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 22
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:typescript",
+   "kind": "package",
+   "name": "typescript",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.4.5",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 23
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "pkg:uuid",
+   "kind": "package",
+   "name": "uuid",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": false
+   },
+   "source": {
+    "file": "src/order-svc/order-service.ts",
+    "line": 9
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "fn:utils.debounce",
+   "kind": "function",
+   "name": "debounce()",
+   "parent": "file:utils",
+   "metrics": {
+    "loc": 28,
+    "complexity": 6,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "wheel",
+      "line": 140,
+      "what": "防抖或节流",
+      "have": "pkg:lodash"
+     }
+    ]
+   },
+   "source": {
+    "file": "src/utils/index.ts",
+    "line": 140
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "fn:utils.formatDate",
+   "kind": "function",
+   "name": "formatDate()",
+   "parent": "file:utils",
+   "metrics": {
+    "loc": 64,
+    "complexity": 14,
+    "depth": 3,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "wheel",
+      "line": 310,
+      "what": "日期处理",
+      "have": "pkg:dayjs"
+     }
+    ]
+   },
+   "source": {
+    "file": "src/utils/index.ts",
+    "line": 310
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "fn:utils.retry",
+   "kind": "function",
+   "name": "retry()",
+   "parent": "file:utils",
+   "metrics": {
+    "loc": 41,
+    "complexity": 9,
+    "depth": 3,
+    "params": 3
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "wheel",
+      "line": 402,
+      "what": "失败重试"
+     }
+    ]
+   },
+   "source": {
+    "file": "src/utils/index.ts",
+    "line": 402
+   }
   }
  ],
  "relations": [
@@ -4655,6 +5105,467 @@
     "line": 20
    },
    "origin": "observed"
+  },
+  {
+   "origin": "observed",
+   "id": "ver:order.test>order-service",
+   "kind": "verifies",
+   "from": "file:order.test",
+   "to": "file:order-service",
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 3
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:discount.test>discount",
+   "kind": "verifies",
+   "from": "file:discount.test",
+   "to": "file:discount",
+   "source": {
+    "file": "tests/discount.test.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:inventory.test>sku",
+   "kind": "verifies",
+   "from": "file:inventory.test",
+   "to": "file:sku",
+   "source": {
+    "file": "tests/inventory.test.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:cart.test>cart",
+   "kind": "verifies",
+   "from": "file:cart.test",
+   "to": "file:cart",
+   "source": {
+    "file": "tests/cart.test.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:order.test:happy-path",
+   "kind": "verifies",
+   "from": "file:order.test",
+   "to": "sm:order",
+   "attrs": {
+    "case": "下单、支付、发货、签收后订单完成",
+    "transitions": [
+     "tr:created>paid:pay-ok",
+     "tr:paid>packing:pack",
+     "tr:packing>shipped:ship",
+     "tr:shipped>delivered:deliver"
+    ],
+    "scenarios": [
+     "sc:order:happy-path"
+    ]
+   },
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 40
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:order.test:pay-before-ship",
+   "kind": "verifies",
+   "from": "file:order.test",
+   "to": "sm:order",
+   "attrs": {
+    "case": "没付款的订单不能备货",
+    "rules": [
+     "inv:order:pay-before-ship"
+    ],
+    "rejects": [
+     "tr:paid>packing:pack"
+    ]
+   },
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 96
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:order.test:charge-once",
+   "kind": "verifies",
+   "from": "file:order.test",
+   "to": "sm:order",
+   "attrs": {
+    "case": "重复的支付回调只扣一次款",
+    "rules": [
+     "inv:order:charge-once"
+    ]
+   },
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 131
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:order.test:refund",
+   "kind": "verifies",
+   "from": "file:order.test",
+   "to": "sm:order",
+   "attrs": {
+    "case": "已支付未发货的订单可以退款",
+    "transitions": [
+     "tr:paid>refunding:refund-req",
+     "tr:refunding>refunded:refund-ok"
+    ]
+   },
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 178
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "ver:order.test:user-cancel",
+   "kind": "verifies",
+   "from": "file:order.test",
+   "to": "sm:order",
+   "attrs": {
+    "case": "用户取消后释放库存",
+    "transitions": [
+     "tr:created>cancelled:user-cancel"
+    ]
+   },
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 220
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:db>pg",
+   "kind": "uses",
+   "from": "file:db",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 6
+   },
+   "source": {
+    "file": "src/db/db.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:coupon-repo>pg",
+   "kind": "uses",
+   "from": "file:coupon-repo",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/promo-svc/coupon-repo.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:order-service>pg",
+   "kind": "uses",
+   "from": "file:order-service",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 3
+   },
+   "source": {
+    "file": "src/order-svc/order-service.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:report>pg",
+   "kind": "uses",
+   "from": "file:report",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/admin-api/report.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:sku>pg",
+   "kind": "uses",
+   "from": "file:sku",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/inventory/sku.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:user>pg",
+   "kind": "uses",
+   "from": "file:user",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/order-api/user.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:cart>pg",
+   "kind": "uses",
+   "from": "file:cart",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/order-domain/cart.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:legacy-export>pg",
+   "kind": "uses",
+   "from": "file:legacy-export",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 4
+   },
+   "source": {
+    "file": "src/legacy-export/legacy-export.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:address>pg",
+   "kind": "uses",
+   "from": "file:address",
+   "to": "pkg:pg",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/order-domain/address.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:routes>express",
+   "kind": "uses",
+   "from": "file:routes",
+   "to": "pkg:express",
+   "attrs": {
+    "count": 5
+   },
+   "source": {
+    "file": "src/api-gateway/routes.ts",
+    "line": 1
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:utils>lodash",
+   "kind": "uses",
+   "from": "file:utils",
+   "to": "pkg:lodash",
+   "attrs": {
+    "count": 12
+   },
+   "source": {
+    "file": "src/utils/index.ts",
+    "line": 1
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:utils>dayjs",
+   "kind": "uses",
+   "from": "file:utils",
+   "to": "pkg:dayjs",
+   "attrs": {
+    "count": 5
+   },
+   "source": {
+    "file": "src/utils/index.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:utils>moment",
+   "kind": "uses",
+   "from": "file:utils",
+   "to": "pkg:moment",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/utils/index.ts",
+    "line": 3
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:report>left-pad",
+   "kind": "uses",
+   "from": "file:report",
+   "to": "pkg:left-pad",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/admin-api/report.ts",
+    "line": 4
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:payment-callback>axios",
+   "kind": "uses",
+   "from": "file:payment-callback",
+   "to": "pkg:axios",
+   "attrs": {
+    "count": 3
+   },
+   "source": {
+    "file": "src/payment-svc/payment-callback.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:notify>axios",
+   "kind": "uses",
+   "from": "file:notify",
+   "to": "pkg:axios",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/notify-svc/notify.ts",
+    "line": 2
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:notify>amqplib",
+   "kind": "uses",
+   "from": "file:notify",
+   "to": "pkg:amqplib",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/notify-svc/notify.ts",
+    "line": 3
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:cart>ioredis",
+   "kind": "uses",
+   "from": "file:cart",
+   "to": "pkg:ioredis",
+   "attrs": {
+    "count": 3
+   },
+   "source": {
+    "file": "src/order-domain/cart.ts",
+    "line": 3
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:order-service>uuid",
+   "kind": "uses",
+   "from": "file:order-service",
+   "to": "pkg:uuid",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/order-svc/order-service.ts",
+    "line": 9
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:order.test>vitest",
+   "kind": "uses",
+   "from": "file:order.test",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/order.test.ts",
+    "line": 1
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:discount.test>vitest",
+   "kind": "uses",
+   "from": "file:discount.test",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/discount.test.ts",
+    "line": 1
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:inventory.test>vitest",
+   "kind": "uses",
+   "from": "file:inventory.test",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/inventory.test.ts",
+    "line": 1
+   }
+  },
+  {
+   "origin": "observed",
+   "id": "use:cart.test>vitest",
+   "kind": "uses",
+   "from": "file:cart.test",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/cart.test.ts",
+    "line": 1
+   }
   }
  ],
  "traces": [
@@ -6346,6 +7257,40 @@
    ],
    "origin": "observed",
    "detector": "route-orphan"
+  },
+  {
+   "id": "f:reinvented-debounce",
+   "detector": "reinvented",
+   "severity": "warn",
+   "category": "依赖",
+   "confirmed": true,
+   "origin": "inferred",
+   "targets": [
+    "fn:utils.debounce"
+   ],
+   "title": "utils 里的 debounce 可以直接换成 lodash 的",
+   "why": "这 28 行是标准的尾沿防抖，没有任何项目特有的行为；lodash 已经在清单里，utils 自己就在用它的别的函数（https://lodash.com/docs/#debounce）。它被 3 个文件调用，参数顺序与 lodash 一致。",
+   "fix": "把 3 处调用改为从 lodash 引入 debounce，删掉这一份。",
+   "evidence": [
+    {
+     "file": "src/utils/index.ts",
+     "line": 140
+    },
+    {
+     "file": "package.json",
+     "line": 12
+    }
+   ],
+   "gain": {
+    "value": 28,
+    "unit": "reuse",
+    "basis": "estimated",
+    "text": "可删 28 行"
+   },
+   "effort": {
+    "files": 3,
+    "lines": 6
+   }
   }
  ],
  "invariants": [
@@ -6410,6 +7355,57 @@
     "line": 18
    },
    "origin": "inferred"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "sc:order:happy-path",
+   "name": "下单后支付、发货、签收，订单完成",
+   "machine": "sm:order",
+   "steps": [
+    "支付成功",
+    "开始备货",
+    "发货",
+    "签收",
+    "签收满 7 天"
+   ],
+   "expect": "state == '已完成' && paid && shipped",
+   "source": {
+    "file": "docs/requirements/order.md",
+    "line": 12
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "sc:order:timeout-frees-stock",
+   "name": "支付超时后，占用的库存被释放",
+   "machine": "sm:order",
+   "steps": [
+    "支付超时"
+   ],
+   "expect": "state == '已取消' && !stock_held",
+   "source": {
+    "file": "docs/requirements/order.md",
+    "line": 31
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "sc:order:refund-after-ship",
+   "name": "已发货的订单可以申请退款",
+   "machine": "sm:order",
+   "steps": [
+    "支付成功",
+    "开始备货",
+    "发货",
+    "申请退款"
+   ],
+   "expect": "state == '退款中'",
+   "source": {
+    "file": "docs/requirements/order.md",
+    "line": 47
+   },
+   "origin": "observed"
   }
  ]
 }

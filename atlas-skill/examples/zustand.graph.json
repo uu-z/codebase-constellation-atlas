@@ -1,6 +1,6 @@
 {
  "meta": {
-  "schema": "atlas.graph/3",
+  "schema": "atlas.graph/4",
   "historyDays": 2000,
   "commit": "e76346b36c1e29e4de747996748fda3b22cda6d9",
   "project": "zustand",
@@ -10,8 +10,8 @@
    {
     "file": "zustand.collected.json",
     "by": "collect.cjs",
-    "items": 169,
-    "digest": "17578a2ad1e5"
+    "items": 387,
+    "digest": "22e2619ced6f"
    },
    {
     "file": "zustand.agent.json",
@@ -20,7 +20,88 @@
     "digest": "a5c64006aa85"
    }
   ],
-  "generatedAt": "2026-12-13"
+  "generatedAt": "2026-12-13",
+  "previous": {
+   "generatedAt": "2026-12-13",
+   "commit": "e76346b36c1e29e4de747996748fda3b22cda6d9",
+   "entities": 135,
+   "relations": 296,
+   "claims": {
+    "auto:hotspot:file:src/middleware/devtools.ts": {
+     "status": "refuted",
+     "severity": "critical",
+     "title": "middleware/devtools.ts：又复杂又常改",
+     "level": 2
+    },
+    "auto:undeclared-dependency:pkg:@vitejs/plugin-react-swc": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "2 个库被代码引用，却没有写进清单：@vitejs/plugin-react-swc、vite",
+     "level": 2
+    },
+    "f:persist:drop-old-version": {
+     "status": "inferred",
+     "severity": "info",
+     "title": "存储版本不一致又没提供 migrate 时，旧数据被当作不存在",
+     "level": 1
+    },
+    "f:persist:no-finish-on-error": {
+     "status": "inferred",
+     "severity": "info",
+     "title": "恢复过程出错时，“恢复完成”监听者不会被通知",
+     "level": 1
+    },
+    "auto:hidden-coupling:co:src/middleware/devtools.ts~src/middleware/immer.ts": {
+     "status": "refuted",
+     "severity": "info",
+     "title": "middleware/devtools.ts 和 middleware/immer.ts 一起改了 14 次，却互不引用",
+     "level": 2
+    },
+    "auto:hidden-coupling:co:src/middleware/devtools.ts~src/middleware/subscribeWithSelector.ts": {
+     "status": "refuted",
+     "severity": "info",
+     "title": "middleware/devtools.ts 和 middleware/subscribeWithSelector.ts 一起改了 14 次，却互不引用",
+     "level": 2
+    },
+    "auto:hidden-coupling:co:src/middleware/persist.ts~src/middleware/subscribeWithSelector.ts": {
+     "status": "refuted",
+     "severity": "info",
+     "title": "middleware/persist.ts 和 middleware/subscribeWithSelector.ts 一起改了 13 次，却互不引用",
+     "level": 2
+    },
+    "auto:hidden-coupling:co:src/middleware/redux.ts~src/middleware/subscribeWithSelector.ts": {
+     "status": "refuted",
+     "severity": "info",
+     "title": "middleware/redux.ts 和 middleware/subscribeWithSelector.ts 一起改了 13 次，却互不引用",
+     "level": 2
+    },
+    "auto:hidden-coupling:co:src/middleware/persist.ts~src/middleware/redux.ts": {
+     "status": "refuted",
+     "severity": "info",
+     "title": "middleware/persist.ts 和 middleware/redux.ts 一起改了 12 次，却互不引用",
+     "level": 2
+    },
+    "auto:complex-function:fn:src/middleware/persist.ts#stateFromStorage": {
+     "status": "refuted",
+     "severity": "info",
+     "title": "stateFromStorage() 太复杂：复杂度 15（阈值 15）、嵌套 5 层（阈值 5）",
+     "level": 2
+    },
+    "auto:quadratic:fn:src/middleware/devtools.ts#getStateFunctions": {
+     "status": "inferred",
+     "severity": "info",
+     "title": "getStateFunctions() 疑似 O(n²)：循环套循环（1 处）",
+     "level": 1
+    },
+    "auto:thin-usage:pkg:immer": {
+     "status": "inferred",
+     "severity": "info",
+     "title": "2 个库整个项目只用了一两处：immer、use-sync-external-store",
+     "level": 1
+    }
+   },
+   "totals": {}
+  }
  },
  "layers": [
   {
@@ -886,6 +967,7 @@
    "metrics": {
     "loc": 627,
     "complexity": 6,
+    "cases": 22,
     "functions": 30,
     "maxComplexity": 2,
     "maxDepth": 2,
@@ -909,6 +991,7 @@
    "metrics": {
     "loc": 3196,
     "complexity": 64,
+    "cases": 92,
     "functions": 51,
     "maxComplexity": 2,
     "maxDepth": 1,
@@ -932,6 +1015,7 @@
    "metrics": {
     "loc": 62,
     "complexity": 1,
+    "cases": 5,
     "functions": 0,
     "churn": 1,
     "authors": 1
@@ -953,6 +1037,7 @@
    "metrics": {
     "loc": 814,
     "complexity": 5,
+    "cases": 26,
     "functions": 26,
     "maxComplexity": 1,
     "maxDepth": 0,
@@ -976,6 +1061,7 @@
    "metrics": {
     "loc": 1086,
     "complexity": 11,
+    "cases": 26,
     "functions": 95,
     "maxComplexity": 2,
     "maxDepth": 1,
@@ -999,6 +1085,7 @@
    "metrics": {
     "loc": 158,
     "complexity": 6,
+    "cases": 8,
     "functions": 4,
     "maxComplexity": 1,
     "maxDepth": 0,
@@ -1022,6 +1109,7 @@
    "metrics": {
     "loc": 661,
     "complexity": 5,
+    "cases": 22,
     "functions": 46,
     "maxComplexity": 1,
     "maxDepth": 1,
@@ -1045,6 +1133,7 @@
    "metrics": {
     "loc": 1,
     "complexity": 1,
+    "cases": 0,
     "functions": 0,
     "churn": 1,
     "authors": 1
@@ -1066,6 +1155,7 @@
    "metrics": {
     "loc": 156,
     "complexity": 2,
+    "cases": 6,
     "functions": 5,
     "maxComplexity": 1,
     "maxDepth": 0,
@@ -1089,6 +1179,7 @@
    "metrics": {
     "loc": 90,
     "complexity": 1,
+    "cases": 2,
     "functions": 2,
     "maxComplexity": 1,
     "maxDepth": 1,
@@ -1112,6 +1203,7 @@
    "metrics": {
     "loc": 106,
     "complexity": 4,
+    "cases": 12,
     "functions": 0,
     "churn": 8,
     "authors": 4
@@ -1133,6 +1225,7 @@
    "metrics": {
     "loc": 32,
     "complexity": 5,
+    "cases": 0,
     "functions": 4,
     "maxComplexity": 3,
     "maxDepth": 1,
@@ -1156,6 +1249,7 @@
    "metrics": {
     "loc": 222,
     "complexity": 11,
+    "cases": 7,
     "functions": 9,
     "maxComplexity": 2,
     "maxDepth": 1,
@@ -1179,6 +1273,7 @@
    "metrics": {
     "loc": 119,
     "complexity": 1,
+    "cases": 10,
     "functions": 0,
     "churn": 6,
     "authors": 5
@@ -1200,6 +1295,7 @@
    "metrics": {
     "loc": 199,
     "complexity": 1,
+    "cases": 13,
     "functions": 5,
     "maxComplexity": 1,
     "maxDepth": 0,
@@ -1223,6 +1319,7 @@
    "metrics": {
     "loc": 113,
     "complexity": 4,
+    "cases": 9,
     "functions": 0,
     "churn": 2,
     "authors": 2
@@ -1237,7 +1334,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:examples/demo/src/components/CodePreview.jsx#CodePreview@15",
+   "id": "fn:examples/demo/src/components/CodePreview.jsx#CodePreview",
    "kind": "function",
    "name": "CodePreview()",
    "parent": "file:examples/demo/src/components/CodePreview.jsx",
@@ -1262,7 +1359,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:examples/demo/src/components/Fireflies.jsx#Fireflies@31",
+   "id": "fn:examples/demo/src/components/Fireflies.jsx#Fireflies",
    "kind": "function",
    "name": "Fireflies()",
    "parent": "file:examples/demo/src/components/Fireflies.jsx",
@@ -1287,7 +1384,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:examples/demo/src/components/Scene.jsx#Experience@20",
+   "id": "fn:examples/demo/src/components/Scene.jsx#Experience",
    "kind": "function",
    "name": "Experience()",
    "parent": "file:examples/demo/src/components/Scene.jsx",
@@ -1304,7 +1401,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:examples/demo/src/components/Scene.jsx#Canvas@193",
+   "id": "fn:examples/demo/src/components/Scene.jsx#Canvas",
    "kind": "function",
    "name": "Canvas()",
    "parent": "file:examples/demo/src/components/Scene.jsx",
@@ -1321,7 +1418,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:src/middleware/devtools.ts#getStateFunctions@600",
+   "id": "fn:src/middleware/devtools.ts#getStateFunctions",
    "kind": "function",
    "name": "getStateFunctions()",
    "parent": "file:src/middleware/devtools.ts",
@@ -1346,7 +1443,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:src/middleware/persist.ts#stateFromStorage@239",
+   "id": "fn:src/middleware/persist.ts#stateFromStorage",
    "kind": "function",
    "name": "stateFromStorage()",
    "parent": "file:src/middleware/persist.ts",
@@ -1359,6 +1456,789 @@
    "source": {
     "file": "src/middleware/persist.ts",
     "line": 239
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@types/react",
+   "kind": "package",
+   "name": "@types/react",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": ">=18.0.0"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 128
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:immer",
+   "kind": "package",
+   "name": "immer",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": ">=9.0.6"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 142
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:react",
+   "kind": "package",
+   "name": "react",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": ">=18.0.0"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 101
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:use-sync-external-store",
+   "kind": "package",
+   "name": "use-sync-external-store",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": ">=1.2.0"
+   },
+   "source": {
+    "file": "package.json",
+    "line": 156
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@eslint/js",
+   "kind": "package",
+   "name": "@eslint/js",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "9.39.4",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 119
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@redux-devtools/extension",
+   "kind": "package",
+   "name": "@redux-devtools/extension",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^4.0.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 120
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@rollup/plugin-alias",
+   "kind": "package",
+   "name": "@rollup/plugin-alias",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^6.0.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 121
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@rollup/plugin-node-resolve",
+   "kind": "package",
+   "name": "@rollup/plugin-node-resolve",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^16.0.3",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 122
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@rollup/plugin-replace",
+   "kind": "package",
+   "name": "@rollup/plugin-replace",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^6.0.3",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 123
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@rollup/plugin-typescript",
+   "kind": "package",
+   "name": "@rollup/plugin-typescript",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^12.3.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 124
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@testing-library/jest-dom",
+   "kind": "package",
+   "name": "@testing-library/jest-dom",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^7.0.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 125
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@testing-library/react",
+   "kind": "package",
+   "name": "@testing-library/react",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^16.3.3",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 126
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@types/node",
+   "kind": "package",
+   "name": "@types/node",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^25.9.9",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 127
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@types/react-dom",
+   "kind": "package",
+   "name": "@types/react-dom",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^19.3.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 129
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@types/use-sync-external-store",
+   "kind": "package",
+   "name": "@types/use-sync-external-store",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^1.7.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 130
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@vitest/coverage-v8",
+   "kind": "package",
+   "name": "@vitest/coverage-v8",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.1.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 131
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@vitest/eslint-plugin",
+   "kind": "package",
+   "name": "@vitest/eslint-plugin",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^1.6.28",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 132
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@vitest/ui",
+   "kind": "package",
+   "name": "@vitest/ui",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.1.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 133
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:esbuild",
+   "kind": "package",
+   "name": "esbuild",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^0.28.2",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 134
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint",
+   "kind": "package",
+   "name": "eslint",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "9.39.4",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 135
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-import-resolver-typescript",
+   "kind": "package",
+   "name": "eslint-import-resolver-typescript",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^4.4.5",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 136
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-plugin-import",
+   "kind": "package",
+   "name": "eslint-plugin-import",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^2.32.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 137
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-plugin-jest-dom",
+   "kind": "package",
+   "name": "eslint-plugin-jest-dom",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.10.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 138
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-plugin-react",
+   "kind": "package",
+   "name": "eslint-plugin-react",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^7.37.5",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 139
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-plugin-react-hooks",
+   "kind": "package",
+   "name": "eslint-plugin-react-hooks",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^7.1.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 140
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-plugin-testing-library",
+   "kind": "package",
+   "name": "eslint-plugin-testing-library",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^7.16.2",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 141
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:jsdom",
+   "kind": "package",
+   "name": "jsdom",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^31.0.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 143
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:json",
+   "kind": "package",
+   "name": "json",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^11.0.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 144
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:prettier",
+   "kind": "package",
+   "name": "prettier",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^3.9.10",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 92
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:react-dom",
+   "kind": "package",
+   "name": "react-dom",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^19.3.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 147
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:redux",
+   "kind": "package",
+   "name": "redux",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.0.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 105
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:rollup",
+   "kind": "package",
+   "name": "rollup",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^4.67.5",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 149
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:rollup-plugin-esbuild",
+   "kind": "package",
+   "name": "rollup-plugin-esbuild",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^6.2.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 150
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:shelljs",
+   "kind": "package",
+   "name": "shelljs",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^0.10.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 151
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:shx",
+   "kind": "package",
+   "name": "shx",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^0.4.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 152
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:tslib",
+   "kind": "package",
+   "name": "tslib",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^2.9.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 153
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:typescript",
+   "kind": "package",
+   "name": "typescript",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^6.0.3",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 154
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:typescript-eslint",
+   "kind": "package",
+   "name": "typescript-eslint",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^8.72.1",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 155
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:vitest",
+   "kind": "package",
+   "name": "vitest",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "version": "^5.1.0",
+    "dev": true
+   },
+   "source": {
+    "file": "package.json",
+    "line": 157
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:eslint-plugin-react-refresh",
+   "kind": "package",
+   "name": "eslint-plugin-react-refresh",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:globals",
+   "kind": "package",
+   "name": "globals",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:prism-react-renderer",
+   "kind": "package",
+   "name": "prism-react-renderer",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/CodePreview.jsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:three",
+   "kind": "package",
+   "name": "three",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@react-three/fiber",
+   "kind": "package",
+   "name": "@react-three/fiber",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:meshline",
+   "kind": "package",
+   "name": "meshline",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@react-three/drei",
+   "kind": "package",
+   "name": "@react-three/drei",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@react-three/postprocessing",
+   "kind": "package",
+   "name": "@react-three/postprocessing",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:postprocessing",
+   "kind": "package",
+   "name": "postprocessing",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": true,
+    "manifest": "examples/demo/package.json"
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:@vitejs/plugin-react-swc",
+   "kind": "package",
+   "name": "@vitejs/plugin-react-swc",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": false
+   },
+   "source": {
+    "file": "examples/demo/vite.config.js",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:vite",
+   "kind": "package",
+   "name": "vite",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": false
+   },
+   "source": {
+    "file": "examples/demo/vite.config.js",
+    "line": 2
    },
    "origin": "observed"
   },
@@ -1658,6 +2538,2277 @@
   }
  ],
  "relations": [
+  {
+   "id": "use:eslint.config.mjs>@eslint/js",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:@eslint/js",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>@vitest/eslint-plugin",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:@vitest/eslint-plugin",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>eslint",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:eslint",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>eslint-plugin-import",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:eslint-plugin-import",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>eslint-plugin-jest-dom",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:eslint-plugin-jest-dom",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>eslint-plugin-react",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:eslint-plugin-react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 6
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>eslint-plugin-react-hooks",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:eslint-plugin-react-hooks",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>eslint-plugin-testing-library",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:eslint-plugin-testing-library",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 8
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:eslint.config.mjs>typescript-eslint",
+   "kind": "uses",
+   "from": "file:eslint.config.mjs",
+   "to": "pkg:typescript-eslint",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "eslint.config.mjs",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/eslint.config.js>@eslint/js",
+   "kind": "uses",
+   "from": "file:examples/demo/eslint.config.js",
+   "to": "pkg:@eslint/js",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/eslint.config.js>eslint-plugin-react",
+   "kind": "uses",
+   "from": "file:examples/demo/eslint.config.js",
+   "to": "pkg:eslint-plugin-react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/eslint.config.js>eslint-plugin-react-hooks",
+   "kind": "uses",
+   "from": "file:examples/demo/eslint.config.js",
+   "to": "pkg:eslint-plugin-react-hooks",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/eslint.config.js>eslint-plugin-react-refresh",
+   "kind": "uses",
+   "from": "file:examples/demo/eslint.config.js",
+   "to": "pkg:eslint-plugin-react-refresh",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/eslint.config.js>globals",
+   "kind": "uses",
+   "from": "file:examples/demo/eslint.config.js",
+   "to": "pkg:globals",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/eslint.config.js",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/CodePreview.jsx>prism-react-renderer",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/CodePreview.jsx",
+   "to": "pkg:prism-react-renderer",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/CodePreview.jsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/CopyButton.jsx>react",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/CopyButton.jsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/CopyButton.jsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Fireflies.jsx>three",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Fireflies.jsx",
+   "to": "pkg:three",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Fireflies.jsx>react",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Fireflies.jsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Fireflies.jsx>@react-three/fiber",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Fireflies.jsx",
+   "to": "pkg:@react-three/fiber",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Fireflies.jsx>meshline",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Fireflies.jsx",
+   "to": "pkg:meshline",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Fireflies.jsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Scene.jsx>three",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Scene.jsx",
+   "to": "pkg:three",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Scene.jsx>react",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Scene.jsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Scene.jsx>@react-three/fiber",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Scene.jsx",
+   "to": "pkg:@react-three/fiber",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Scene.jsx>@react-three/drei",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Scene.jsx",
+   "to": "pkg:@react-three/drei",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Scene.jsx>@react-three/postprocessing",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Scene.jsx",
+   "to": "pkg:@react-three/postprocessing",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/components/Scene.jsx>postprocessing",
+   "kind": "uses",
+   "from": "file:examples/demo/src/components/Scene.jsx",
+   "to": "pkg:postprocessing",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/components/Scene.jsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/main.jsx>react-dom",
+   "kind": "uses",
+   "from": "file:examples/demo/src/main.jsx",
+   "to": "pkg:react-dom",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/main.jsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/materials/layerMaterial.js>@react-three/drei",
+   "kind": "uses",
+   "from": "file:examples/demo/src/materials/layerMaterial.js",
+   "to": "pkg:@react-three/drei",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/materials/layerMaterial.js",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/src/materials/layerMaterial.js>@react-three/fiber",
+   "kind": "uses",
+   "from": "file:examples/demo/src/materials/layerMaterial.js",
+   "to": "pkg:@react-three/fiber",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/src/materials/layerMaterial.js",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/vite.config.js>@vitejs/plugin-react-swc",
+   "kind": "uses",
+   "from": "file:examples/demo/vite.config.js",
+   "to": "pkg:@vitejs/plugin-react-swc",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/vite.config.js",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/demo/vite.config.js>vite",
+   "kind": "uses",
+   "from": "file:examples/demo/vite.config.js",
+   "to": "pkg:vite",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/demo/vite.config.js",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/starter/src/index.tsx>react",
+   "kind": "uses",
+   "from": "file:examples/starter/src/index.tsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/starter/src/index.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/starter/src/index.tsx>react-dom",
+   "kind": "uses",
+   "from": "file:examples/starter/src/index.tsx",
+   "to": "pkg:react-dom",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/starter/src/index.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/starter/vite.config.ts>@vitejs/plugin-react-swc",
+   "kind": "uses",
+   "from": "file:examples/starter/vite.config.ts",
+   "to": "pkg:@vitejs/plugin-react-swc",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/starter/vite.config.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:examples/starter/vite.config.ts>vite",
+   "kind": "uses",
+   "from": "file:examples/starter/vite.config.ts",
+   "to": "pkg:vite",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "examples/starter/vite.config.ts",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:rollup.config.mjs>@rollup/plugin-alias",
+   "kind": "uses",
+   "from": "file:rollup.config.mjs",
+   "to": "pkg:@rollup/plugin-alias",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "rollup.config.mjs",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:rollup.config.mjs>@rollup/plugin-node-resolve",
+   "kind": "uses",
+   "from": "file:rollup.config.mjs",
+   "to": "pkg:@rollup/plugin-node-resolve",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "rollup.config.mjs",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:rollup.config.mjs>@rollup/plugin-replace",
+   "kind": "uses",
+   "from": "file:rollup.config.mjs",
+   "to": "pkg:@rollup/plugin-replace",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "rollup.config.mjs",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:rollup.config.mjs>@rollup/plugin-typescript",
+   "kind": "uses",
+   "from": "file:rollup.config.mjs",
+   "to": "pkg:@rollup/plugin-typescript",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "rollup.config.mjs",
+    "line": 6
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:rollup.config.mjs>rollup-plugin-esbuild",
+   "kind": "uses",
+   "from": "file:rollup.config.mjs",
+   "to": "pkg:rollup-plugin-esbuild",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "rollup.config.mjs",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:src/middleware/devtools.ts>@redux-devtools/extension",
+   "kind": "uses",
+   "from": "file:src/middleware/devtools.ts",
+   "to": "pkg:@redux-devtools/extension",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/middleware/devtools.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:src/middleware/immer.ts>immer",
+   "kind": "uses",
+   "from": "file:src/middleware/immer.ts",
+   "to": "pkg:immer",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "src/middleware/immer.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:src/react/shallow.ts>react",
+   "kind": "uses",
+   "from": "file:src/react/shallow.ts",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/react/shallow.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:src/react.ts>react",
+   "kind": "uses",
+   "from": "file:src/react.ts",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/react.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:src/traditional.ts>react",
+   "kind": "uses",
+   "from": "file:src/traditional.ts",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/traditional.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:src/traditional.ts>use-sync-external-store",
+   "kind": "uses",
+   "from": "file:src/traditional.ts",
+   "to": "pkg:use-sync-external-store",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "src/traditional.ts",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/basic.test.tsx>react",
+   "kind": "uses",
+   "from": "file:tests/basic.test.tsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/basic.test.tsx>@testing-library/react",
+   "kind": "uses",
+   "from": "file:tests/basic.test.tsx",
+   "to": "pkg:@testing-library/react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/basic.test.tsx>react-dom",
+   "kind": "uses",
+   "from": "file:tests/basic.test.tsx",
+   "to": "pkg:react-dom",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/basic.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/basic.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 11
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/devtools.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 2
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/immer.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/immer.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/immer.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/middlewareTypes.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/persistAsync.test.tsx>react",
+   "kind": "uses",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/persistAsync.test.tsx>@testing-library/react",
+   "kind": "uses",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "pkg:@testing-library/react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/persistAsync.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/persistPromiseLike.test.ts>vitest",
+   "kind": "uses",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/persistSync.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/setup.ts>@testing-library/jest-dom",
+   "kind": "uses",
+   "from": "file:tests/setup.ts",
+   "to": "pkg:@testing-library/jest-dom",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/setup.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/shallow.test.tsx>react",
+   "kind": "uses",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/shallow.test.tsx>@testing-library/react",
+   "kind": "uses",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "pkg:@testing-library/react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/shallow.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/ssr.test.tsx>react",
+   "kind": "uses",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "pkg:react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/ssr.test.tsx>@testing-library/react",
+   "kind": "uses",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "pkg:@testing-library/react",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/ssr.test.tsx>react-dom",
+   "kind": "uses",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "pkg:react-dom",
+   "attrs": {
+    "count": 3
+   },
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/ssr.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/subscribe.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/types.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/types.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/vanilla/basic.test.ts>vitest",
+   "kind": "uses",
+   "from": "file:tests/vanilla/basic.test.ts",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/vanilla/basic.test.ts",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/vanilla/shallow.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/vanilla/shallow.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/vanilla/shallow.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "use:tests/vanilla/subscribe.test.tsx>vitest",
+   "kind": "uses",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 1
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/basic.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/basic.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 12
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/basic.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/basic.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 12
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/basic.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/basic.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 12
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/basic.test.tsx>src/traditional.ts",
+   "kind": "verifies",
+   "from": "file:tests/basic.test.tsx",
+   "to": "file:src/traditional.ts",
+   "source": {
+    "file": "tests/basic.test.tsx",
+    "line": 14
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/devtools.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/devtools.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "source": {
+    "file": "tests/devtools.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/immer.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/immer.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/immer.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/immer.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/immer.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/immer.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/immer.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/immer.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/immer.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/immer.test.tsx>src/middleware/immer.ts",
+   "kind": "verifies",
+   "from": "file:tests/immer.test.tsx",
+   "to": "file:src/middleware/immer.ts",
+   "source": {
+    "file": "tests/immer.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/middlewareTypes.test.tsx>src/middleware/immer.ts",
+   "kind": "verifies",
+   "from": "file:tests/middlewareTypes.test.tsx",
+   "to": "file:src/middleware/immer.ts",
+   "source": {
+    "file": "tests/middlewareTypes.test.tsx",
+    "line": 11
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 6
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 6
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 6
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistAsync.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistAsync.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistAsync.test.tsx",
+    "line": 7
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistPromiseLike.test.ts>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistPromiseLike.test.ts",
+   "to": "file:src/vanilla.ts",
+   "source": {
+    "file": "tests/persistPromiseLike.test.ts",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/persistSync.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/persistSync.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/persistSync.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/shallow.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/shallow.ts",
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/vanilla/shallow.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/vanilla/shallow.ts",
+   "attrs": {
+    "via": "file:src/shallow.ts"
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/react/shallow.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/react/shallow.ts",
+   "attrs": {
+    "via": "file:src/shallow.ts"
+   },
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/shallow.test.tsx>src/traditional.ts",
+   "kind": "verifies",
+   "from": "file:tests/shallow.test.tsx",
+   "to": "file:src/traditional.ts",
+   "source": {
+    "file": "tests/shallow.test.tsx",
+    "line": 6
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/ssr.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/ssr.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/ssr.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/ssr.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/ssr.test.tsx",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/subscribe.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/subscribe.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/index.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/index.ts",
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/react.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/react.ts",
+   "attrs": {
+    "via": "file:src/index.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/types.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/types.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/types.test.tsx",
+    "line": 9
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/basic.test.ts>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/basic.test.ts",
+   "to": "file:src/vanilla.ts",
+   "source": {
+    "file": "tests/vanilla/basic.test.ts",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/shallow.test.tsx>src/shallow.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/shallow.test.tsx",
+   "to": "file:src/shallow.ts",
+   "source": {
+    "file": "tests/vanilla/shallow.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/shallow.test.tsx>src/vanilla/shallow.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/shallow.test.tsx",
+   "to": "file:src/vanilla/shallow.ts",
+   "attrs": {
+    "via": "file:src/shallow.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/shallow.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/shallow.test.tsx>src/react/shallow.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/shallow.test.tsx",
+   "to": "file:src/react/shallow.ts",
+   "attrs": {
+    "via": "file:src/shallow.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/shallow.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware.ts",
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware/redux.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware/redux.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware/devtools.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware/devtools.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware/subscribeWithSelector.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware/subscribeWithSelector.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware/combine.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware/combine.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware/persist.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware/persist.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/middleware/ssrSafe.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/middleware/ssrSafe.ts",
+   "attrs": {
+    "via": "file:src/middleware.ts"
+   },
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 2
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:tests/vanilla/subscribe.test.tsx>src/vanilla.ts",
+   "kind": "verifies",
+   "from": "file:tests/vanilla/subscribe.test.tsx",
+   "to": "file:src/vanilla.ts",
+   "source": {
+    "file": "tests/vanilla/subscribe.test.tsx",
+    "line": 3
+   },
+   "origin": "observed"
+  },
   {
    "id": "imp:examples/demo/src/App.jsx>src/index.ts",
    "kind": "depends",
@@ -3250,6 +6401,8 @@
  "tables": [],
  "invariants": [],
  "paradigms": [],
+ "scenarios": [],
+ "goals": [],
  "findings": [
   {
    "id": "f:persist:drop-old-version",

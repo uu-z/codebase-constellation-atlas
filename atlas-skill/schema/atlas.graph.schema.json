@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "atlas.graph/2",
+  "$id": "atlas.graph/4",
   "title": "Atlas project graph",
   "type": "object",
   "required": [
@@ -51,7 +51,8 @@
           "enum": [
             "atlas.graph/1",
             "atlas.graph/2",
-            "atlas.graph/3"
+            "atlas.graph/3",
+            "atlas.graph/4"
           ]
         },
         "project": {
@@ -656,6 +657,85 @@
           },
           "origin": {
             "$ref": "#/$defs/origin"
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "description": "Acceptance scenarios: a path through a machine and what must hold at its end. Replayed on the model on every run.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "machine",
+          "steps",
+          "expect",
+          "source",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "machine": {
+            "type": "string",
+            "description": "Id of the machine entity"
+          },
+          "given": {
+            "type": "object",
+            "description": "Starting values that differ from the machine's initial ones; `state` names the starting state"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Action labels, in order"
+          },
+          "expect": {
+            "type": "string",
+            "description": "Expression that must hold after the last step"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warn",
+              "info"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/source"
+          },
+          "origin": {
+            "$ref": "#/$defs/origin"
+          }
+        }
+      }
+    },
+    "goals": {
+      "type": "array",
+      "description": "What this change sets out to resolve. When present, `atlas.cjs --check` judges only these.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "claim"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "claim": {
+            "type": "string",
+            "description": "Id of the conclusion to resolve, as printed by query.cjs"
+          },
+          "note": {
+            "type": "string"
           }
         }
       }

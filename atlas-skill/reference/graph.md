@@ -1,10 +1,10 @@
 # 图谱结构
 
-一份图谱只有七类数据。图的种类再多，这个结构也不变。
+一份图谱只有九类数据。图的种类再多，这个结构也不变。
 
 ```jsonc
 {
-  "meta": { "schema": "atlas.graph/3", "project": "名称", "description": "一句话", "commit": "可选", "synthetic": false, "inputs": "合并时自动写入" },
+  "meta": { "schema": "atlas.graph/4", "project": "名称", "description": "一句话", "commit": "可选", "synthetic": false, "inputs": "合并时自动写入" },
   "layers":    [{ "id", "name", "scheme", "order", "allow": ["可依赖的分层 id"] }],
   "entities":  [{ "id", "kind", "name", "parent?", "layer?", "note?", "metrics?": {}, "attrs?": {}, "source": { "file", "line?" }, "origin" }],
   "relations": [{ "id", "kind", "from", "to", "label?", "attrs?": {}, "source", "origin" }],
@@ -12,6 +12,8 @@
   "tables":    [{ "id", "name", "outcome?", "conditions": [{ "id", "name", "values": [] }], "rules": [{ "id", "name?", "when": {}, "then", "source" }], "source", "origin" }],
   "invariants":[{ "id", "name", "kind": "safety | deadlock | liveness", "scope": "状态机 id", "expr?", "why?", "fix?", "source", "origin" }],
   "paradigms": [{ "id", "paradigm": "medallion | layered | onion | machine", "roles?": { "角色": ["实体 id"] }, "scheme?": "一套分层的名称", "name?", "source", "origin" }],
+  "scenarios": [{ "id", "name", "machine": "状态机 id", "given?": {}, "steps": ["动作名"], "expect": "表达式", "source", "origin" }],
+  "goals":     [{ "id", "claim": "要解决的结论 id", "note?" }],
   "findings":  [{ "id", "severity", "category", "title", "why", "fix", "targets": [], "evidence": [{ "file", "line?", "note?" }], "origin", "detector?" }]
 }
 ```
@@ -23,7 +25,7 @@
 - `severity`：`critical`、`warn`、`info`。
 - `targets` 可以是任何 id；指向“本该有却没有”的关系时用 `pair:<实体A>|<实体B>`（例如某个状态 × 事件的空格、某个角色 × 操作的空格）；指向规则表缺口时用校验器报告的 `gap:` id。
 - `meta.previous` 也由 `merge.cjs` 写入：输出位置已有同一项目的上一份图谱时，记下它每条结论的状态，供页面和 `atlas.cjs --check` 说明“相比上一次变了什么”。
-- `meta.inputs` 由 `merge.cjs` 写入：这份图谱由哪些片段生成（文件名、来自脚本还是 agent、内容摘要）。不要手写。旧版 `atlas.graph/1`、`/2` 的图谱仍然可以载入。
+- `meta.inputs` 由 `merge.cjs` 写入：这份图谱由哪些片段生成（文件名、来自脚本还是 agent、内容摘要）。不要手写。旧版 `atlas.graph/1`、`/2`、`/3` 的图谱仍然可以载入。
 - `layers[].allow` 是这个分层允许依赖的其他分层。只有写了 `allow` 才会检查越层；同一 `scheme` 内的分层才互相比较。
 
 ## 实体与关系的种类
@@ -33,7 +35,8 @@
 | 实体 `kind` | 说明 | 用到的字段 |
 | --- | --- | --- |
 | `module` | 模块（目录或包） | `layer`，`attrs.auxiliary`（测试、示例等，不参与孤岛和中心度判断） |
-| `file` | 源文件 | `parent`（所属模块），`metrics.loc` / `complexity` / `churn`，`attrs.test` |
+| `file` | 源文件 | `parent`（所属模块），`metrics.loc` / `complexity` / `churn`，`attrs.test`；测试文件另有 `metrics.cases` / `skipped`；有覆盖率报告时 `metrics.coverage`（0 到 1）和 `attrs.coverageFrom` |
+| `package` | 第三方库 | `attrs.declared`（清单里有没有）、`version`、`dev`、`ecosystem`（`npm` / `python`）、`versions`（锁文件里解析出多个版本时）、`manifest`（由子目录自己的清单声明时） |
 | `class` | 类或核心对象 | `layer`（同心环分层） |
 | `service` | 运行时服务、外部系统 | `attrs.replicas`（1 表示单实例），`note` |
 | `machine` / `state` / `event` | 状态机及其状态、事件 | 状态和事件的 `parent` 是状态机；`attrs.initial`、`attrs.final`；状态机上可写 `attrs.vars`（见“规则”） |
@@ -134,6 +137,84 @@
 带 `attrs.vars`、`attrs.guard`、`attrs.effect` 的状态机就是一份可执行的模型。页面上可以点当前能做的动作一步步走，前提不满足的动作会说明差什么，违反的规则当场标红；反例重放是把出事路径预先装进去。
 `node scripts/simulate.cjs <图谱> <状态机 id> -o <名称>.sim.html` 导出只含这一块功能的独立页面。仿真的是模型，不是真实代码。
 
+## 流
+
+每个主题都是同一条管线上的一条流：采集（铜）→ 并入图谱（银）→ 得出结论（金）。内核的 `streams(graph)` 给出七条流各走到了哪一格，空着的一格就是这条流在这个项目里停下的地方。
+
+| 流 | 铜 · 采集 | 银 · 图谱 | 金 · 结论 |
+| --- | --- | --- | --- |
+| 结构 | 文件、引用 | 模块、分层、范式声明 | 循环、越层、波及面、范式对齐 |
+| 行为 | 状态、流转、分支步骤、规则表 | 状态机、规则 | 穷举结果、仿真 |
+| 性能 | 轨迹、循环写法疑点 | 步骤的 `at` | N+1、可并行、最慢的一步 |
+| 复杂度 | 函数度量、改动历史 | 度量 | 改动成本 |
+| 测试 | 测试文件、用例数、覆盖率报告 | `verifies` | 没保护的地带、没钉住的规则、测试清单 |
+| 依赖 | 清单文件、引用 | `package`、`uses` | 没用的库、没声明的库、造轮子、换库成本 |
+| 验收 | `goals`、`scenarios` | 每条结论的验收条件 | 已达成 / 未达成 / 无法判定 |
+
+加一个新主题就是加一条流，不是加一个板块。
+
+## 测试
+
+**谁验证谁**：`verifies` 关系，从测试文件指向它验证的对象。
+
+- 脚本写的：测试文件引用了哪个代码文件（含只做转发的文件背后的那些，`attrs.via` 记下经过谁）。这只说明“引用了”，不说明“测到了”。
+- 你写的：读测试后，从测试文件指向状态机，`source` 写用例所在的行，`attrs` 写明它验证了什么：
+
+```jsonc
+{ "id": "ver:order.test:pay-before-ship", "kind": "verifies", "from": "file:tests/order.test.ts", "to": "sm:order",
+  "attrs": { "case": "没付款的订单不能备货",
+             "rules": ["inv:order:pay-before-ship"],     // 它钉住的规则
+             "transitions": ["tr:created>paid:pay-ok"],  // 它走过的流转
+             "rejects": ["tr:paid>packing:pack"],        // 它确认会被拒绝的流转
+             "scenarios": ["sc:order:happy-path"] },     // 它对应的验收场景
+  "source": { "file": "tests/order.test.ts", "line": 96 }, "origin": "observed" }
+```
+
+用例名或注释里直接写了规则，用 `observed`；是你读懂后判断的，用 `inferred`。找不到对应的测试就不写。
+
+**覆盖率**只从仓库里已有的报告读（`coverage/lcov.info`、`lcov.info`、`coverage/coverage-final.json`、`coverage.xml`），Atlas 不运行测试。写了 `metrics.coverage` 就必须有 `attrs.coverageFrom`。
+
+**证据阶梯**：每条结论的 `proof.level` 说明它被带到了哪一步，页面上只显示这一个标记。
+
+| 级 | 名称 | 含义 |
+| --- | --- | --- |
+| 0 | 未检查 | 缺数据 |
+| 1 | 仅推断 | 你的判断，或按写法找到的疑点 |
+| 2 | 由图谱算出 / 模型里穷举过 / 在模型里走过 | 检测器、规则检查器、场景重放的结果。说的是图谱和模型，不是代码 |
+| 3 | 有测试钉住 | 有 `verifies` 标明某条测试在验证这条规则或场景 |
+| 4 | 运行中实测到 | 数字来自一条 `measured: true` 的轨迹 |
+
+**测试清单**：`node scripts/tests.cjs <图谱> [状态机 id]` 从状态机的模型算出该写哪些测试——每条流转至少走一次的最少路径、每个前提条件被拒绝的一次、每个反例一条回归路径。输出是与测试框架无关的步骤；已有 `verifies` 覆盖到的条目会划掉。它不生成可运行的测试代码。
+
+## 依赖
+
+`collect.cjs` 读清单文件（`package.json`、`package-lock.json`、`requirements.txt`、`pyproject.toml`）和代码里的引用，写出 `package` 实体和 `uses` 关系（文件 → 库，`attrs.count` 是引用处数）。仓库根目录有 `npm-outdated.json`、`npm-audit.json` 时读进 `attrs.latest`、`attrs.advisory`。脚本不联网。
+
+“声明了没用”“用了没声明”只对 npm 判断：Python 的包名和引用名经常不一致。子目录有自己的 `package.json` 时，由它为该目录下的文件声明。
+
+**造轮子**是疑点（`attrs.suspects` 里 `kind: "wheel"`，带 `what`，项目已经装了能提供它的库时带 `have`），按函数名和写法找到，没有数字，不参与排名。读代码后：
+
+- 真是通用件：写一条同 `detector: "reinvented"`、同 `targets` 的发现，`confirmed: true`，`why` 里写明换成哪个库、依据（给出该库文档的链接）和有几处调用；`gain` 用 `unit: "reuse"`（可删行数）、`basis: "estimated"`。
+- 有意自己写（零依赖、体积、行为有差别）：同样写一条，`severity` 用 `info`，`why` 里写理由。
+
+推荐用哪个库是你的判断，标为推断。不要凭印象评价一个库的好坏；说不出依据就不推荐。
+
+## 验收
+
+**验收条件**：每条待处理的结论带 `accept`，一句可判定的话，由内核按问题类型给出（例如“复杂度低于 15”“反例不再走得通，并且有一条回归测试钉住它”）。
+
+**验收场景** `scenarios`：一条需求的可执行版本。`steps` 是动作名（流转的 `label`），`expect` 用和规则相同的表达式语法，`given` 写和初始值不同的起点。每次运行在模型上重放，结果是通过、不通过（走完了，条件不成立）、走不通（某一步没有这个动作或前提不满足）或未检查。出处写需求文档或 issue；没有出处的不收。页面的仿真条可以把走过的路径复制成场景片段。
+
+**目标** `goals`：这次改动要解决哪几条结论（`claim` 是结论的 id，用 `query.cjs <对象> accept --json` 查）。
+
+**判定**：`atlas.cjs --check` 用 `acceptance()` 对上一次待处理的每条结论（声明了目标就只对目标）给出：
+
+- 已达成：结论不再出现，或已通过。
+- 未达成：仍然成立；或规则的反例走不通了，但还没有回归测试钉住它。
+- 无法判定：现在是未检查；或它是在某条轨迹上测到的，而这次没有采集那条轨迹。
+
+三条总闸任何一条不过，`--check` 都以非零退出：新增了违反、有规则从通过变成未检查、有结论的证据降级（原来有测试钉住或有实测，现在没有了）。
+
 ## 对象的档案
 
 页面上每个对象一页档案，由内核的 `dossier(graph, id)` 算出，四块内容，没有数据的整块不出现：
@@ -141,7 +222,9 @@
 1. 几句先要知道的事：有没有问题、被谁用、改它波及多少、请求里占多少时间。
 2. 一张全景图：谁在用它、它里面有什么、它用了谁、它读写的数据，跨所有关系种类。
 3. 经过它的事：带 `at` 的轨迹步骤、`represents` 到它的参与方，以及它里面的状态机、函数流程和规则表。
-4. 改它之前：波及范围（按远近）、必须守住的规则、改得最勤的文件、常和它一起改的文件。
+4. 改它之前：波及范围（按远近）、谁在保护它（引用它的测试、覆盖率、没被测试钉住的规则）、必须守住的规则、它依赖的库、改得最勤的文件、常和它一起改的文件。
+
+库也是可以打开的对象：谁在用它、用在哪、换掉它波及多少。别的对象的全景图上不画库，只在“它依赖的库”里列出。
 
 字段、步骤、状态、事件、文件、参与方不单独成页：打开它们会进入所属对象的档案，并把它标出来。
 
@@ -149,14 +232,17 @@
 
 ## 查询与差异
 
-`node scripts/query.cjs <图谱> <对象 id 或文件路径> [about|impact|rules|model] [--json]` 让编程助手在改代码前问图谱。按文件路径查时，用 `source.file` 找到对应的对象。
+`node scripts/query.cjs <图谱> <对象 id 或文件路径> [about|impact|rules|model|accept|tests|deps] [--json]` 让编程助手在改代码前问图谱。按文件路径查时，用 `source.file` 找到对应的对象。
 
 - `about`：和页面上的档案同源——先要知道的几件事、位置、分层、在范式里的角色、它用到的和用到它的（带关系种类与出处）、经过它的请求和耗时、落在它身上的结论。
 - `impact`：沿 `depends`、`reads`、`writes`、`references`、`navigates`、`calls`、`hosts` 反向走，列出改它会波及的对象和距离。
 - `rules`：落在它身上的规则、范式要求和问题，各自的状态。
 - `model`：状态机的状态、变量、动作、前提和变量修改。
+- `accept`：它身上每条待处理的结论怎样算修好。
+- `tests`：谁在保护它；对状态机还给出按模型算出的测试清单。
+- `deps`：它直接用到的库。
 
-两份图谱的差异只看四件事：新增的违反、修好的违反、从通过变成未检查的规则、对象和关系的增减。
+两份图谱的差异只看五件事：新增的违反、修好的违反、从通过变成未检查的规则、证据降级的结论、对象和关系的增减。函数的 id 不带行号（同名的第二个起加 `~2`），所以上面的代码增删不会让一个问题看起来像“修好一个、新增一个”。
 
 ## 每种图需要什么
 
@@ -210,6 +296,18 @@
 | `unstable-dependency` | 被 2 个以上模块依赖的模块，依赖了一个更不稳定、改得更勤的模块 |
 | `god-file` | 文件不少于 300 行且被 8 个以上文件依赖 |
 | `deep-chain` | 模块依赖链达到 6 层 |
+| `untested-hotspot` | 复杂度 ≥ 15 且有改动记录的文件，没有任何 `verifies` 指向它，覆盖率也不大于 0。只在图谱里有 `verifies` 时判断 |
+| `uncovered-function` | 复杂度 ≥ 15 的函数，覆盖率报告里是 0 |
+| `skipped-tests` | 测试文件的 `metrics.skipped` 大于 0 |
+| `unpinned-rule` | 状态机有规则已穷举通过，却没有 `verifies` 的 `attrs.rules` 指到它 |
+| `unregressed-counterexample` | 规则有反例，却没有测试指到它 |
+| `untested-transition` | 状态机有流转不在任何 `verifies` 的 `attrs.transitions` 里 |
+| `unused-dependency` | 运行时依赖在清单里，却没有 `uses` 指向它。**疑点**（可能被配置或命令行用到） |
+| `undeclared-dependency` | 被 `uses` 指向，`attrs.declared` 是 `false` |
+| `duplicate-version` | `attrs.versions` 多于一个 |
+| `thin-usage` | 运行时依赖的引用处不超过 2 处。**疑点** |
+| `scattered-dependency` | 一个库被 8 个以上文件、3 个以上模块直接引用 |
+| `reinvented` | 函数或文件带 `wheel` 疑点。**疑点** |
 
 阈值集中在内核的 `THRESHOLDS`，图谱可以在 `meta.thresholds` 里覆盖其中任何一项（例如 `{ "complexity": 25 }`）。
 

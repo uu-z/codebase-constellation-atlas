@@ -3,7 +3,7 @@
  * Ask the graph instead of looking at it: what an object is, who a change to it reaches,
  * what must hold for it, and how it runs. Meant for a coding agent to call before it edits.
  *
- *   node query.cjs atlas.graph.json <object id | file path> [about|impact|rules|model] [--json]
+ *   node query.cjs atlas.graph.json <object id | file path> [about|impact|rules|model|accept|tests|deps] [--json]
  *   node query.cjs atlas.graph.json --top [--json]     what is worth doing first, with numbers
  */
 const fs = require("fs");
@@ -23,13 +23,13 @@ if (file && key === "--top") {
   const row = (c) => { const full = all.find((x) => x.id === c.id); return `  ${c.gain ? `${c.gain.text}（${c.status === "inferred" && c.gain.basis !== "estimated" ? "疑似" : Atlas.BASES[c.gain.basis]}）` : "疑似，没有数字"}  ${c.title}${effort(c.effort) ? `  · ${effort(c.effort)}` : ""}${SOURCE((full.evidence || [])[0])}\n      ${c.id}${c.at ? `  → ${c.at}` : ""}`; };
   const out = [`${g.meta.project}：先做哪个最划算（同一组里实测在前，再按每动一行换来多少；不同单位不比较）`];
   for (const grp of book.groups) out.push(`\n${grp.name}${grp.total === null ? "" : `（合计 ${grp.total}${grp.unit === "ms" ? " ms" : " 行"}）`}`, ...grp.items.slice(0, 8).map(row), ...(grp.items.length > 8 ? [`  … 另有 ${grp.items.length - 8} 条`] : []));
-  if (book.suspects.length) out.push("\n性能疑点（按代码写法找到，没有实测数字；先确认数据规模或采集一条轨迹）", ...book.suspects.slice(0, 8).map(row));
+  if (book.suspects.length) out.push("\n疑点（按代码写法找到，没有数字：疑似 N+1、O(n²)、造轮子；确认后才参与排名）", ...book.suspects.slice(0, 8).map(row));
   if (!book.groups.length && !book.suspects.length) out.push("  没有带数字的问题，也没有性能疑点。");
   console.log(out.join("\n"));
   process.exit(0);
 }
-if (!file || !key || !["about", "impact", "rules", "model"].includes(what)) {
-  console.error("用法：node query.cjs <图谱.json> <对象 id 或文件路径> [about|impact|rules|model] [--json]\n      node query.cjs <图谱.json> --top [--json]");
+if (!file || !key || !["about", "impact", "rules", "model", "accept", "tests", "deps"].includes(what)) {
+  console.error("用法：node query.cjs <图谱.json> <对象 id 或文件路径> [about|impact|rules|model|accept|tests|deps] [--json]\n      node query.cjs <图谱.json> --top [--json]");
   process.exit(2);
 }
 const graph = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -43,7 +43,9 @@ const about = Atlas.describe(graph, id);
 const at = (s) => (s && s.file ? ` [${s.line ? `${s.file}:${s.line}` : s.file}]` : "");
 const SAY = { proved: "已通过", refuted: "有违反", inferred: "仅推断", unchecked: "未检查" };
 const VIA = { depends: "依赖", reads: "读", writes: "写", references: "引用", navigates: "跳转到", transition: "流转到", flow: "流向", grants: "授权", cochange: "常一起改", calls: "调用", hosts: "承载", represents: "即" };
-const result = what === "impact" ? Atlas.impact(graph, id) : what === "rules" ? about.claims : what === "model" ? about.model : about;
+const plan = what === "tests" && about.kind === "machine" ? Atlas.testPlan(graph, id) : null;
+const result = what === "impact" ? Atlas.impact(graph, id) : what === "rules" ? about.claims : what === "model" ? about.model
+  : what === "accept" ? about.claims.filter((c) => c.accept) : what === "tests" ? { guards: about.guards, plan } : what === "deps" ? about.packages : about;
 if (json) { console.log(JSON.stringify(result, null, 1)); process.exit(0); }
 
 const lines = [`${about.name}（${about.kindName}，${id}）${at(about.source)}${about.origin === "inferred" ? " · 推断" : ""}`];
@@ -67,6 +69,26 @@ if (what === "about") {
 } else if (what === "impact") {
   lines.push(result.length ? `改它会影响 ${result.length} 个对象（数字是隔了几层）：` : "图谱里没有任何对象依赖它。");
   result.forEach((x) => lines.push(`  ${x.distance}  ${x.name}（${x.kind}，${x.id}）${at(x.source)}`));
+} else if (what === "accept") {
+  lines.push(result.length ? `怎样算把它身上的问题处理完（${result.length} 条，改完后用 atlas.cjs --check 判定）：` : "它身上没有待处理的结论。");
+  result.forEach((c) => lines.push(`  [${SAY[c.status]} · ${c.proof}] ${c.title}（${c.id}）${at(c.evidence[0])}\n      验收：${c.accept}`));
+} else if (what === "tests") {
+  const g = result.guards;
+  if (!g) lines.push("图谱里没有采集到和它有关的测试。");
+  else {
+    lines.push(g.count ? `${g.count} 个测试文件引用它${g.coverage !== null ? `，行覆盖 ${Math.round(g.coverage * 100)}%（${g.report}）` : "（没有覆盖率报告：引用了不等于测到了）"}：` : "没有任何测试引用它。");
+    g.tests.forEach((t) => lines.push(`  ${t.name}${t.cases ? `（${t.cases} 条用例）` : ""}${at(t.source)}`));
+    if (g.unpinned.length) lines.push(`没有测试钉住的规则（${g.unpinned.length}）：`, ...g.unpinned.map((r) => `  ${r.title}`));
+    if (g.transitions) lines.push(`流转：${g.transitions.walked} / ${g.transitions.total} 条有测试走过`);
+  }
+  if (plan && plan.ok) {
+    const todo = plan.cases.filter((c) => !c.done);
+    lines.push(`\n按模型算出的测试清单：${plan.cases.length} 条，其中 ${todo.length} 条还没有测试（tests.cjs 输出完整步骤）`);
+    todo.forEach((c) => lines.push(`  [${c.kind === "transition" ? "流转" : c.kind === "guard" ? "前提" : "回归"}] ${c.title}\n      ${c.steps.map((x) => x.event).join(" → ") || "（起点）"}${c.reject ? ` ，然后“${c.reject.event}”应被拒绝` : ""}`));
+  } else if (plan) lines.push(`\n算不出测试清单：${plan.reason}`);
+} else if (what === "deps") {
+  lines.push(result.length ? `它直接用到的库（${result.length}）：` : "它没有直接用到第三方库（或图谱里没有采集依赖）。");
+  result.forEach((p) => lines.push(`  ${p.name}：${p.files} 个文件、${p.count} 处（${p.id}）`));
 } else if (what === "rules") {
   lines.push(result.length ? `落在它身上的结论（${result.length}）：` : "没有落在它身上的规则、范式要求或问题。", ...claimLines(result));
 } else if (!result) {

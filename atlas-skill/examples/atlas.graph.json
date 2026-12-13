@@ -1,16 +1,17 @@
 {
  "meta": {
-  "schema": "atlas.graph/3",
+  "schema": "atlas.graph/4",
   "historyDays": 365,
-  "commit": "cdc275f22828ddd559ca79c2d044b556765b81d3",
+  "commit": "3ecc761f675d3f61a1d3db98cc7b364c00e8c0d2",
+  "dirty": true,
   "project": "atlas-skill",
   "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构",
   "inputs": [
    {
     "file": "atlas.collected.json",
     "by": "collect.cjs",
-    "items": 97,
-    "digest": "1875287da9c2"
+    "items": 115,
+    "digest": "e650dcd7e456"
    },
    {
     "file": "atlas.agent.json",
@@ -19,7 +20,202 @@
     "digest": "3093c6946170"
    }
   ],
-  "generatedAt": "2026-12-13"
+  "generatedAt": "2026-12-13",
+  "previous": {
+   "generatedAt": "2026-12-13",
+   "commit": "3ecc761f675d3f61a1d3db98cc7b364c00e8c0d2",
+   "entities": 99,
+   "relations": 35,
+   "claims": {
+    "auto:hotspot:file:lib/core.cjs": {
+     "status": "refuted",
+     "severity": "critical",
+     "title": "lib/core.cjs：又复杂又常改",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#runDetectors": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "runDetectors() 太复杂：复杂度 320（阈值 15）、410 行（阈值 80）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#validate": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "validate() 太复杂：复杂度 195（阈值 15）、163 行（阈值 80）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#dossier": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "dossier() 太复杂：复杂度 160（阈值 15）、136 行（阈值 80）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#panoramaOf": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "panoramaOf() 太复杂：复杂度 71（阈值 15）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#claims": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "claims() 太复杂：复杂度 67（阈值 15）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#home": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "home() 太复杂：复杂度 63（阈值 15）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#layoutLayered": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "layoutLayered() 太复杂：复杂度 51（阈值 15）、126 行（阈值 80）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#checkInvariants": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "checkInvariants() 太复杂：复杂度 40（阈值 15）、嵌套 5 层（阈值 5）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#describe": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "describe() 太复杂：复杂度 40（阈值 15）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#projectGraph": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "projectGraph() 太复杂：复杂度 39（阈值 15）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#streams": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "streams() 太复杂：复杂度 36（阈值 15）",
+     "level": 2
+    },
+    "auto:complex-function:fn:lib/core.cjs#bridge": {
+     "status": "refuted",
+     "severity": "warn",
+     "title": "bridge() 太复杂：复杂度 35（阈值 15）",
+     "level": 2
+    },
+    "auto:quadratic:fn:lib/core.cjs#runDetectors": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "runDetectors() 疑似 O(n²)：循环套循环、循环里做线性查找、循环里排序（82 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#validate": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "validate() 疑似 O(n²)：循环套循环、循环里做线性查找（25 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#threadsOf": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "threadsOf() 疑似 O(n²)：循环套循环、循环里做线性查找、循环里排序（16 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#claims": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "claims() 疑似 O(n²)：循环套循环、循环里做线性查找（13 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#layoutLayered": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "layoutLayered() 疑似 O(n²)：循环套循环、循环里做线性查找、循环里排序（13 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#layoutRings": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "layoutRings() 疑似 O(n²)：循环套循环、循环里做线性查找、循环里排序（12 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#checkInvariants": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "checkInvariants() 疑似 O(n²)：循环套循环、循环里做线性查找（10 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#tableGaps": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "tableGaps() 疑似 O(n²)：循环套循环、循环里做线性查找（8 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#panoramaOf": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "panoramaOf() 疑似 O(n²)：循环套循环、循环里做线性查找（8 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#testPlan": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "testPlan() 疑似 O(n²)：循环套循环、循环里做线性查找（7 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#ledger": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "ledger() 疑似 O(n²)：循环里做线性查找、循环套循环、循环里排序（7 处）",
+     "level": 1
+    },
+    "auto:quadratic:fn:lib/core.cjs#mergeParts": {
+     "status": "inferred",
+     "severity": "warn",
+     "title": "mergeParts() 疑似 O(n²)：循环套循环、循环里做线性查找（6 处）",
+     "level": 1
+    },
+    "pd:medallion:forward": {
+     "status": "proved",
+     "severity": null,
+     "title": "数据只往下游流：铜 → 银 → 金",
+     "level": 2
+    },
+    "pd:medallion:no-skip": {
+     "status": "proved",
+     "severity": null,
+     "title": "金层只从银层取数，不直接碰铜层",
+     "level": 2
+    },
+    "pd:medallion:gate": {
+     "status": "proved",
+     "severity": null,
+     "title": "进入银层的数据都先过校验",
+     "level": 2
+    },
+    "pd:medallion:lineage": {
+     "status": "proved",
+     "severity": null,
+     "title": "银层和金层的产物都记得自己从哪来",
+     "level": 2
+    },
+    "pd:medallion:no-drop": {
+     "status": "proved",
+     "severity": null,
+     "title": "银层不丢数据：上游有的每一类都接住",
+     "level": 2
+    },
+    "pd:medallion:no-overwrite": {
+     "status": "proved",
+     "severity": null,
+     "title": "银层不无声改写铜层的实测值",
+     "level": 2
+    }
+   },
+   "totals": {}
+  }
  },
  "layers": [],
  "entities": [
@@ -28,7 +224,7 @@
    "kind": "module",
    "name": "lib",
    "metrics": {
-    "loc": 2500,
+    "loc": 2899,
     "files": 1
    },
    "source": {
@@ -41,8 +237,8 @@
    "kind": "module",
    "name": "scripts",
    "metrics": {
-    "loc": 712,
-    "files": 9
+    "loc": 967,
+    "files": 10
    },
    "attrs": {
     "auxiliary": true
@@ -53,15 +249,31 @@
    "origin": "observed"
   },
   {
+   "id": "mod:test",
+   "kind": "module",
+   "name": "test",
+   "metrics": {
+    "loc": 937,
+    "files": 1
+   },
+   "attrs": {
+    "auxiliary": true
+   },
+   "source": {
+    "file": "test"
+   },
+   "origin": "observed"
+  },
+  {
    "id": "file:lib/core.cjs",
    "kind": "file",
    "name": "lib/core.cjs",
    "parent": "mod:lib",
    "metrics": {
-    "loc": 2500,
-    "complexity": 1776,
-    "functions": 125,
-    "maxComplexity": 1692,
+    "loc": 2899,
+    "complexity": 2147,
+    "functions": 133,
+    "maxComplexity": 2031,
     "maxDepth": 7,
     "churn": 7,
     "authors": 1
@@ -80,8 +292,8 @@
    "name": "scripts/atlas.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 69,
-    "complexity": 30,
+    "loc": 85,
+    "complexity": 42,
     "functions": 2,
     "maxComplexity": 2,
     "maxDepth": 1,
@@ -93,11 +305,11 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 56
+      "line": 57
      },
      {
       "kind": "loop-linear-scan",
-      "line": 19
+      "line": 20
      }
     ]
    },
@@ -132,10 +344,10 @@
    "name": "scripts/collect.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 382,
-    "complexity": 308,
-    "functions": 7,
-    "maxComplexity": 18,
+    "loc": 547,
+    "complexity": 443,
+    "functions": 17,
+    "maxComplexity": 34,
     "maxDepth": 3,
     "churn": 3,
     "authors": 1
@@ -145,75 +357,91 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 297
+      "line": 101
      },
      {
       "kind": "nested-loop",
-      "line": 338
+      "line": 378
      },
      {
       "kind": "nested-loop",
-      "line": 347
+      "line": 502
      },
      {
       "kind": "nested-loop",
-      "line": 351
+      "line": 511
      },
      {
       "kind": "nested-loop",
-      "line": 352
+      "line": 515
      },
      {
       "kind": "nested-loop",
-      "line": 353
+      "line": 516
      },
      {
       "kind": "nested-loop",
-      "line": 373
+      "line": 517
      },
      {
       "kind": "nested-loop",
-      "line": 376
+      "line": 537
      },
      {
       "kind": "nested-loop",
-      "line": 53
+      "line": 540
+     },
+     {
+      "kind": "nested-loop",
+      "line": 56
      },
      {
       "kind": "loop-linear-scan",
-      "line": 66
+      "line": 69
      },
      {
       "kind": "loop-linear-scan",
-      "line": 327
+      "line": 408
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 491
      },
      {
       "kind": "nested-loop",
-      "line": 334
+      "line": 498
      },
      {
       "kind": "nested-loop",
-      "line": 339
+      "line": 503
      },
      {
       "kind": "loop-linear-scan",
-      "line": 370
+      "line": 534
      },
      {
       "kind": "loop-linear-scan",
-      "line": 17
+      "line": 20
      },
      {
       "kind": "loop-linear-scan",
-      "line": 297
+      "line": 379
      },
      {
       "kind": "loop-linear-scan",
-      "line": 326
+      "line": 395
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 490
      },
      {
       "kind": "loop-sort",
-      "line": 375
+      "line": 409
+     },
+     {
+      "kind": "loop-sort",
+      "line": 539
      }
     ]
    },
@@ -290,8 +518,8 @@
    "name": "scripts/query.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 79,
-    "complexity": 67,
+    "loc": 101,
+    "complexity": 90,
     "functions": 2,
     "maxComplexity": 3,
     "maxDepth": 1,
@@ -303,7 +531,7 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 78
+      "line": 100
      },
      {
       "kind": "loop-linear-scan",
@@ -337,13 +565,49 @@
    "origin": "observed"
   },
   {
+   "id": "file:scripts/tests.cjs",
+   "kind": "file",
+   "name": "scripts/tests.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 40,
+    "complexity": 21,
+    "functions": 0
+   },
+   "attrs": {
+    "lang": "cjs",
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 30
+     },
+     {
+      "kind": "nested-loop",
+      "line": 31
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 28
+     },
+     {
+      "kind": "nested-loop",
+      "line": 34
+     }
+    ]
+   },
+   "source": {
+    "file": "scripts/tests.cjs"
+   },
+   "origin": "observed"
+  },
+  {
    "id": "file:scripts/validate.cjs",
    "kind": "file",
    "name": "scripts/validate.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 60,
-    "complexity": 27,
+    "loc": 72,
+    "complexity": 34,
     "functions": 0,
     "churn": 4,
     "authors": 1
@@ -362,6 +626,10 @@
      {
       "kind": "nested-loop",
       "line": 57
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 74
      }
     ]
    },
@@ -371,7 +639,83 @@
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#index@27",
+   "id": "file:test/atlas-core.test.ts",
+   "kind": "file",
+   "name": "test/atlas-core.test.ts",
+   "parent": "mod:test",
+   "metrics": {
+    "loc": 937,
+    "complexity": 55,
+    "cases": 99,
+    "functions": 5,
+    "maxComplexity": 2,
+    "maxDepth": 0
+   },
+   "attrs": {
+    "lang": "ts",
+    "test": true,
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 132
+     },
+     {
+      "kind": "nested-loop",
+      "line": 203
+     },
+     {
+      "kind": "nested-loop",
+      "line": 153
+     },
+     {
+      "kind": "nested-loop",
+      "line": 154
+     },
+     {
+      "kind": "nested-loop",
+      "line": 640
+     },
+     {
+      "kind": "nested-loop",
+      "line": 641
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 304
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 478
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 884
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1036
+     },
+     {
+      "kind": "loop-sort",
+      "line": 153
+     },
+     {
+      "kind": "loop-sort",
+      "line": 154
+     },
+     {
+      "kind": "loop-sort",
+      "line": 642
+     }
+    ]
+   },
+   "source": {
+    "file": "test/atlas-core.test.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#index",
    "kind": "function",
    "name": "index()",
    "parent": "file:lib/core.cjs",
@@ -400,13 +744,13 @@
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#validate@60",
+   "id": "fn:lib/core.cjs#validate",
    "kind": "function",
    "name": "validate()",
    "parent": "file:lib/core.cjs",
    "metrics": {
-    "loc": 133,
-    "complexity": 155,
+    "loc": 163,
+    "complexity": 195,
     "depth": 3,
     "params": 1
    },
@@ -442,23 +786,35 @@
      },
      {
       "kind": "nested-loop",
-      "line": 155
-     },
-     {
-      "kind": "nested-loop",
-      "line": 158
-     },
-     {
-      "kind": "nested-loop",
       "line": 164
      },
      {
       "kind": "nested-loop",
-      "line": 175
+      "line": 165
      },
      {
       "kind": "nested-loop",
-      "line": 189
+      "line": 166
+     },
+     {
+      "kind": "nested-loop",
+      "line": 185
+     },
+     {
+      "kind": "nested-loop",
+      "line": 188
+     },
+     {
+      "kind": "nested-loop",
+      "line": 194
+     },
+     {
+      "kind": "nested-loop",
+      "line": 205
+     },
+     {
+      "kind": "nested-loop",
+      "line": 220
      },
      {
       "kind": "nested-loop",
@@ -470,19 +826,23 @@
      },
      {
       "kind": "loop-linear-scan",
-      "line": 156
+      "line": 155
      },
      {
       "kind": "loop-linear-scan",
-      "line": 161
+      "line": 186
      },
      {
       "kind": "loop-linear-scan",
-      "line": 176
+      "line": 191
      },
      {
       "kind": "loop-linear-scan",
-      "line": 183
+      "line": 206
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 213
      },
      {
       "kind": "loop-linear-scan",
@@ -505,7 +865,7 @@
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#sccs@196",
+   "id": "fn:lib/core.cjs#sccs",
    "kind": "function",
    "name": "sccs()",
    "parent": "file:lib/core.cjs",
@@ -517,18 +877,18 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 196
+    "line": 227
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#runDetectors@221",
+   "id": "fn:lib/core.cjs#runDetectors",
    "kind": "function",
    "name": "runDetectors()",
    "parent": "file:lib/core.cjs",
    "metrics": {
-    "loc": 328,
-    "complexity": 255,
+    "loc": 410,
+    "complexity": 320,
     "depth": 4,
     "params": 1
    },
@@ -536,19 +896,11 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 245
+      "line": 276
      },
      {
       "kind": "nested-loop",
-      "line": 273
-     },
-     {
-      "kind": "nested-loop",
-      "line": 295
-     },
-     {
-      "kind": "nested-loop",
-      "line": 325
+      "line": 304
      },
      {
       "kind": "nested-loop",
@@ -556,11 +908,11 @@
      },
      {
       "kind": "nested-loop",
-      "line": 350
+      "line": 356
      },
      {
       "kind": "nested-loop",
-      "line": 360
+      "line": 357
      },
      {
       "kind": "nested-loop",
@@ -568,55 +920,31 @@
      },
      {
       "kind": "nested-loop",
-      "line": 382
+      "line": 391
      },
      {
       "kind": "nested-loop",
-      "line": 433
+      "line": 412
      },
      {
       "kind": "nested-loop",
-      "line": 491
+      "line": 413
      },
      {
       "kind": "nested-loop",
-      "line": 537
+      "line": 464
      },
      {
       "kind": "nested-loop",
-      "line": 241
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 244
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 247
+      "line": 522
      },
      {
       "kind": "nested-loop",
-      "line": 247
+      "line": 568
      },
      {
       "kind": "nested-loop",
-      "line": 268
-     },
-     {
-      "kind": "nested-loop",
-      "line": 271
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 271
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 274
-     },
-     {
-      "kind": "nested-loop",
-      "line": 275
+      "line": 272
      },
      {
       "kind": "loop-linear-scan",
@@ -624,54 +952,50 @@
      },
      {
       "kind": "loop-linear-scan",
-      "line": 276
+      "line": 278
      },
      {
       "kind": "nested-loop",
-      "line": 277
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 281
+      "line": 278
      },
      {
       "kind": "nested-loop",
-      "line": 292
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 293
+      "line": 299
      },
      {
       "kind": "nested-loop",
-      "line": 294
+      "line": 302
      },
      {
       "kind": "loop-linear-scan",
-      "line": 297
+      "line": 302
      },
      {
       "kind": "loop-linear-scan",
-      "line": 298
+      "line": 305
      },
      {
       "kind": "nested-loop",
-      "line": 300
-     },
-     {
-      "kind": "nested-loop",
-      "line": 304
+      "line": 306
      },
      {
       "kind": "loop-linear-scan",
+      "line": 306
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 307
+     },
+     {
+      "kind": "nested-loop",
       "line": 308
      },
      {
-      "kind": "nested-loop",
-      "line": 310
+      "kind": "loop-linear-scan",
+      "line": 312
      },
      {
-      "kind": "loop-linear-scan",
+      "kind": "nested-loop",
       "line": 323
      },
      {
@@ -680,146 +1004,234 @@
      },
      {
       "kind": "nested-loop",
-      "line": 338
+      "line": 325
      },
      {
       "kind": "loop-linear-scan",
-      "line": 347
+      "line": 328
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 329
      },
      {
       "kind": "nested-loop",
-      "line": 347
+      "line": 331
      },
      {
       "kind": "nested-loop",
-      "line": 362
+      "line": 335
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 339
      },
      {
       "kind": "nested-loop",
-      "line": 363
+      "line": 341
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 354
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 355
      },
      {
       "kind": "nested-loop",
-      "line": 365
+      "line": 369
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 378
      },
      {
       "kind": "nested-loop",
-      "line": 367
+      "line": 378
      },
      {
       "kind": "nested-loop",
-      "line": 368
+      "line": 393
      },
      {
       "kind": "nested-loop",
-      "line": 370
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 371
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 384
+      "line": 394
      },
      {
       "kind": "nested-loop",
-      "line": 386
+      "line": 396
      },
      {
       "kind": "nested-loop",
-      "line": 388
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 439
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 453
+      "line": 398
      },
      {
       "kind": "nested-loop",
-      "line": 453
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 485
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 487
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 490
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 491
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 497
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 506
+      "line": 399
      },
      {
       "kind": "nested-loop",
-      "line": 509
+      "line": 401
      },
      {
       "kind": "loop-linear-scan",
-      "line": 510
+      "line": 402
      },
      {
       "kind": "loop-linear-scan",
-      "line": 511
+      "line": 415
      },
      {
       "kind": "nested-loop",
-      "line": 552
-     },
-     {
-      "kind": "loop-linear-scan",
-      "line": 569
+      "line": 417
      },
      {
       "kind": "nested-loop",
-      "line": 569
+      "line": 419
      },
      {
       "kind": "loop-linear-scan",
-      "line": 576
+      "line": 470
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 484
      },
      {
       "kind": "nested-loop",
-      "line": 576
+      "line": 484
      },
      {
       "kind": "loop-linear-scan",
-      "line": 259
+      "line": 516
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 518
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 521
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 522
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 528
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 537
+     },
+     {
+      "kind": "nested-loop",
+      "line": 540
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 541
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 542
+     },
+     {
+      "kind": "nested-loop",
+      "line": 583
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 600
+     },
+     {
+      "kind": "nested-loop",
+      "line": 600
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 607
+     },
+     {
+      "kind": "nested-loop",
+      "line": 607
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 659
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 660
+     },
+     {
+      "kind": "nested-loop",
+      "line": 661
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 664
+     },
+     {
+      "kind": "nested-loop",
+      "line": 665
+     },
+     {
+      "kind": "nested-loop",
+      "line": 668
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 669
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 670
+     },
+     {
+      "kind": "nested-loop",
+      "line": 671
+     },
+     {
+      "kind": "nested-loop",
+      "line": 700
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 700
+     },
+     {
+      "kind": "nested-loop",
+      "line": 701
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 709
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 290
      },
      {
       "kind": "loop-sort",
-      "line": 372
+      "line": 403
      },
      {
       "kind": "loop-sort",
-      "line": 383
+      "line": 414
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 221
+    "line": 252
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#dependents@597",
+   "id": "fn:lib/core.cjs#dependents",
    "kind": "function",
    "name": "dependents()",
    "parent": "file:lib/core.cjs",
@@ -833,18 +1245,18 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 602
+      "line": 724
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 597
+    "line": 719
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#tableGaps@609",
+   "id": "fn:lib/core.cjs#tableGaps",
    "kind": "function",
    "name": "tableGaps()",
    "parent": "file:lib/core.cjs",
@@ -858,46 +1270,46 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 619
+      "line": 741
      },
      {
       "kind": "nested-loop",
-      "line": 622
+      "line": 744
      },
      {
       "kind": "nested-loop",
-      "line": 628
+      "line": 750
      },
      {
       "kind": "nested-loop",
-      "line": 613
+      "line": 735
      },
      {
       "kind": "loop-linear-scan",
-      "line": 614
+      "line": 736
      },
      {
       "kind": "loop-linear-scan",
-      "line": 620
+      "line": 742
      },
      {
       "kind": "nested-loop",
-      "line": 620
+      "line": 742
      },
      {
       "kind": "loop-linear-scan",
-      "line": 632
+      "line": 754
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 609
+    "line": 731
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#mergeFindings@643",
+   "id": "fn:lib/core.cjs#mergeFindings",
    "kind": "function",
    "name": "mergeFindings()",
    "parent": "file:lib/core.cjs",
@@ -911,26 +1323,26 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 650
+      "line": 772
      },
      {
       "kind": "loop-linear-scan",
-      "line": 652
+      "line": 774
      },
      {
       "kind": "loop-linear-scan",
-      "line": 658
+      "line": 780
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 643
+    "line": 765
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#mergeParts@672",
+   "id": "fn:lib/core.cjs#mergeParts",
    "kind": "function",
    "name": "mergeParts()",
    "parent": "file:lib/core.cjs",
@@ -944,38 +1356,38 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 685
+      "line": 807
      },
      {
       "kind": "nested-loop",
-      "line": 687
+      "line": 809
      },
      {
       "kind": "nested-loop",
-      "line": 698
+      "line": 820
      },
      {
       "kind": "nested-loop",
-      "line": 701
+      "line": 823
      },
      {
       "kind": "nested-loop",
-      "line": 682
+      "line": 804
      },
      {
       "kind": "loop-linear-scan",
-      "line": 706
+      "line": 828
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 672
+    "line": 794
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#parseExpr@721",
+   "id": "fn:lib/core.cjs#parseExpr",
    "kind": "function",
    "name": "parseExpr()",
    "parent": "file:lib/core.cjs",
@@ -987,12 +1399,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 721
+    "line": 843
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#evalExpr@764",
+   "id": "fn:lib/core.cjs#evalExpr",
    "kind": "function",
    "name": "evalExpr()",
    "parent": "file:lib/core.cjs",
@@ -1004,12 +1416,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 764
+    "line": 886
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#machineModel@797",
+   "id": "fn:lib/core.cjs#machineModel",
    "kind": "function",
    "name": "machineModel()",
    "parent": "file:lib/core.cjs",
@@ -1023,18 +1435,18 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 809
+      "line": 931
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 797
+    "line": 919
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#explore@826",
+   "id": "fn:lib/core.cjs#explore",
    "kind": "function",
    "name": "explore()",
    "parent": "file:lib/core.cjs",
@@ -1048,22 +1460,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 849
+      "line": 971
      },
      {
       "kind": "nested-loop",
-      "line": 852
+      "line": 974
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 826
+    "line": 948
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#checkInvariants@871",
+   "id": "fn:lib/core.cjs#checkInvariants",
    "kind": "function",
    "name": "checkInvariants()",
    "parent": "file:lib/core.cjs",
@@ -1077,60 +1489,60 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 906
+      "line": 1028
      },
      {
       "kind": "loop-linear-scan",
-      "line": 894
+      "line": 1016
      },
      {
       "kind": "nested-loop",
-      "line": 904
+      "line": 1026
      },
      {
       "kind": "loop-linear-scan",
-      "line": 904
+      "line": 1026
      },
      {
       "kind": "nested-loop",
-      "line": 908
+      "line": 1030
      },
      {
       "kind": "loop-linear-scan",
-      "line": 908
+      "line": 1030
      },
      {
       "kind": "loop-linear-scan",
-      "line": 899
+      "line": 1021
      },
      {
       "kind": "loop-linear-scan",
-      "line": 900
+      "line": 1022
      },
      {
       "kind": "loop-linear-scan",
-      "line": 910
+      "line": 1032
      },
      {
       "kind": "loop-linear-scan",
-      "line": 920
+      "line": 1042
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 871
+    "line": 993
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#claims@933",
+   "id": "fn:lib/core.cjs#claims",
    "kind": "function",
    "name": "claims()",
    "parent": "file:lib/core.cjs",
    "metrics": {
-    "loc": 53,
-    "complexity": 48,
+    "loc": 78,
+    "complexity": 67,
     "depth": 4,
     "params": 2
    },
@@ -1138,58 +1550,248 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 957
+      "line": 1079
      },
      {
       "kind": "nested-loop",
-      "line": 962
+      "line": 1084
      },
      {
       "kind": "nested-loop",
-      "line": 970
+      "line": 1092
      },
      {
       "kind": "nested-loop",
-      "line": 938
+      "line": 1060
      },
      {
       "kind": "nested-loop",
-      "line": 951
+      "line": 1073
      },
      {
       "kind": "nested-loop",
-      "line": 961
+      "line": 1083
      },
      {
       "kind": "loop-linear-scan",
-      "line": 963
+      "line": 1085
      },
      {
       "kind": "nested-loop",
-      "line": 968
+      "line": 1090
      },
      {
       "kind": "loop-linear-scan",
-      "line": 970
+      "line": 1092
      },
      {
       "kind": "nested-loop",
-      "line": 978
+      "line": 1100
      },
      {
       "kind": "nested-loop",
-      "line": 980
+      "line": 1102
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1108
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1117
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 933
+    "line": 1055
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#paradigmRoles@990",
+   "id": "fn:lib/core.cjs#pinnedBy",
+   "kind": "function",
+   "name": "pinnedBy()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 12,
+    "complexity": 12,
+    "depth": 2,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1144
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1139
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#proofOf",
+   "kind": "function",
+   "name": "proofOf()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 4,
+    "complexity": 10,
+    "depth": 0,
+    "params": 1
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1156
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#runScenarios",
+   "kind": "function",
+   "name": "runScenarios()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 36,
+    "complexity": 19,
+    "depth": 4,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1190
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1201
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1192
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1198
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1203
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1204
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1180
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#testPlan",
+   "kind": "function",
+   "name": "testPlan()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 48,
+    "complexity": 33,
+    "depth": 2,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 1242
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1244
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1252
+     },
+     {
+      "kind": "nested-loop",
+      "line": 1253
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1255
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1238
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1247
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1222
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#acceptance",
+   "kind": "function",
+   "name": "acceptance()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 26,
+    "complexity": 34,
+    "depth": 1,
+    "params": 3
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1275
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#streams",
+   "kind": "function",
+   "name": "streams()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 43,
+    "complexity": 36,
+    "depth": 1,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 1327
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 1328
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 1310
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#paradigmRoles",
    "kind": "function",
    "name": "paradigmRoles()",
    "parent": "file:lib/core.cjs",
@@ -1203,26 +1805,26 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 994
+      "line": 1360
      },
      {
       "kind": "loop-linear-scan",
-      "line": 997
+      "line": 1363
      },
      {
       "kind": "nested-loop",
-      "line": 997
+      "line": 1363
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 990
+    "line": 1356
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#paradigmContext@999",
+   "id": "fn:lib/core.cjs#paradigmContext",
    "kind": "function",
    "name": "paradigmContext()",
    "parent": "file:lib/core.cjs",
@@ -1236,18 +1838,18 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1002
+      "line": 1368
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 999
+    "line": 1365
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#alignment@1172",
+   "id": "fn:lib/core.cjs#alignment",
    "kind": "function",
    "name": "alignment()",
    "parent": "file:lib/core.cjs",
@@ -1261,22 +1863,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1183
+      "line": 1549
      },
      {
       "kind": "nested-loop",
-      "line": 1188
+      "line": 1554
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1172
+    "line": 1538
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#toTLA@1198",
+   "id": "fn:lib/core.cjs#toTLA",
    "kind": "function",
    "name": "toTLA()",
    "parent": "file:lib/core.cjs",
@@ -1290,30 +1892,30 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1214
+      "line": 1580
      },
      {
       "kind": "nested-loop",
-      "line": 1214
+      "line": 1580
      },
      {
       "kind": "nested-loop",
-      "line": 1217
+      "line": 1583
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1228
+      "line": 1594
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1198
+    "line": 1564
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#simulator@1245",
+   "id": "fn:lib/core.cjs#simulator",
    "kind": "function",
    "name": "simulator()",
    "parent": "file:lib/core.cjs",
@@ -1327,18 +1929,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1259
+      "line": 1625
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1245
+    "line": 1611
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#machineSlice@1303",
+   "id": "fn:lib/core.cjs#machineSlice",
    "kind": "function",
    "name": "machineSlice()",
    "parent": "file:lib/core.cjs",
@@ -1352,18 +1954,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1315
+      "line": 1681
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1303
+    "line": 1669
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#layoutLayered@1334",
+   "id": "fn:lib/core.cjs#layoutLayered",
    "kind": "function",
    "name": "layoutLayered()",
    "parent": "file:lib/core.cjs",
@@ -1377,66 +1979,66 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1363
+      "line": 1729
      },
      {
       "kind": "nested-loop",
-      "line": 1388
+      "line": 1754
      },
      {
       "kind": "nested-loop",
-      "line": 1407
+      "line": 1773
      },
      {
       "kind": "nested-loop",
-      "line": 1433
+      "line": 1799
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1368
+      "line": 1734
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1369
+      "line": 1735
      },
      {
       "kind": "nested-loop",
-      "line": 1369
+      "line": 1735
      },
      {
       "kind": "nested-loop",
-      "line": 1410
+      "line": 1776
      },
      {
       "kind": "nested-loop",
-      "line": 1430
+      "line": 1796
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1437
+      "line": 1803
      },
      {
       "kind": "nested-loop",
-      "line": 1438
+      "line": 1804
      },
      {
       "kind": "nested-loop",
-      "line": 1442
+      "line": 1808
      },
      {
       "kind": "loop-sort",
-      "line": 1411
+      "line": 1777
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1334
+    "line": 1700
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#layoutRings@1464",
+   "id": "fn:lib/core.cjs#layoutRings",
    "kind": "function",
    "name": "layoutRings()",
    "parent": "file:lib/core.cjs",
@@ -1450,62 +2052,62 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1496
+      "line": 1862
      },
      {
       "kind": "nested-loop",
-      "line": 1497
+      "line": 1863
      },
      {
       "kind": "nested-loop",
-      "line": 1476
+      "line": 1842
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1477
+      "line": 1843
      },
      {
       "kind": "nested-loop",
-      "line": 1479
+      "line": 1845
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1482
+      "line": 1848
      },
      {
       "kind": "nested-loop",
-      "line": 1483
+      "line": 1849
      },
      {
       "kind": "nested-loop",
-      "line": 1485
+      "line": 1851
      },
      {
       "kind": "nested-loop",
-      "line": 1489
+      "line": 1855
      },
      {
       "kind": "nested-loop",
-      "line": 1490
+      "line": 1856
      },
      {
       "kind": "nested-loop",
-      "line": 1507
+      "line": 1873
      },
      {
       "kind": "loop-sort",
-      "line": 1486
+      "line": 1852
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1464
+    "line": 1830
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#squarify@1518",
+   "id": "fn:lib/core.cjs#squarify",
    "kind": "function",
    "name": "squarify()",
    "parent": "file:lib/core.cjs",
@@ -1519,34 +2121,34 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1528
+      "line": 1894
      },
      {
       "kind": "nested-loop",
-      "line": 1539
+      "line": 1905
      },
      {
       "kind": "nested-loop",
-      "line": 1530
+      "line": 1896
      },
      {
       "kind": "nested-loop",
-      "line": 1532
+      "line": 1898
      },
      {
       "kind": "nested-loop",
-      "line": 1536
+      "line": 1902
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1518
+    "line": 1884
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#finishGraph@1570",
+   "id": "fn:lib/core.cjs#finishGraph",
    "kind": "function",
    "name": "finishGraph()",
    "parent": "file:lib/core.cjs",
@@ -1560,18 +2162,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1579
+      "line": 1945
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1570
+    "line": 1936
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectGraph@1586",
+   "id": "fn:lib/core.cjs#projectGraph",
    "kind": "function",
    "name": "projectGraph()",
    "parent": "file:lib/core.cjs",
@@ -1585,30 +2187,30 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1591
+      "line": 1957
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1605
+      "line": 1971
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1626
+      "line": 1992
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1646
+      "line": 2012
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1586
+    "line": 1952
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectCross@1672",
+   "id": "fn:lib/core.cjs#projectCross",
    "kind": "function",
    "name": "projectCross()",
    "parent": "file:lib/core.cjs",
@@ -1620,12 +2222,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1672
+    "line": 2038
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectRules@1690",
+   "id": "fn:lib/core.cjs#projectRules",
    "kind": "function",
    "name": "projectRules()",
    "parent": "file:lib/core.cjs",
@@ -1639,18 +2241,18 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1698
+      "line": 2064
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1690
+    "line": 2056
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectTrace@1704",
+   "id": "fn:lib/core.cjs#projectTrace",
    "kind": "function",
    "name": "projectTrace()",
    "parent": "file:lib/core.cjs",
@@ -1662,12 +2264,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1704
+    "line": 2070
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectScatter@1721",
+   "id": "fn:lib/core.cjs#projectScatter",
    "kind": "function",
    "name": "projectScatter()",
    "parent": "file:lib/core.cjs",
@@ -1681,18 +2283,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1728
+      "line": 2094
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1721
+    "line": 2087
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectTreemap@1732",
+   "id": "fn:lib/core.cjs#projectTreemap",
    "kind": "function",
    "name": "projectTreemap()",
    "parent": "file:lib/core.cjs",
@@ -1706,22 +2308,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1742
+      "line": 2108
      },
      {
       "kind": "nested-loop",
-      "line": 1737
+      "line": 2103
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1732
+    "line": 2098
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#run@1790",
+   "id": "fn:lib/core.cjs#run",
    "kind": "function",
    "name": "run()",
    "parent": "file:lib/core.cjs",
@@ -1735,18 +2337,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1794
+      "line": 2160
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1790
+    "line": 2156
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#elementIds@1813",
+   "id": "fn:lib/core.cjs#elementIds",
    "kind": "function",
    "name": "elementIds()",
    "parent": "file:lib/core.cjs",
@@ -1760,22 +2362,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1815
+      "line": 2181
      },
      {
       "kind": "nested-loop",
-      "line": 1817
+      "line": 2183
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1813
+    "line": 2179
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#objectScope@1833",
+   "id": "fn:lib/core.cjs#objectScope",
    "kind": "function",
    "name": "objectScope()",
    "parent": "file:lib/core.cjs",
@@ -1789,18 +2391,18 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1838
+      "line": 2204
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1833
+    "line": 2199
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#soleMachine@1852",
+   "id": "fn:lib/core.cjs#soleMachine",
    "kind": "function",
    "name": "soleMachine()",
    "parent": "file:lib/core.cjs",
@@ -1814,18 +2416,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1854
+      "line": 2220
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1852
+    "line": 2218
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#objectViews@1875",
+   "id": "fn:lib/core.cjs#objectViews",
    "kind": "function",
    "name": "objectViews()",
    "parent": "file:lib/core.cjs",
@@ -1837,12 +2439,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1875
+    "line": 2241
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#projectObject@1893",
+   "id": "fn:lib/core.cjs#projectObject",
    "kind": "function",
    "name": "projectObject()",
    "parent": "file:lib/core.cjs",
@@ -1856,18 +2458,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1922
+      "line": 2288
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1893
+    "line": 2259
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#holders@1943",
+   "id": "fn:lib/core.cjs#holders",
    "kind": "function",
    "name": "holders()",
    "parent": "file:lib/core.cjs",
@@ -1879,12 +2481,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1943
+    "line": 2309
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#tree@1957",
+   "id": "fn:lib/core.cjs#tree",
    "kind": "function",
    "name": "tree()",
    "parent": "file:lib/core.cjs",
@@ -1898,18 +2500,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1968
+      "line": 2334
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1957
+    "line": 2323
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#lenses@1983",
+   "id": "fn:lib/core.cjs#lenses",
    "kind": "function",
    "name": "lenses()",
    "parent": "file:lib/core.cjs",
@@ -1923,18 +2525,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1996
+      "line": 2362
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1983
+    "line": 2349
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#locate@2005",
+   "id": "fn:lib/core.cjs#locate",
    "kind": "function",
    "name": "locate()",
    "parent": "file:lib/core.cjs",
@@ -1948,26 +2550,26 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 2010
+      "line": 2376
      },
      {
       "kind": "nested-loop",
-      "line": 2011
+      "line": 2377
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2019
+      "line": 2385
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2005
+    "line": 2371
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#mapUnits@2026",
+   "id": "fn:lib/core.cjs#mapUnits",
    "kind": "function",
    "name": "mapUnits()",
    "parent": "file:lib/core.cjs",
@@ -1981,36 +2583,36 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 2031
+      "line": 2397
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2034
+      "line": 2400
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2032
+      "line": 2398
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2037
+      "line": 2403
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2026
+    "line": 2392
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#home@2044",
+   "id": "fn:lib/core.cjs#home",
    "kind": "function",
    "name": "home()",
    "parent": "file:lib/core.cjs",
    "metrics": {
-    "loc": 55,
-    "complexity": 60,
+    "loc": 56,
+    "complexity": 63,
     "depth": 2,
     "params": 3
    },
@@ -2018,38 +2620,38 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 2079
+      "line": 2445
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2048
+      "line": 2414
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2071
+      "line": 2437
      },
      {
       "kind": "nested-loop",
-      "line": 2072
+      "line": 2438
      },
      {
       "kind": "nested-loop",
-      "line": 2075
+      "line": 2441
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2086
+      "line": 2452
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2044
+    "line": 2410
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#lineage@2106",
+   "id": "fn:lib/core.cjs#lineage",
    "kind": "function",
    "name": "lineage()",
    "parent": "file:lib/core.cjs",
@@ -2061,18 +2663,18 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2106
+    "line": 2474
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#describe@2141",
+   "id": "fn:lib/core.cjs#describe",
    "kind": "function",
    "name": "describe()",
    "parent": "file:lib/core.cjs",
    "metrics": {
     "loc": 41,
-    "complexity": 38,
+    "complexity": 40,
     "depth": 2,
     "params": 3
    },
@@ -2080,26 +2682,26 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 2170
+      "line": 2538
      },
      {
       "kind": "nested-loop",
-      "line": 2170
+      "line": 2538
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2175
+      "line": 2543
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2141
+    "line": 2509
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#impact@2184",
+   "id": "fn:lib/core.cjs#impact",
    "kind": "function",
    "name": "impact()",
    "parent": "file:lib/core.cjs",
@@ -2113,45 +2715,70 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 2197
+      "line": 2565
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2190
+      "line": 2558
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2184
+    "line": 2552
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#diff@2215",
+   "id": "fn:lib/core.cjs#snapshot",
+   "kind": "function",
+   "name": "snapshot()",
+   "parent": "file:lib/core.cjs",
+   "metrics": {
+    "loc": 7,
+    "complexity": 12,
+    "depth": 0,
+    "params": 2
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "loop-linear-scan",
+      "line": 2575
+     }
+    ]
+   },
+   "source": {
+    "file": "lib/core.cjs",
+    "line": 2572
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:lib/core.cjs#diff",
    "kind": "function",
    "name": "diff()",
    "parent": "file:lib/core.cjs",
    "metrics": {
-    "loc": 20,
-    "complexity": 23,
+    "loc": 22,
+    "complexity": 28,
     "depth": 2,
     "params": 3
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2215
+    "line": 2583
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#ledger@2244",
+   "id": "fn:lib/core.cjs#ledger",
    "kind": "function",
    "name": "ledger()",
    "parent": "file:lib/core.cjs",
    "metrics": {
     "loc": 12,
-    "complexity": 20,
+    "complexity": 19,
     "depth": 1,
     "params": 3
    },
@@ -2159,38 +2786,42 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 2245
+      "line": 2616
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2249
+      "line": 2620
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2251
+      "line": 2622
      },
      {
       "kind": "nested-loop",
-      "line": 2251
+      "line": 2622
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2253
+      "line": 2624
+     },
+     {
+      "kind": "loop-linear-scan",
+      "line": 2626
      },
      {
       "kind": "loop-sort",
-      "line": 2249
+      "line": 2620
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2244
+    "line": 2615
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#bridge@2271",
+   "id": "fn:lib/core.cjs#bridge",
    "kind": "function",
    "name": "bridge()",
    "parent": "file:lib/core.cjs",
@@ -2202,12 +2833,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2271
+    "line": 2642
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#pageOf@2306",
+   "id": "fn:lib/core.cjs#pageOf",
    "kind": "function",
    "name": "pageOf()",
    "parent": "file:lib/core.cjs",
@@ -2221,24 +2852,24 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 2316
+      "line": 2687
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2306
+    "line": 2677
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#panoramaOf@2356",
+   "id": "fn:lib/core.cjs#panoramaOf",
    "kind": "function",
    "name": "panoramaOf()",
    "parent": "file:lib/core.cjs",
    "metrics": {
     "loc": 73,
-    "complexity": 69,
+    "complexity": 71,
     "depth": 2,
     "params": 5
    },
@@ -2246,46 +2877,46 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 2361
+      "line": 2732
      },
      {
       "kind": "nested-loop",
-      "line": 2402
+      "line": 2773
      },
      {
       "kind": "nested-loop",
-      "line": 2406
+      "line": 2777
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2359
+      "line": 2730
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2369
+      "line": 2740
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2377
+      "line": 2748
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2420
+      "line": 2791
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2426
+      "line": 2797
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2356
+    "line": 2727
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#threadsOf@2434",
+   "id": "fn:lib/core.cjs#threadsOf",
    "kind": "function",
    "name": "threadsOf()",
    "parent": "file:lib/core.cjs",
@@ -2299,84 +2930,84 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 2453
+      "line": 2824
      },
      {
       "kind": "nested-loop",
-      "line": 2456
+      "line": 2827
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2441
+      "line": 2812
      },
      {
       "kind": "nested-loop",
-      "line": 2443
+      "line": 2814
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2443
+      "line": 2814
      },
      {
       "kind": "nested-loop",
-      "line": 2444
+      "line": 2815
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2444
+      "line": 2815
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2447
+      "line": 2818
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2448
+      "line": 2819
      },
      {
       "kind": "nested-loop",
-      "line": 2450
+      "line": 2821
      },
      {
       "kind": "nested-loop",
-      "line": 2451
+      "line": 2822
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2453
+      "line": 2824
      },
      {
       "kind": "nested-loop",
-      "line": 2457
+      "line": 2828
      },
      {
       "kind": "nested-loop",
-      "line": 2459
+      "line": 2830
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2459
+      "line": 2830
      },
      {
       "kind": "loop-sort",
-      "line": 2458
+      "line": 2829
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2434
+    "line": 2805
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#dossier@2468",
+   "id": "fn:lib/core.cjs#dossier",
    "kind": "function",
    "name": "dossier()",
    "parent": "file:lib/core.cjs",
    "metrics": {
-    "loc": 103,
-    "complexity": 110,
+    "loc": 136,
+    "complexity": 160,
     "depth": 2,
     "params": 3
    },
@@ -2384,38 +3015,38 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 2476
+      "line": 2847
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2507
+      "line": 2878
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2520
+      "line": 2891
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2500
+      "line": 2871
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2563
+      "line": 2968
      },
      {
       "kind": "loop-linear-scan",
-      "line": 2569
+      "line": 2974
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2468
+    "line": 2839
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#add@225",
+   "id": "fn:lib/core.cjs#add",
    "kind": "function",
    "name": "add()",
    "parent": "file:lib/core.cjs",
@@ -2429,18 +3060,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 229
+      "line": 260
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 225
+    "line": 256
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#primary@735",
+   "id": "fn:lib/core.cjs#primary",
    "kind": "function",
    "name": "primary()",
    "parent": "file:lib/core.cjs",
@@ -2452,12 +3083,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 735
+    "line": 857
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#push@833",
+   "id": "fn:lib/core.cjs#push",
    "kind": "function",
    "name": "push()",
    "parent": "file:lib/core.cjs",
@@ -2471,18 +3102,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 837
+      "line": 959
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 833
+    "line": 955
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#fromDetectors@1071",
+   "id": "fn:lib/core.cjs#fromDetectors",
    "kind": "function",
    "name": "fromDetectors()",
    "parent": "file:lib/core.cjs",
@@ -2496,18 +3127,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1074
+      "line": 1440
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1071
+    "line": 1437
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#place@1416",
+   "id": "fn:lib/core.cjs#place",
    "kind": "function",
    "name": "place()",
    "parent": "file:lib/core.cjs",
@@ -2521,22 +3152,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1423
+      "line": 1789
      },
      {
       "kind": "nested-loop",
-      "line": 1428
+      "line": 1794
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1416
+    "line": 1782
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#count@1827",
+   "id": "fn:lib/core.cjs#count",
    "kind": "function",
    "name": "count()",
    "parent": "file:lib/core.cjs",
@@ -2550,22 +3181,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1827
+      "line": 2193
      },
      {
       "kind": "loop-sort",
-      "line": 1827
+      "line": 2193
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1827
+    "line": 2193
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#link@2152",
+   "id": "fn:lib/core.cjs#link",
    "kind": "function",
    "name": "link()",
    "parent": "file:lib/core.cjs",
@@ -2577,12 +3208,12 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2152
+    "line": 2520
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#place@2282",
+   "id": "fn:lib/core.cjs#place~2",
    "kind": "function",
    "name": "place()",
    "parent": "file:lib/core.cjs",
@@ -2594,18 +3225,18 @@
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2282
+    "line": 2653
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#near@2485",
+   "id": "fn:lib/core.cjs#near",
    "kind": "function",
    "name": "near()",
    "parent": "file:lib/core.cjs",
    "metrics": {
     "loc": 12,
-    "complexity": 10,
+    "complexity": 12,
     "depth": 1,
     "params": 1
    },
@@ -2613,18 +3244,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 2488
+      "line": 2859
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 2485
+    "line": 2856
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#check@1040",
+   "id": "fn:lib/core.cjs#check",
    "kind": "function",
    "name": "check()",
    "parent": "file:lib/core.cjs",
@@ -2638,22 +3269,22 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1044
+      "line": 1410
      },
      {
       "kind": "nested-loop",
-      "line": 1045
+      "line": 1411
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1040
+    "line": 1406
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#check@1139",
+   "id": "fn:lib/core.cjs#check~4",
    "kind": "function",
    "name": "check()",
    "parent": "file:lib/core.cjs",
@@ -2667,22 +3298,22 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1143
+      "line": 1509
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1144
+      "line": 1510
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1139
+    "line": 1505
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#check@1155",
+   "id": "fn:lib/core.cjs#check~5",
    "kind": "function",
    "name": "check()",
    "parent": "file:lib/core.cjs",
@@ -2696,22 +3327,22 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 1162
+      "line": 1528
      },
      {
       "kind": "loop-linear-scan",
-      "line": 1159
+      "line": 1525
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1155
+    "line": 1521
    },
    "origin": "observed"
   },
   {
-   "id": "fn:lib/core.cjs#violations@1292",
+   "id": "fn:lib/core.cjs#violations",
    "kind": "function",
    "name": "violations()",
    "parent": "file:lib/core.cjs",
@@ -2725,18 +3356,18 @@
     "suspects": [
      {
       "kind": "loop-linear-scan",
-      "line": 1294
+      "line": 1660
      }
     ]
    },
    "source": {
     "file": "lib/core.cjs",
-    "line": 1292
+    "line": 1658
    },
    "origin": "observed"
   },
   {
-   "id": "fn:scripts/collect.cjs#walk@28",
+   "id": "fn:scripts/collect.cjs#walk",
    "kind": "function",
    "name": "walk()",
    "parent": "file:scripts/collect.cjs",
@@ -2748,12 +3379,37 @@
    },
    "source": {
     "file": "scripts/collect.cjs",
-    "line": 28
+    "line": 31
    },
    "origin": "observed"
   },
   {
-   "id": "fn:scripts/collect.cjs#maskJs@82",
+   "id": "fn:scripts/collect.cjs#find",
+   "kind": "function",
+   "name": "find()",
+   "parent": "file:scripts/collect.cjs",
+   "metrics": {
+    "loc": 8,
+    "complexity": 9,
+    "depth": 2,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 110
+     }
+    ]
+   },
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 105
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:scripts/collect.cjs#maskJs",
    "kind": "function",
    "name": "maskJs()",
    "parent": "file:scripts/collect.cjs",
@@ -2767,26 +3423,26 @@
     "suspects": [
      {
       "kind": "nested-loop",
-      "line": 91
+      "line": 148
      },
      {
       "kind": "loop-linear-scan",
-      "line": 87
+      "line": 144
      },
      {
       "kind": "loop-linear-scan",
-      "line": 88
+      "line": 145
      }
     ]
    },
    "source": {
     "file": "scripts/collect.cjs",
-    "line": 82
+    "line": 139
    },
    "origin": "observed"
   },
   {
-   "id": "fn:scripts/collect.cjs#complexity@43",
+   "id": "fn:scripts/collect.cjs#complexity",
    "kind": "function",
    "name": "complexity()",
    "parent": "file:scripts/collect.cjs",
@@ -2798,7 +3454,50 @@
    },
    "source": {
     "file": "scripts/collect.cjs",
-    "line": 43
+    "line": 46
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "fn:scripts/collect.cjs#local",
+   "kind": "function",
+   "name": "local()",
+   "parent": "file:scripts/collect.cjs",
+   "metrics": {
+    "loc": 38,
+    "complexity": 34,
+    "depth": 3,
+    "params": 1
+   },
+   "attrs": {
+    "suspects": [
+     {
+      "kind": "nested-loop",
+      "line": 433
+     },
+     {
+      "kind": "nested-loop",
+      "line": 443
+     }
+    ]
+   },
+   "source": {
+    "file": "scripts/collect.cjs",
+    "line": 428
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "pkg:vitest",
+   "kind": "package",
+   "name": "vitest",
+   "attrs": {
+    "ecosystem": "npm",
+    "declared": false
+   },
+   "source": {
+    "file": "test/atlas-core.test.ts",
+    "line": 3
    },
    "origin": "observed"
   },
@@ -2903,13 +3602,38 @@
  ],
  "relations": [
   {
+   "id": "use:test/atlas-core.test.ts>vitest",
+   "kind": "uses",
+   "from": "file:test/atlas-core.test.ts",
+   "to": "pkg:vitest",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "test/atlas-core.test.ts",
+    "line": 3
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "ver:test/atlas-core.test.ts>lib/core.cjs",
+   "kind": "verifies",
+   "from": "file:test/atlas-core.test.ts",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "test/atlas-core.test.ts",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
    "id": "imp:scripts/atlas.cjs>lib/core.cjs",
    "kind": "depends",
    "from": "file:scripts/atlas.cjs",
    "to": "file:lib/core.cjs",
    "source": {
     "file": "scripts/atlas.cjs",
-    "line": 15
+    "line": 16
    },
    "origin": "observed"
   },
@@ -2991,6 +3715,17 @@
    "origin": "observed"
   },
   {
+   "id": "imp:scripts/tests.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/tests.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/tests.cjs",
+    "line": 10
+   },
+   "origin": "observed"
+  },
+  {
    "id": "imp:scripts/validate.cjs>lib/core.cjs",
    "kind": "depends",
    "from": "file:scripts/validate.cjs",
@@ -3002,16 +3737,41 @@
    "origin": "observed"
   },
   {
+   "id": "imp:test/atlas-core.test.ts>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:test/atlas-core.test.ts",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "test/atlas-core.test.ts",
+    "line": 5
+   },
+   "origin": "observed"
+  },
+  {
    "id": "dep:scripts>lib",
    "kind": "depends",
    "from": "mod:scripts",
    "to": "mod:lib",
    "attrs": {
-    "count": 7
+    "count": 8
    },
    "source": {
     "file": "scripts/atlas.cjs",
-    "line": 15
+    "line": 16
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "dep:test>lib",
+   "kind": "depends",
+   "from": "mod:test",
+   "to": "mod:lib",
+   "attrs": {
+    "count": 1
+   },
+   "source": {
+    "file": "test/atlas-core.test.ts",
+    "line": 5
    },
    "origin": "observed"
   },
@@ -3329,5 +4089,7 @@
    "origin": "observed"
   }
  ],
+ "scenarios": [],
+ "goals": [],
  "findings": []
 }
