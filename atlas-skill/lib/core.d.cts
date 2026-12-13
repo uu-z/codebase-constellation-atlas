@@ -119,3 +119,63 @@ export interface Simulator {
 }
 export function simulator(graph: unknown, machineId: string): Simulator | { ok: false; reason: string };
 export function machineSlice(graph: unknown, machineId: string): any;
+export interface TreeNode {
+  id: string;
+  name: string;
+  kind: string;
+  children: TreeNode[];
+}
+export function tree(graph: unknown): { roots: TreeNode[]; loose: { kind: string; name: string; items: TreeNode[] }[] };
+export interface Lens {
+  id: "overview" | "structure" | "behaviour";
+  name: string;
+  default: boolean;
+  views: { id: string; name: string }[];
+}
+export function lenses(graph: unknown, id?: string | null): Lens[];
+export interface Change {
+  since: { generatedAt: string | null; commit: string | null };
+  added: { id: string; title: string }[];
+  fixed: { id: string; title: string }[];
+  weakened: { id: string; title: string }[];
+  structure: { entities: number; relations: number; entityIds?: { added: string[]; removed: string[] }; relationIds?: { added: string[]; removed: string[] } };
+}
+export interface Home {
+  width: number;
+  height: number;
+  unit: string;
+  sized: boolean;
+  hidden: number;
+  frames: { label: string; x: number; y: number; w: number; h: number }[];
+  tiles: { id: string; label: string; kind: string; size: number; issues: number; severity: "critical" | "warn" | "info" | null; x: number; y: number; w: number; h: number }[];
+  numbers: { rules: Record<"proved" | "refuted" | "unchecked", number>; paradigms: Record<"proved" | "refuted" | "unchecked", number>; issues: Record<"critical" | "warn" | "info", number> };
+  start: { id: string; title: string; severity: string | null; status: string; at: string | null }[];
+  runnable: { id: string; name: string }[];
+  others: { kind: string; name: string; n: number }[];
+  change: Change | null;
+}
+export function home(graph: unknown, id?: string | null, claims?: Claim[]): Home;
+export function lineage(graph: unknown, claims?: Claim[]): { id: "bronze" | "silver" | "gold"; name: string; state: "ok" | "warn" | "bad" | "unknown"; lines: string[] }[];
+export function locate(graph: unknown, claim: Claim): string | null;
+export function resolve(graph: unknown, key: string): string | null;
+export interface Description {
+  id: string;
+  name: string;
+  kind: string;
+  kindName: string;
+  layer: string | null;
+  roles: { paradigm: string; role: string }[];
+  contains: number;
+  uses: { id: string; name: string; kind: string; via: string; source: { file: string; line?: number } }[];
+  usedBy: { id: string; name: string; kind: string; via: string; source: { file: string; line?: number } }[];
+  claims: { id: string; status: string; severity: string | null; title: string; why: string }[];
+  model: null | {
+    states: { name: string; initial: boolean; final: boolean }[];
+    vars: { name: string; label: string; values: unknown[]; init: unknown }[];
+    actions: { from: string; label: string; to: string; guard: string | null; effect: Record<string, unknown> | null }[];
+  };
+}
+export function describe(graph: unknown, id: string, claims?: Claim[]): Description | null;
+export function impact(graph: unknown, id: string): { id: string; name: string; kind: string; distance: number }[];
+export function snapshot(graph: unknown, claims?: Claim[]): any;
+export function diff(before: unknown, after: unknown, claims?: Claim[]): Change;

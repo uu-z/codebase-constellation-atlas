@@ -3,260 +3,335 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图鉴 Atlas — 用图读懂项目</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1a2b'/%3E%3Cpath d='M9 9h14M9 9v14M9 23l14-14M23 9v14' fill='none' stroke='%234fd8e8' stroke-width='2'/%3E%3Ccircle cx='9' cy='9' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='9' cy='23' r='3' fill='%234fd8e8'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%23f2b93b'/%3E%3C/svg%3E">
-<meta name="description" content="从项目目录浏览领域、模块与实体，自动查看相关关系、流程与问题。">
+<title>Atlas — 项目的全景投影</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bdb'/%3E%3Cpath d='M16 6 6 26h5l5-11 5 11h5z' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="description" content="一份图谱，任意投影：从全景到每个对象的结构、行为与结论。">
 <style>
 :root {
-  color-scheme: dark;
-  --bg: oklch(0.17 0.028 252);
-  --panel: oklch(0.19 0.03 252);
-  --card: oklch(0.205 0.032 252);
-  --raised: oklch(0.25 0.035 250);
-  --fg: oklch(0.93 0.015 220);
-  --muted-fg: oklch(0.7 0.035 235);
-  --border: oklch(0.33 0.04 245);
-  --primary: oklch(0.83 0.125 200);
-  --critical: oklch(0.7 0.2 28);
-  --warn: oklch(0.84 0.15 82);
-  --info: oklch(0.76 0.11 285);
-  --line: color-mix(in oklab, var(--primary) 45%, transparent);
-  --grid: color-mix(in oklab, var(--primary) 6%, transparent);
-  --sans: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+  color-scheme: light dark;
+  --bg: oklch(0.975 0.004 255);
+  --panel: oklch(1 0 0);
+  --card: oklch(1 0 0);
+  --raised: oklch(0.955 0.006 255);
+  --fg: oklch(0.24 0.02 260);
+  --muted-fg: oklch(0.5 0.02 260);
+  --border: oklch(0.905 0.008 255);
+  --primary: oklch(0.5 0.17 262);
+  --on-primary: oklch(1 0 0);
+  --critical: oklch(0.56 0.2 27);
+  --warn: oklch(0.66 0.15 65);
+  --info: oklch(0.6 0.03 260);
+  --ok: oklch(0.6 0.13 155);
+  --line: color-mix(in oklab, var(--fg) 30%, transparent);
+  --dots: color-mix(in oklab, var(--fg) 9%, transparent);
+  --shadow: 0 8px 28px -12px color-mix(in oklab, var(--fg) 30%, transparent);
+  --sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
 }
-* { box-sizing: border-box; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.17 0.012 260);
+    --panel: oklch(0.205 0.013 260);
+    --card: oklch(0.235 0.014 260);
+    --raised: oklch(0.275 0.016 260);
+    --fg: oklch(0.94 0.008 260);
+    --muted-fg: oklch(0.7 0.018 260);
+    --border: oklch(0.31 0.016 260);
+    --primary: oklch(0.74 0.13 262);
+    --on-primary: oklch(0.17 0.012 260);
+    --critical: oklch(0.72 0.17 27);
+    --warn: oklch(0.82 0.14 80);
+    --info: oklch(0.68 0.03 260);
+    --ok: oklch(0.76 0.14 155);
+  }
+}
+* { box-sizing: border-box; letter-spacing: 0; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14.5px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+h1, h2, h3, h5, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted-fg); }
-.blueprint { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
 [data-sev="critical"] { --c: var(--critical); }
 [data-sev="warn"] { --c: var(--warn); }
 [data-sev="info"] { --c: var(--info); }
+[hidden] { display: none !important; }
 
-/* shared bits */
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: .02em; }
-.brand svg { width: 26px; height: 26px; flex: none; }
-.brand small { font-family: var(--mono); font-weight: 400; color: var(--muted-fg); font-size: 12px; }
-.counts { display: flex; gap: 14px; font-family: var(--mono); font-size: 12px; }
-.count { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-fg); white-space: nowrap; }
-.count b { color: var(--fg); font-weight: 500; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+/* shell */
+.os { display: grid; grid-template-columns: 252px minmax(0, 1fr) 348px; grid-template-rows: 56px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--border); position: relative; z-index: 6; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 16px; flex: none; }
+.brand svg { width: 26px; height: 26px; }
+select { font: inherit; font-size: 14px; color: var(--fg); background: var(--raised); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; max-width: 190px; }
+select:hover { border-color: var(--border); }
+.search { position: relative; flex: 1 1 280px; max-width: 520px; margin: 0 auto; }
+.search input { width: 100%; font: inherit; color: var(--fg); background: var(--raised); border: 1px solid transparent; border-radius: 9px; padding: 8px 12px 8px 34px; }
+.search input::placeholder { color: var(--muted-fg); }
+.search input:focus { outline: none; border-color: var(--primary); background: var(--panel); }
+.search::before { content: "⌕"; position: absolute; left: 12px; top: 5px; font-size: 17px; color: var(--muted-fg); pointer-events: none; }
+.results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; max-height: 60vh; overflow-y: auto; }
+.results a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 7px; }
+.results a:hover, .results a.on { background: var(--raised); }
+.results a span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.results a small, .results p { color: var(--muted-fg); font-size: 12.5px; }
+.results p { padding: 8px 10px; }
+.tiers { display: flex; align-items: center; gap: 6px; flex: none; padding: 6px 10px; border-radius: 9px; font-size: 13px; color: var(--muted-fg); }
+.tiers:hover, .tiers[aria-expanded="true"] { background: var(--raised); color: var(--fg); }
+.tiers .sep { opacity: .5; }
+.tier-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; flex: none; }
+.tier-dot[data-state="warn"] { background: var(--warn); }
+.tier-dot[data-state="bad"] { background: var(--critical); }
+.tier-dot[data-state="unknown"] { background: transparent; box-shadow: inset 0 0 0 2px var(--muted-fg); }
+.pop { position: absolute; right: 16px; top: 52px; width: min(760px, calc(100vw - 32px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.pop section { padding: 16px 18px; }
+.pop section + section { border-left: 1px solid var(--border); }
+.pop h3 { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pop li { font-size: 13px; color: var(--muted-fg); margin-top: 5px; overflow-wrap: anywhere; }
+.pop ul { margin: 0; padding: 0; list-style: none; }
+.icon { width: 36px; height: 36px; display: none; align-items: center; justify-content: center; flex: none; border-radius: 9px; color: var(--muted-fg); font-size: 13px; }
+.icon:hover { background: var(--raised); color: var(--fg); }
 
-.spacer { flex: 1; }
+/* tree */
+.tree { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; padding: 12px 10px 24px; }
+.tree h5 { margin: 16px 8px 6px; font-size: 12px; font-weight: 500; color: var(--muted-fg); }
+.row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; min-width: 0; }
+.row:hover { background: var(--raised); }
+.row[aria-current="page"] { background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); font-weight: 550; }
+.row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .mark { width: 7px; height: 7px; border-radius: 50%; background: var(--c, transparent); flex: none; }
+.row.home { font-weight: 550; }
+.branch > summary, .group > summary { list-style: none; position: relative; padding-left: 14px; cursor: pointer; }
+.branch > summary::-webkit-details-marker, .group > summary::-webkit-details-marker { display: none; }
+.branch > summary::before, .group > summary::before { content: "›"; position: absolute; left: 3px; top: 4px; color: var(--muted-fg); transition: transform .15s; }
+.branch[open] > summary::before, .group[open] > summary::before { transform: rotate(90deg); }
+.leaf { padding-left: 14px; }
+.kids { margin-left: 13px; padding-left: 6px; border-left: 1px solid var(--border); }
+.group > summary { display: flex; gap: 8px; padding: 5px 8px 5px 22px; border-radius: 7px; color: var(--muted-fg); }
+.group > summary:hover { background: var(--raised); }
+.group > summary::before { left: 9px; top: 5px; }
+.group > summary span { margin-left: auto; font-size: 12px; }
 
-/* view */
-.view { display: grid; grid-template-columns: 208px minmax(0, 1fr) 348px; height: 100vh; }
-.side { border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 18px 12px; }
-.side .brand { padding: 0 6px 16px; }
-.side h5 { margin: 14px 6px 4px; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--muted-fg); letter-spacing: .04em; }
-.side a.item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; font-size: 13px; color: var(--muted-fg); }
-.side a.item:hover { background: var(--raised); color: var(--fg); }
-.side a.item[aria-current="page"] { background: var(--raised); color: var(--fg); box-shadow: inset 2px 0 0 var(--primary); }
-.side a.item span.name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side a.item .f { font-family: var(--mono); font-size: 11px; opacity: .7; }
+/* stage */
 .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
-.stage-head .title { min-width: 0; flex: 1 1 260px; }
-.stage-head .crumb { font-family: var(--mono); font-size: 11px; color: var(--muted-fg); }
-.stage-head h1 { margin: 2px 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
-.stage-head h1 .tag { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--primary); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
-.stage-head p { margin: 0; font-size: 12.5px; color: var(--muted-fg); }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12.5px; }
-.seg a { padding: 5px 12px; color: var(--muted-fg); }
-.seg a[aria-current="page"] { background: var(--primary); color: var(--bg); font-weight: 600; }
-.canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding: 18px 24px 14px; border-bottom: 1px solid var(--border); background: var(--panel); }
+.head .title { flex: 1 1 320px; min-width: 0; }
+.crumb { font-size: 12.5px; color: var(--muted-fg); overflow-wrap: anywhere; }
+.crumb a:hover { color: var(--fg); }
+.head h1 { font-size: 22px; font-weight: 650; line-height: 1.3; margin: 2px 0; overflow-wrap: anywhere; }
+.kind { display: inline-block; vertical-align: middle; margin-left: 10px; font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); }
+.where { font-size: 13px; color: var(--muted-fg); overflow-wrap: anywhere; }
+.where .mono { font-size: 12.5px; }
+.lenses { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--raised); flex: none; }
+.lenses a { padding: 6px 16px; border-radius: 8px; color: var(--muted-fg); font-weight: 500; }
+.lenses a[aria-current="page"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 3px color-mix(in oklab, var(--fg) 16%, transparent); }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 24px; border-bottom: 1px solid var(--border); background: var(--panel); font-size: 13px; color: var(--muted-fg); }
+.sub:empty { display: none; }
+.sub .views { display: inline-flex; gap: 4px; }
+.sub .views a { padding: 3px 10px; border-radius: 7px; }
+.sub .views a[aria-current="page"] { background: var(--raised); color: var(--fg); font-weight: 550; }
+.spacer { flex: 1; }
+.linkish { color: var(--muted-fg); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font-size: 13px; }
+.linkish:hover { color: var(--fg); }
+.canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background-image: radial-gradient(var(--dots) 1px, transparent 1px); background-size: 22px 22px; }
 .canvas.dragging { cursor: grabbing; }
 #inner { transform-origin: 0 0; position: absolute; left: 0; top: 0; }
 #inner.anim { transition: transform 380ms cubic-bezier(.2,.7,.2,1); }
-.hint { position: absolute; left: 16px; bottom: 12px; font-family: var(--mono); font-size: 11px; color: var(--muted-fg); pointer-events: none; }
-.panel { border-left: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-.panel-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
-.panel-head h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
-#issues { overflow-y: auto; padding: 10px; flex: 1; }
-.issue { border: 1px solid transparent; border-radius: 8px; margin-bottom: 6px; }
-.issue-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; width: 100%; padding: 10px 10px; border-radius: 8px; align-items: start; }
+.hint { position: absolute; left: 16px; bottom: 12px; font-size: 12px; color: var(--muted-fg); pointer-events: none; }
+
+/* panorama */
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 24px 40px; }
+.home { display: grid; gap: 22px; max-width: 1180px; margin: 0 auto; }
+.change { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); font-size: 14px; }
+.change b[data-tone="bad"] { color: var(--critical); }
+.change b[data-tone="good"] { color: var(--ok); }
+.change ul { flex: 1 1 100%; margin: 4px 0 0; padding-left: 18px; color: var(--muted-fg); font-size: 13px; }
+.numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.num { display: block; width: 100%; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+.num:hover, .num[aria-pressed="true"] { border-color: var(--primary); }
+.num h3 { font-size: 13px; font-weight: 500; color: var(--muted-fg); }
+.num .big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 30px; font-weight: 650; line-height: 1.2; }
+.num .big small { font-size: 13.5px; font-weight: 500; color: var(--muted-fg); }
+.num .big.bad { color: var(--critical); }
+.num .big.good { color: var(--ok); }
+.num p { font-size: 13px; color: var(--muted-fg); margin-top: 2px; }
+.block h2 { font-size: 15px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+.block h2 small { font-size: 12.5px; font-weight: 400; color: var(--muted-fg); }
+.map { position: relative; width: 100%; aspect-ratio: 1000 / 520; border-radius: 14px; background: var(--card); border: 1px solid var(--border); overflow: hidden; }
+.zone { position: absolute; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.zone span { position: absolute; left: 8px; top: 4px; max-width: calc(100% - 14px); font-size: 12px; color: var(--muted-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plot { position: absolute; padding: 2px; }
+.plot i { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100%; padding: 6px 8px; border-radius: 8px; font-style: normal; overflow: hidden; background: color-mix(in oklab, var(--primary) 9%, var(--card)); border: 1px solid color-mix(in oklab, var(--primary) 18%, transparent); transition: transform .12s; }
+.plot[data-sev="critical"] i { background: color-mix(in oklab, var(--critical) 20%, var(--card)); border-color: color-mix(in oklab, var(--critical) 50%, transparent); }
+.plot[data-sev="warn"] i { background: color-mix(in oklab, var(--warn) 22%, var(--card)); border-color: color-mix(in oklab, var(--warn) 55%, transparent); }
+.plot:hover i { transform: scale(.975); border-color: var(--fg); }
+.plot b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plot small { font-size: 11.5px; color: var(--muted-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12.5px; color: var(--muted-fg); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: color-mix(in oklab, var(--primary) 14%, var(--card)); border: 1px solid color-mix(in oklab, var(--primary) 30%, transparent); }
+.legend i[data-sev] { background: color-mix(in oklab, var(--c) 30%, var(--card)); border-color: var(--c); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.list { border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; }
+.list > * { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; }
+.list > * + * { border-top: 1px solid var(--border); }
+.list > a:hover, .list > button:hover { background: var(--raised); }
+.list .dot { flex: none; }
+.list span { flex: 1; min-width: 0; }
+.list em { font-style: normal; color: var(--muted-fg); font-size: 13px; flex: none; }
+.list p { color: var(--muted-fg); font-size: 13.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: 13px; color: var(--muted-fg); }
+.chips button:hover { color: var(--fg); border-color: var(--fg); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted-fg)); flex: none; display: inline-block; }
+
+/* conclusions */
+.claims { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.claims-head { padding: 18px 18px 10px; }
+.claims-head h2 { font-size: 15px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+.claims-head h2 small { font-size: 12.5px; font-weight: 400; color: var(--muted-fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.only { margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 999px; background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); font-size: 12.5px; }
+#issues { overflow-y: auto; padding: 0 10px 24px; flex: 1; }
+.sect { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 8px; }
+.sect > summary { display: flex; align-items: center; gap: 8px; padding: 9px 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; list-style: none; }
+.sect > summary::-webkit-details-marker { display: none; }
+.sect > summary b { margin-left: auto; font-weight: 500; color: var(--muted-fg); }
+.sect[data-tone="bad"] > summary .dot { background: var(--critical); }
+.sect[data-tone="unknown"] > summary .dot { background: var(--warn); }
+.sect[data-tone="good"] > summary .dot { background: var(--ok); }
+.grp { display: flex; align-items: baseline; gap: 8px; margin: 10px 8px 2px; font-size: 12px; color: var(--muted-fg); }
+.grp a { color: var(--primary); margin-left: auto; }
+.issue { border: 1px solid transparent; border-radius: 10px; margin-bottom: 2px; }
+.issue-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; width: 100%; padding: 8px; border-radius: 10px; align-items: start; }
 .issue-head:hover { background: var(--raised); }
 .issue-head .dot { margin-top: 7px; }
-.issue-head .sev { font-family: var(--mono); font-size: 11px; color: var(--c); display: block; }
-.issue-head .ttl { font-size: 13.5px; font-weight: 500; }
-.issue.open { border-color: color-mix(in oklab, var(--c) 60%, var(--border)); background: var(--card); }
-.issue.open .issue-head:hover { background: none; }
-.detail { padding: 0 12px 12px 28px; font-size: 13px; }
-.detail dt { font-family: var(--mono); font-size: 11px; color: var(--muted-fg); margin-top: 10px; }
+.issue-head .ttl { font-size: 13.5px; }
+.issue[data-status="proved"] .dot { background: var(--ok); }
+.issue.open { border-color: var(--border); background: var(--card); box-shadow: var(--shadow); margin: 4px 0 8px; }
+.issue.open > .issue-head .ttl { font-weight: 600; }
+.issue.open > .issue-head:hover { background: none; }
+.status { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); white-space: nowrap; margin-top: 2px; }
+.status[data-status="refuted"] { background: color-mix(in oklab, var(--critical) 14%, transparent); color: var(--critical); }
+.status[data-status="unchecked"] { background: color-mix(in oklab, var(--warn) 18%, transparent); color: color-mix(in oklab, var(--warn) 70%, var(--fg)); }
+.status[data-status="proved"] { background: color-mix(in oklab, var(--ok) 16%, transparent); color: color-mix(in oklab, var(--ok) 75%, var(--fg)); }
+.detail { margin: 0; padding: 0 12px 12px 25px; font-size: 13.5px; }
+.detail dt { font-size: 12px; color: var(--muted-fg); margin-top: 10px; }
 .detail dd { margin: 2px 0 0; }
-.detail dd.loc { font-family: var(--mono); font-size: 12px; color: var(--primary); word-break: break-all; }
-.copy { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 6px; background: var(--primary); color: var(--bg); font-weight: 600; font-size: 12.5px; }
-.copy:hover { filter: brightness(1.08); }
-#toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
+.detail dd.loc, .detail .loc { font-family: var(--mono); font-size: 12px; color: var(--primary); word-break: break-all; display: block; }
+.detail dd.expr { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.detail ol, .detail ul { margin: 4px 0 0; padding-left: 18px; }
+.detail li + li { margin-top: 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn { display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 8px; font-weight: 550; font-size: 13px; border: 1px solid var(--border); background: var(--panel); }
+.btn:hover { border-color: var(--fg); }
+.btn.main { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.btn.main:hover { filter: brightness(1.08); }
+.parts { margin: 0 0 6px 20px; }
+.parts > summary, .more > summary { padding: 4px 8px; cursor: pointer; font-size: 12.5px; color: var(--muted-fg); }
+.empty { padding: 28px 12px; text-align: center; color: var(--muted-fg); font-size: 13.5px; }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--fg); color: var(--bg); padding: 9px 18px; border-radius: 999px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+#drop { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: color-mix(in oklab, var(--bg) 88%, transparent); border: 3px dashed var(--primary); font-size: 20px; }
+#drop.show { display: flex; }
+.scrim { display: none; }
 
-/* diagram */
-svg text { font-family: var(--mono); font-size: 12px; fill: var(--fg); }
+/* simulation bar */
+.replay { display: none; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 24px; border-top: 1px solid var(--border); background: var(--panel); font-size: 13.5px; }
+.replay.on { display: flex; }
+.replay .icon-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted-fg); font-size: 16px; }
+.replay .icon-button:hover:not(:disabled) { background: var(--raised); color: var(--fg); }
+.replay .icon-button:disabled { opacity: .35; cursor: default; }
+.replay .run { padding: 0 12px; height: 34px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted-fg); }
+.replay .run:hover { background: var(--raised); color: var(--fg); }
+.replay .step-text { flex: 1 1 220px; min-width: 0; }
+.replay .vars { display: inline-flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.replay .vars span { padding: 2px 9px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); }
+.replay .vars span.changed { background: color-mix(in oklab, var(--warn) 22%, transparent); color: var(--fg); font-weight: 550; }
+.replay .acts { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.replay .act { padding: 6px 13px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-weight: 550; font-size: 13px; }
+.replay .act:hover:not(:disabled) { filter: brightness(1.08); }
+.replay .act:disabled { background: none; color: var(--muted-fg); border: 1px dashed var(--border); font-weight: 400; cursor: default; }
+.replay .bad { color: var(--critical); font-weight: 550; }
+.replay .note { flex: 1 1 100%; font-size: 12px; color: var(--muted-fg); }
+
+/* diagrams */
+svg text { font-family: var(--sans); font-size: 12.5px; fill: var(--fg); }
 svg text.m { fill: var(--muted-fg); }
-svg text.s { font-size: 10.5px; fill: var(--muted-fg); }
-svg text.b { font-weight: 700; }
+svg text.s { font-size: 11px; fill: var(--muted-fg); }
+svg text.b { font-weight: 650; }
 svg text.halo { stroke: var(--bg); stroke-width: 5px; paint-order: stroke; }
+svg text.pri { fill: var(--primary); }
+svg text.bang { fill: var(--panel); font-weight: 700; font-size: 11px; }
 .el { transition: opacity .2s; }
-.el.dim { opacity: .28; }
+.el.dim { opacity: .22; }
 .el[data-pick] { cursor: pointer; outline: none; }
-.el.active[data-sev] { filter: drop-shadow(0 0 7px var(--c)); }
-.shape { fill: var(--card); stroke: var(--line); stroke-width: 1; }
-.ghost .shape { fill: transparent; stroke: var(--muted-fg); stroke-dasharray: 5 4; }
-.ghost text { fill: var(--muted-fg); }
-.edge { fill: none; stroke: var(--line); stroke-width: 1.25; }
+.shape { fill: var(--card); stroke: var(--line); stroke-width: 1.1; }
+.ghost .shape { fill: transparent; stroke-dasharray: 5 4; }
+.ghost text, .external text { fill: var(--muted-fg); }
+.external .shape { stroke-dasharray: 4 4; fill: var(--bg); }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.1; }
 .dash { stroke-dasharray: 5 4; }
 .hit { fill: transparent; stroke: transparent; }
 .bar { fill: color-mix(in oklab, var(--primary) 70%, transparent); }
 .bar.root { fill: color-mix(in oklab, var(--primary) 30%, transparent); }
-.frame { fill: color-mix(in oklab, var(--primary) 10%, transparent); stroke: color-mix(in oklab, var(--primary) 35%, transparent); }
-.pt { fill: color-mix(in oklab, var(--primary) 15%, transparent); stroke: color-mix(in oklab, var(--primary) 50%, transparent); }
-.c-on { fill: color-mix(in oklab, var(--primary) 10%, transparent); stroke: color-mix(in oklab, var(--primary) 40%, transparent); }
-.c-mute { fill: color-mix(in oklab, var(--card) 60%, transparent); stroke: var(--border); }
+.frame, .pt, .tile, .c-on { fill: color-mix(in oklab, var(--primary) 12%, transparent); stroke: color-mix(in oklab, var(--primary) 40%, transparent); }
+.c-mute { fill: var(--raised); stroke: var(--border); }
 .c-empty { fill: transparent; stroke: var(--border); }
 .c-diag { fill: var(--raised); stroke: var(--border); }
-svg text.pri { fill: var(--primary); }
-.el[data-sev] .shape, .el[data-sev] .frame, .el[data-sev] .pt, .el[data-sev] .cellbox { fill: color-mix(in oklab, var(--c) 15%, transparent); stroke: var(--c); stroke-width: 1.5; stroke-dasharray: none; }
-.el[data-sev] .edge { stroke: var(--c); stroke-width: 1.75; }
+.tframe { fill: none; stroke: var(--border); }
+.el[data-sev] .shape, .el[data-sev] .frame, .el[data-sev] .pt, .el[data-sev] .cellbox, .el[data-sev] .tile { fill: color-mix(in oklab, var(--c) 14%, var(--card)); stroke: var(--c); stroke-width: 1.5; }
+.el[data-sev].external .shape { stroke-dasharray: 4 4; }
+.el[data-sev] .edge { stroke: var(--c); stroke-width: 1.6; }
 .el[data-sev] .bar { fill: var(--c); }
 .el[data-sev] text.sv, .el[data-sev] text.s { fill: var(--c); }
-.el.active .shape, .el.active .edge, .el.active .frame, .el.active .pt, .el.active .cellbox { stroke-width: 2.5; }
-.badge { fill: var(--c); stroke: var(--bg); stroke-width: 2; }
-svg text.bang { fill: var(--bg); font-weight: 700; }
-.band { fill: color-mix(in oklab, var(--card) 40%, transparent); stroke: var(--border); stroke-dasharray: 3 5; }
+.el.active .shape, .el.active .edge, .el.active .frame, .el.active .pt, .el.active .cellbox, .el.active .tile { stroke-width: 2.4; }
+.el.active:not([data-sev]) .shape, .el.active:not([data-sev]) .edge { stroke: var(--primary); }
+.el.now .shape { stroke: var(--primary); stroke-width: 3; fill: color-mix(in oklab, var(--primary) 16%, var(--card)); }
+.badge { fill: var(--c); stroke: var(--panel); stroke-width: 2; }
+.band { fill: color-mix(in oklab, var(--fg) 3%, transparent); stroke: var(--border); stroke-dasharray: 3 5; }
 .ring { fill: color-mix(in oklab, var(--primary) 3.5%, transparent); stroke: var(--border); stroke-dasharray: 3 5; }
 .gridline { stroke: var(--border); stroke-dasharray: 2 6; }
 .danger { fill: color-mix(in oklab, var(--critical) 7%, transparent); stroke: color-mix(in oklab, var(--critical) 40%, transparent); stroke-dasharray: 5 5; }
 
-@media (max-width: 1400px) {
-  .view { grid-template-columns: minmax(0, 1fr) 340px; }
-  .side { display: none; }
-}
-@media (max-width: 1100px) {
-  .view { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42vh; }
-  .panel { border-left: 0; border-top: 1px solid var(--border); }
-}
-}
+/* standalone prototype: one machine, no tree */
+.os.solo { grid-template-columns: minmax(0, 1fr) 348px; }
+.os.solo .tree, .os.solo #project, .os.solo .search, .os.solo .tree-toggle { display: none; }
+.os.solo .tiers { margin-left: auto; }
 
-/* projects, evidence */
-select { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
-.pill-note { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--warn) 60%, transparent); color: var(--warn); white-space: nowrap; }
-.who { display: inline-block; margin-left: 8px; font-family: var(--mono); font-size: 10.5px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted-fg); }
-.who.auto { color: var(--primary); border-color: var(--line); }
-.who.bad { color: var(--warn); border-color: var(--warn); }
-.detail dd.loc { display: block; }
-.detail dd.loc + dd.loc { margin-top: 2px; }
-#drop { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: color-mix(in oklab, var(--bg) 85%, transparent); border: 3px dashed var(--primary); font-size: 20px; }
-#drop.show { display: flex; }
-.tile { fill: color-mix(in oklab, var(--primary) 12%, transparent); stroke: color-mix(in oklab, var(--primary) 40%, transparent); }
-.el[data-sev] .tile { fill: color-mix(in oklab, var(--c) 18%, transparent); stroke: var(--c); stroke-width: 1.5; }
-.el.active .tile { stroke-width: 2.5; }
-.tframe { fill: none; stroke: var(--border); }
-.empty { padding: 60px 20px; text-align: center; color: var(--muted-fg); }
-
-/* Directory-first workspace */
-.object-view { grid-template-columns: 272px minmax(0, 1fr) 288px; }
-.object-view .side { display: block; padding: 18px 12px; }
-.side #project { width: 100%; margin: 0 0 12px; }
-.directory-search { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; margin-bottom: 14px; color: var(--muted-fg); }
-.directory-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 12px; }
-.directory-search input::placeholder { color: var(--muted-fg); }
-.directory-group { margin: 8px 0; }
-.directory-group > summary { padding: 7px 6px; cursor: pointer; color: var(--muted-fg); font-size: 12px; }
-.directory-group > summary span { float: right; font-family: var(--mono); }
-.branch > summary { list-style: none; position: relative; padding-left: 10px; cursor: pointer; }
-.branch > summary::before { content: '›'; position: absolute; left: 0; top: 6px; color: var(--muted-fg); }
-.branch[open] > summary::before { content: '⌄'; }
-.branch-children { margin-left: 12px; padding-left: 5px; border-left: 1px solid var(--border); }
-.object-icon { color: var(--primary); flex: none; }
-.object-count { font: 11px var(--mono); color: var(--c); min-width: 18px; text-align: right; }
-.directory-empty { padding: 12px; color: var(--muted-fg); }
-.object-view .stage-head { padding: 15px 18px; gap: 10px; }
-.object-view .stage-head h1 { display: block; overflow-wrap: anywhere; font-size: 20px; }
-.object-view .stage-head h1 .tag { display: inline-block; margin-left: 8px; vertical-align: middle; }
-.source-line, .crumb { overflow-wrap: anywhere; }
-.object-toolbar { min-height: 45px; padding: 9px 18px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border-bottom: 1px solid var(--border); font-size: 12px; }
-.icon-button { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted-fg); }
-.icon-button:hover { background: var(--raised); color: var(--fg); }
-.directory-open, .directory-close { display: none; }
-.external .shape { stroke: var(--muted-fg); stroke-dasharray: 4 4; fill: var(--bg); }
-.external text { fill: var(--muted-fg); }
-.external[data-sev] .shape { stroke-dasharray: 4 4; }
-.object-view .panel-head { padding: 16px 12px; }
-.object-view .counts { gap: 10px; }
-* { letter-spacing: 0; }
-/* rules: status, replay, quieter findings */
-.status { display: inline-block; font: 10.5px var(--mono); padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted-fg); white-space: nowrap; flex: none; }
-.status[data-status="proved"] { color: var(--primary); border-color: var(--line); }
-.status[data-status="refuted"] { color: var(--critical); border-color: var(--critical); }
-.status[data-status="unchecked"] { color: var(--warn); border-color: color-mix(in oklab, var(--warn) 60%, transparent); }
-.issue-head .sev .status { margin-left: 8px; }
-.issue.bare .issue-head { padding: 6px 10px; }
-.issue.bare:not(.open) .sev { display: none; }
-.issue.bare:not(.open) .ttl { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.issue[data-status="proved"] { --c: var(--primary); }
-.more { margin: 8px 0; border-top: 1px solid var(--border); padding-top: 6px; }
-.more > summary { padding: 6px 10px; cursor: pointer; font-size: 12px; color: var(--muted-fg); }
-.detail dd.expr { font-family: var(--mono); font-size: 12px; word-break: break-all; }
-.detail ol.path { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
-.detail ol.path li + li { margin-top: 2px; }
-.rule-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.rule-chips a { display: inline-flex; gap: 6px; align-items: center; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
-.rule-chips a:hover { background: var(--raised); }
-.replay { display: none; flex: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-top: 1px solid var(--border); background: var(--panel); font-size: 12.5px; }
-.replay.on { display: flex; }
-.replay .step-text { flex: 1 1 200px; min-width: 0; }
-.replay .vars { display: inline-flex; flex-wrap: wrap; gap: 6px; font: 11.5px var(--mono); }
-.replay .vars span { padding: 1px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted-fg); }
-.replay .vars span.changed { color: var(--warn); border-color: var(--warn); }
-.replay .icon-button:disabled { opacity: .35; cursor: default; }
-.replay .acts { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.replay .act { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--primary); font-size: 12.5px; }
-.replay .act:hover:not(:disabled) { background: var(--raised); }
-.replay .act:disabled { color: var(--muted-fg); border-color: var(--border); border-style: dashed; cursor: default; }
-.replay .run { padding: 0 10px; height: 32px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted-fg); }
-.replay .run:hover { background: var(--raised); color: var(--fg); }
-.replay .bad { color: var(--critical); }
-.replay .note { flex: 1 1 100%; font-size: 11px; color: var(--muted-fg); }
-.parts { margin: 0 0 6px 22px; }
-.parts > summary { padding: 3px 8px; cursor: pointer; font-size: 12px; color: var(--muted-fg); }
-.linkish { color: var(--muted-fg); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font-size: 12px; }
-.linkish:hover { color: var(--fg); }
-.detail ul.hits { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
-.detail ul.hits li + li { margin-top: 3px; }
-.detail ul.hits .loc { font-family: var(--mono); font-size: 11.5px; color: var(--primary); }
-.object-view.solo { grid-template-columns: minmax(0, 1fr) 288px; }
-.object-view.solo .side, .object-view.solo .directory-open, .object-view.solo .back-object { display: none; }
-.el.now .shape { stroke: var(--fg); stroke-width: 3; }
-.el.now { filter: drop-shadow(0 0 9px var(--fg)); }
-@media (max-width: 1000px) {
-  .object-view { grid-template-columns: 252px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 30vh; }
-  .object-view .side { grid-row: 1 / 3; }
-  .object-view .panel { grid-column: 2; border-left: 0; border-top: 1px solid var(--border); }
+@media (max-width: 1180px) {
+  .os { grid-template-columns: minmax(0, 1fr) 320px; }
+  .os .tree { position: fixed; left: 0; top: 56px; bottom: 0; width: min(300px, 86vw); z-index: 8; transform: translateX(-102%); transition: transform .2s; box-shadow: var(--shadow); }
+  .os[data-drawer="tree"] .tree { transform: none; }
+  .os:not(.solo) .tree-toggle { display: inline-flex; }
+  .os[data-drawer="tree"] .scrim, .os[data-drawer="claims"] .scrim { display: block; position: fixed; inset: 56px 0 0 0; z-index: 7; background: color-mix(in oklab, var(--bg) 60%, transparent); }
 }
-@media (max-width: 640px) {
-  .object-view { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 28vh; }
-  .object-view .side { display: none; }
-  .object-view .side.mobile-open { display: block; position: fixed; inset: 0 auto 0 0; width: min(320px, 90vw); z-index: 9; box-shadow: 16px 0 32px color-mix(in oklab, var(--bg) 70%, transparent); }
-  .object-view .panel { grid-column: 1; }
-  .directory-open, .directory-close { display: inline-flex; }
-  .directory-close { margin-left: auto; }
-  .object-view .stage-head { padding: 10px 12px; flex-wrap: nowrap; align-items: flex-start; }
-  .object-view .stage-head .title { flex: 1 1 0; }
-  .object-view .stage-head h1 { font-size: 18px; }
-  .object-toolbar { padding: 8px 12px; }
-  .rule-chips { display: none; }
-  .replay { padding: 8px 12px; }
+@media (max-width: 760px) {
+  .os, .os.solo { grid-template-columns: minmax(0, 1fr); }
+  .top { gap: 8px; padding: 0 10px; }
+  .brand span, .tiers .word, .tiers .sep { display: none; }
+  select { max-width: 110px; }
+  .claims { position: fixed; left: 0; right: 0; bottom: 0; max-height: 72dvh; z-index: 8; transform: translateY(102%); transition: transform .2s; border-left: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: var(--shadow); }
+  .os[data-drawer="claims"] .claims { transform: none; }
+  .claims-toggle { display: inline-flex; width: auto; padding: 0 10px; }
+  .pop { grid-template-columns: minmax(0, 1fr); right: 8px; width: calc(100vw - 16px); }
+  .pop section + section { border-left: 0; border-top: 1px solid var(--border); }
+  .head { padding: 12px 14px 10px; }
+  .head h1 { font-size: 19px; }
+  .sub, .replay { padding-left: 14px; padding-right: 14px; }
+  .scroll { padding: 14px 14px 32px; }
+  .numbers { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .num { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 12px 14px; }
+  .num .big { grid-row: 1 / 3; grid-column: 2; font-size: 24px; margin: 0; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .map { aspect-ratio: 1000 / 1100; }
+  .plot i { padding: 4px 6px; }
+  .plot b { font-size: 12px; }
+  .hint .help { display: none; }
+  .search { flex: 0 1 44px; margin: 0; }
+  .search:focus-within { position: absolute; left: 8px; right: 8px; top: 9px; max-width: none; z-index: 3; }
+  .search input { padding-right: 4px; }
 }
-@media (max-width: 1000px) {
-  .object-view.solo { grid-template-columns: minmax(0, 1fr); }
-  .object-view.solo .panel { grid-column: 1; }
-}
-@media (prefers-reduced-motion: reduce) { *, #inner.anim { transition: none; scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { *, #inner.anim { transition: none !important; scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -269,46 +344,42 @@ select { font: inherit; color: var(--fg); background: var(--card); border: 1px s
 </script>
 <script>
 "use strict";
-/* Page layer: everything shown here is projected from the graphs above by Atlas core. */
+/* Page layer (the desktop): everything shown here is projected from the graphs above by the Atlas core. */
 const GRAPHS = JSON.parse(document.getElementById("atlas-graphs").textContent);
 const ORDER = Atlas.ORDER;
 const SEVL = { critical: "严重", warn: "警告", info: "提示" };
-const SEVS = ["critical", "warn", "info"];
 const app = document.getElementById("app");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/* A standalone prototype holds one machine: the page opens on it and has no tree. */
+const SOLO = GRAPHS.length === 1 && GRAPHS[0].meta.solo ? GRAPHS[0].meta.solo : null;
 
 /* Current project and what is derived from it. */
-const P = { i: 0, graph: null, claims: [], findings: [], proved: [] };
-const STATUS = { proved: "已穷举通过", refuted: "有反例", inferred: "仅推断", unchecked: "未检查" };
-const ALIGNED = { proved: "已对齐", refuted: "有违反", unchecked: "未检查" };
-const statusOf = (c) => (c.paradigm ? ALIGNED[c.status] : c.status === "refuted" && !c.rule ? "检测器证实" : STATUS[c.status]);
-/* A standalone prototype holds one machine: the page opens on it and has no directory. */
-const SOLO = GRAPHS.length === 1 && GRAPHS[0].meta.solo ? GRAPHS[0].meta.solo : null;
-const statusTag = (c) => `<span class="status" data-status="${c.status}">${statusOf(c)}</span>`;
+const P = { i: -1, graph: null, claims: [], open: [], byId: new Map(), tree: null, tiers: [], mark: new Map() };
+/* Where the user is: object, lens, view within the lens, and what the conclusions are narrowed to. */
+const S = { object: null, lens: "overview", view: null, only: null, shell: -1 };
 function useProject(i) {
   if (P.graph === GRAPHS[i]) return;
   P.i = i;
   P.graph = GRAPHS[i];
-  // Everything asserted about the project in one list; `findings` are the ones that still need attention.
+  // Everything asserted about the project in one list.
   P.claims = Atlas.claims(P.graph);
-  P.findings = P.claims.filter((c) => c.status !== "proved");
-  P.proved = P.claims.filter((c) => c.status === "proved");
+  P.open = P.claims.filter((c) => c.status !== "proved");
+  P.byId = new Map(Atlas.directory(P.graph).items.map((x) => [x.id, x]));
+  P.tree = Atlas.tree(P.graph);
+  P.tiers = Atlas.lineage(P.graph, P.claims);
+  P.mark = new Map();
+  for (const c of P.open) if (c.severity && c.severity !== "info") for (const t of c.targets) if (!P.mark.has(t) || ORDER[c.severity] < ORDER[P.mark.get(t)]) P.mark.set(t, c.severity);
+  S.only = null;
 }
-function countIssues(issues) {
-  const n = { critical: 0, warn: 0, info: 0 };
-  for (const i of issues) n[i.severity]++;
-  return n;
-}
-const worst = (issues) => issues.reduce((w, i) => (w === null || ORDER[i.severity] < ORDER[w] ? i.severity : w), null);
 function buildMarks(issues) {
   const marks = {};
-  for (const i of issues) for (const t of i.targets) if (!marks[t] || ORDER[i.severity] < ORDER[marks[t]]) marks[t] = i.severity;
+  for (const i of issues) if (i.severity) for (const t of i.targets) if (!marks[t] || ORDER[i.severity] < ORDER[marks[t]]) marks[t] = i.severity;
   return marks;
 }
-const countsHtml = (n) => `<div class="counts">${SEVS.map((s) => `<span class="count" data-sev="${s}"><i class="dot"></i>${SEVL[s]} <b>${n[s]}</b></span>`).join("")}</div>`;
-const href = (path) => `#/p/${P.i}${path}`;
+const href = (id, lens, view) => `#/p/${P.i}${id ? `/o/${encodeURIComponent(id)}${lens ? `/${lens}${view ? `/${view}` : ""}` : ""}` : lens ? `/home/${lens}${view ? `/${view}` : ""}` : ""}`;
+const kindName = (item) => Atlas.KIND_NAMES[item.kind] || item.kind;
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--primary)"/><path d="M16 6 6 26h5l5-11 5 11h5z" fill="var(--on-primary)"/></svg>`;
 
-const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--card)" stroke="var(--border)"/><g fill="none" stroke="var(--primary)" stroke-width="2"><path d="M9 9h14M9 9v14M9 23l14-14M23 9v14"/></g><circle cx="9" cy="9" r="3" fill="var(--primary)"/><circle cx="23" cy="9" r="3" fill="var(--primary)"/><circle cx="9" cy="23" r="3" fill="var(--primary)"/><circle cx="23" cy="23" r="3" fill="var(--warn)"/></svg>`;
 /* ---------- diagram renderers: one per visual form ---------- */
 let ctx = { marks: {}, active: null };
 function el(ids, label, inner, extraClass) {
@@ -319,7 +390,7 @@ function el(ids, label, inner, extraClass) {
   }
   const isActive = ctx.active !== null && ids.some((id) => ctx.active.has(id));
   const cls = ["el", extraClass || "", ctx.active !== null && !isActive ? "dim" : "", isActive ? "active" : "", ctx.now && ids.includes(ctx.now) ? "now" : ""].filter(Boolean).join(" ");
-  const object = ids.find((id) => P.graph.entities.some((e) => e.id === id));
+  const object = ids.find((id) => P.byId.has(id) && P.byId.get(id).category === "entity");
   const a = `${sev ? ` data-sev="${sev}"` : ""}${object || pick ? ` data-pick="${esc(object || pick)}" role="button" tabindex="0" aria-label="${esc(label)}"` : ""}`;
   return `<g class="${cls}" data-el="${esc(ids[0])}"${a}>${inner}</g>`;
 }
@@ -498,157 +569,206 @@ function drawTreemap(d) {
 }
 const DRAW = { graph: drawGraph, grid: drawGrid, sequence: drawSequence, waterfall: drawWaterfall, flame: drawFlame, scatter: drawScatter, treemap: drawTreemap };
 
-/* ---------- view page ---------- */
+/* ---------- diagram state ---------- */
 const V = { on: false, diagram: null, title: "", issues: [], passed: [], selected: null, sim: null, pathLen: 0, timer: null, view: { x: 0, y: 0, k: 1 }, size: { w: 0, h: 0 } };
-
-const D = { query: "", project: -1 };
-let currentObject = null;
-const objectHref = (id, view) => href(id ? `/o/${encodeURIComponent(id)}${view ? "/" + view : ""}` : "");
-const rulesOf = (id) => P.claims.filter((c) => c.rule && c.scope === id);
-function ruleBadge(item) {
-  if (item.category === "invariant") { const c = P.claims.find((x) => x.id === item.id); return c ? statusTag(c) : ""; }
-  if (item.category === "paradigm") {
-    const list = P.claims.filter((c) => c.paradigm === item.id);
-    const n = (st) => list.filter((c) => c.status === st).length;
-    return n("refuted") ? `<span class="status" data-status="refuted">${n("refuted")} 条违反</span>` : n("unchecked") ? `<span class="status" data-status="unchecked">${n("unchecked")} 条未检查</span>` : `<span class="status" data-status="proved">全部对齐</span>`;
-  }
-  if (item.kind !== "machine") return "";
-  const list = rulesOf(item.id);
-  const worstStatus = ["refuted", "unchecked", "proved"].find((s) => list.some((c) => c.status === s));
-  return worstStatus ? `<span class="status" data-status="${worstStatus}">${STATUS[worstStatus]}</span>` : `<span class="status">无规则</span>`;
-}
-function objectRow(item) {
-  const scope = Atlas.objectScope(P.graph, item.id);
-  (item.steps || item.rules || []).forEach((x) => scope.add(x.id));
-  const rels = P.graph.relations.filter((r) => scope.has(r.from) || scope.has(r.to));
-  rels.forEach((r) => scope.add(r.id));
-  const issues = P.findings.filter((f) => f.targets.some((t) => scope.has(t)));
-  const severity = worst(issues);
-  const quiet = item.category === "invariant" || item.category === "paradigm";
-  return `<a class="item object-item" href="${objectHref(item.id)}" data-object="${esc(item.id)}" title="${esc(item.name)} · ${esc(item.source && item.source.file || '')}"><span class="object-icon">${item.category === "paradigm" ? "≡" : item.category === "invariant" ? "∀" : item.category === "trace" ? "↝" : item.kind === "module" || item.kind === "domain" ? "▧" : "◇"}</span><span class="name">${esc(item.name)}</span>${quiet ? "" : `<span class="f">${esc(Atlas.KIND_NAMES[item.kind] || item.kind)}</span>`}${ruleBadge(item)}${issues.length && !quiet ? `<span class="object-count" data-sev="${severity}">${issues.length}</span>` : ""}</a>`;
-}
-function directoryContents() {
-  const dir = Atlas.directory(P.graph);
-  const q = D.query.trim().toLowerCase();
-  if (q) {
-    const matches = dir.items.filter((x) => [x.name, x.kind, Atlas.KIND_NAMES[x.kind], x.source && x.source.file].filter(Boolean).join(" ").toLowerCase().includes(q));
-    return `<h5>搜索结果 · ${matches.length}</h5>${matches.map(objectRow).join("") || '<p class="directory-empty">没有匹配的对象</p>'}`;
-  }
-  const nested = (item, seen) => {
-    if (seen.has(item.id)) return "";
-    const next = new Set([...seen, item.id]);
-    const children = dir.items.filter((x) => x.parent === item.id || P.graph.relations.some((r) => r.kind === "contains" && r.from === item.id && r.to === x.id || r.kind === "belongs-to" && r.from === x.id && r.to === item.id));
-    return children.length ? `<details class="branch"><summary>${objectRow(item)}</summary><div class="branch-children">${children.map((x) => nested(x, next)).join("")}</div></details>` : objectRow(item);
-  };
-  const roots = dir.items.filter((x) => ["domain", "module"].includes(x.kind) && !dir.items.some((p) => ["domain", "module"].includes(p.kind) && (p.id === x.parent || P.graph.relations.some((r) => r.kind === "contains" && r.from === p.id && r.to === x.id || r.kind === "belongs-to" && r.from === x.id && r.to === p.id))));
-  const rules = dir.items.filter((x) => x.category === "invariant");
-  const flows = dir.groups.filter((g) => !["entity", "invariant", "paradigm"].includes(g.items[0].category));
-  const paradigms = dir.items.filter((x) => x.category === "paradigm");
-  return `${paradigms.length ? `<details open class="directory-group" data-kind="paradigm"><summary>范式对齐 <span>${paradigms.length}</span></summary>${paradigms.map(objectRow).join("")}</details>` : ""}${rules.length ? `<details open class="directory-group" data-kind="invariant"><summary>规则 <span>${rules.length}</span></summary>${rules.map(objectRow).join("")}</details>` : ""}${roots.length ? `<details open class="directory-group"><summary>领域与模块 <span>${roots.length}</span></summary>${roots.map((x) => nested(x, new Set())).join("")}</details>` : ""}
-    <h5>全部实体 · ${P.graph.entities.length}</h5>${dir.groups.filter((g) => g.items[0].category === "entity").map((g) => `<details class="directory-group" data-kind="${esc(g.kind)}"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}
-    ${flows.length ? `<h5>流程与规则表</h5>${flows.map((g) => `<details class="directory-group"><summary>${esc(g.name)} <span>${g.items.length}</span></summary>${g.items.map(objectRow).join("")}</details>`).join("")}` : ""}`;
-}
-function syncDirectory() {
-  document.querySelectorAll("[data-object]").forEach((row) => {
-    const active = row.dataset.object === currentObject;
-    if (active) { row.setAttribute("aria-current", "page"); let parent = row.parentElement; while (parent && parent.id !== "directory-list") { if (parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; } }
-    else row.removeAttribute("aria-current");
-  });
-  document.getElementById("project-root").setAttribute("aria-current", currentObject ? "false" : "page");
-}
-function directoryNav() {
-  return `<nav class="side" aria-label="项目目录"><div class="brand">${LOGO}<span>图鉴 Atlas</span><button class="directory-close icon-button" aria-label="关闭目录">×</button></div>
-    <select id="project" aria-label="切换项目">${GRAPHS.map((g, i) => `<option value="${i}"${i === P.i ? " selected" : ""}>${esc(g.meta.project)}</option>`).join("")}</select>
-    <label class="directory-search"><span>⌕</span><input id="directory-search" aria-label="搜索项目对象" placeholder="搜索名称、类型、出处" value="${esc(D.query)}"></label>
-    <a class="item" id="project-root" href="${href('')}"><span class="object-icon">⊞</span><span class="name">整个项目</span><span class="f">${P.graph.entities.length}</span></a>
-    <div id="directory-list">${directoryContents()}</div></nav>`;
-}
-function renderObject(id, preferred) {
-  const result = Atlas.projectObject(P.graph, id, preferred);
-  const item = result.item;
-  currentObject = item && item.id;
-  stopRun();
-  V.on = true; V.diagram = result.diagram; V.title = item ? item.name : P.graph.meta.project; V.selected = null; V.pathLen = 0;
-  // The model behind a state diagram can be run by hand; anything else says why it cannot.
-  const sim = result.machine && V.diagram.kind === "graph" ? Atlas.simulator(P.graph, result.machine) : null;
-  V.sim = sim && sim.ok ? sim : null;
-  const targets = new Set(result.targets);
-  const isRule = item && item.category === "invariant";
-  const isParadigm = item && item.category === "paradigm";
-  const owner = (c) => (c.partOf ? P.claims.find((x) => x.id === c.partOf) : c);
-  const related = (c) => (isRule ? c.id === item.id : isParadigm ? (owner(c) || {}).paradigm === item.id : c.targets.some((t) => targets.has(t)));
-  V.issues = P.findings.filter(related);
-  V.passed = P.proved.filter(related);
-  ctx = { marks: buildMarks(V.issues), active: null, now: null };
-  const machines = P.graph.entities.filter((e) => e.kind === "machine");
-  const ruleCount = (st) => P.claims.filter((c) => c.rule && c.status === st).length;
-  const bareMachines = machines.filter((m) => !rulesOf(m.id).length).length;
-  const coverage = item ? "" : !machines.length ? "没有采集到状态机，暂无可穷举验证的对象" : !P.claims.some((c) => c.rule) ? `${machines.length} 个状态机都还没有声明规则` : `规则：通过 ${ruleCount("proved")} · 有反例 ${ruleCount("refuted")} · 未检查 ${ruleCount("unchecked")}${bareMachines ? ` · ${bareMachines} 个状态机没有规则` : ""}`;
-  const aligned = P.claims.filter((c) => c.paradigm && (!item || c.paradigm === item.id));
-  const alignedCount = (st) => aligned.filter((c) => c.status === st).length;
-  const alignedText = aligned.length && (!item || isParadigm) ? `${item ? "" : "范式："}${alignedCount("proved")} 条对齐 · ${alignedCount("refuted")} 条违反 · ${alignedCount("unchecked")} 条未检查` : "";
-  const open = item ? [] : Atlas.openParadigms(P.graph);
-  const openText = open.length ? `还可对照：${open.map((x) => x.name).join("、")}（未声明角色）` : "";
-  const def = isParadigm ? Atlas.PARADIGMS[item.paradigm] : null;
-  const modelless = item && item.category === "entity" && ["machine", "function", "module", "domain"].includes(item.kind) && !(item.kind === "machine" && Atlas.simulator(P.graph, item.id).ok);
-  const chips = item && item.kind === "machine" && rulesOf(item.id).length ? `<span class="rule-chips">${rulesOf(item.id).map((c) => `<a href="${objectHref(c.id)}">${statusTag(c)}${esc(c.title)}</a>`).join("")}</span>` : "";
-  const oldSide = D.project === P.i ? document.querySelector('.side') : null;
-  if (D.project !== P.i) D.query = "";
-  D.project = P.i;
-  const ancestors = [];
-  let parent = item && item.parent;
-  const seen = new Set();
-  while (parent && !seen.has(parent)) { seen.add(parent); const e = P.graph.entities.find((x) => x.id === parent); if (!e) break; ancestors.unshift(e); parent = e.parent; }
-  const path = SOLO ? esc(P.graph.meta.project) : `<a href="${href('')}">${esc(P.graph.meta.project)}</a>${ancestors.map((x) => ` / <a href="${objectHref(x.id)}">${esc(x.name)}</a>`).join("")}${item ? ` / ${esc(item.name)}` : " / 项目总览"}`;
-  const source = item && item.source ? `${item.source.file}${item.source.line ? ":" + item.source.line : ""}` : `${P.graph.entities.length} 个实体 · ${P.graph.relations.length} 条关系 · ${(P.graph.traces || []).length} 条轨迹 · ${(P.graph.tables || []).length} 张规则表`;
-  app.innerHTML = `<div class="view object-view${SOLO ? " solo" : ""}">${oldSide ? '<nav id="side-slot"></nav>' : directoryNav()}
-    <main class="stage"><header class="stage-head"><button class="directory-open icon-button" aria-label="打开项目目录" title="项目目录">☰</button><div class="title"><div class="crumb">${path}</div><h1>${esc(V.title)}<span class="tag">${item ? esc(Atlas.KIND_NAMES[item.kind] || item.kind) : '项目总览'}</span></h1><p class="source-line">${esc(source)}${item ? ` · ${item.origin === "observed" ? "代码中读到" : "推断"}` : P.graph.meta.synthetic ? ' · 虚构示例' : ' · 真实仓库'}</p></div>
-    ${item ? `<a class="icon-button back-object" href="${objectHref(ancestors.length ? ancestors[ancestors.length - 1].id : null)}" title="返回上一级" aria-label="返回上一级">↑</a>` : ''}</header>
-    <div class="object-toolbar">${result.views.length > 1 ? "" : `<span>${esc(result.views.find((x) => x.id === result.view).name)}</span>`}${result.views.length > 1 ? `<nav class="seg" aria-label="对象视角">${result.views.map((x) => `<a href="${objectHref(id, x.id)}"${x.id === result.view ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>` : ''}${coverage ? `<span class="muted" id="coverage">${esc(coverage)}</span>` : ""}${alignedText ? `<span class="muted" id="alignment">${esc(alignedText)}</span>` : ""}${openText ? `<span class="muted" id="open-paradigms">${esc(openText)}</span>` : ""}${def ? `<span class="muted">${esc(def.summary)}</span>` : ""}${chips}<span class="spacer"></span>${modelless ? `<button class="linkish" data-model="${esc(item.id)}" title="这块功能还没有可仿真的模型。复制一段说明，让编程助手把它的状态和动作采集进图谱。">还不能仿真 · 复制采集说明</button>` : ""}${result.diagram.note ? `<span class="pill-note">${esc(result.diagram.note)}</span>` : ''}${result.diagram.nodes && result.diagram.nodes.some((x) => x.external) ? '<span class="muted">虚线边框：边界外对象</span>' : ''}</div>
-    <div class="canvas blueprint" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span></div></div><div class="replay" id="replay" aria-label="仿真"></div></main>
-    <aside class="panel"><div class="panel-head"><h2>规则与问题 · ${V.issues.filter((i) => !isNested(i)).length}</h2>${countsHtml(countIssues(V.issues.filter((i) => !isNested(i))))}</div><div id="issues"></div></aside></div>`;
-  if (oldSide) document.getElementById('side-slot').replaceWith(oldSide);
-  syncDirectory();
-  if (V.sim) ctx.now = V.sim.current().state;
-  drawDiagram(); drawSim(); drawIssues(); initCanvas();
-  if (isRule && V.issues[0] && V.issues[0].counterexample) select(V.issues[0].id, false);
-  else if (isRule && (V.issues[0] || V.passed[0])) { V.selected = (V.issues[0] || V.passed[0]).id; drawIssues(); }
-}
-
 function drawDiagram() {
+  const inner = document.getElementById("inner");
+  if (!inner || !V.diagram) return;
   const out = DRAW[V.diagram.kind](V.diagram);
   V.size = { w: out.w, h: out.h };
-  const inner = document.getElementById("inner");
   inner.style.width = out.w + "px";
   inner.style.height = out.h + "px";
   inner.innerHTML = out.svg;
 }
-const evidenceText = (e) => e.note || (e.line ? `${e.file}:${e.line}` : e.file);
-const boolText = (v) => (v === true ? "是" : v === false ? "否" : String(v));
-function issueCard(i) {
-  const open = i.id === V.selected;
-  const bare = i.auto && !i.annotated;
-  const steps = i.counterexample || [];
-  const nested = partsOf(i);
-  return `<div class="issue${open ? " open" : ""}${bare ? " bare" : ""}" data-sev="${i.severity || ""}" data-status="${i.status}" data-issue="${esc(i.id)}">
-    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span><span class="sev">${i.severity ? SEVL[i.severity] : "规则"}${statusTag(i)}${i.paradigm && currentObject !== i.paradigm ? `<span class="who">${esc(i.paradigmName)}</span>` : ""}</span><span class="ttl">${esc(i.title)}</span></span></button>
-    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${i.hits && i.hits.length && !partsOf(i).length ? `<dt>不符合之处 · ${i.hits.length}</dt><dd><ul class="hits">${i.hits.map((h) => `<li>${esc(h.text)}${h.source && h.source.file ? ` <span class="loc">${esc(evidenceText(h.source))}</span>` : ""}</li>`).join("")}</ul></dd>` : ""}${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol class="path">${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>${i.paradigm ? "角色声明的出处" : "出处"}${i.origin === "inferred" ? " · 推断" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd><button class="copy" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}</dl>` : ""}
-    ${nested.length ? `<details class="parts"${nested.some((x) => x.id === V.selected) ? " open" : ""}><summary>具体 ${nested.length} 处</summary>${nested.map(issueCard).join("")}</details>` : ""}
+
+/* ---------- shell: top bar, object tree ---------- */
+function worstBelow(node) {
+  let w = P.mark.get(node.id) || null;
+  for (const child of node.children) { const s = worstBelow(child); if (s && (!w || ORDER[s] < ORDER[w])) w = s; }
+  node.sev = w;
+  return w;
+}
+function treeRow(node) {
+  const item = P.byId.get(node.id);
+  return `<a class="row" href="${href(node.id)}" data-object="${esc(node.id)}" title="${esc(kindName(node))}${item && item.source ? ` · ${esc(item.source.file)}` : ""}"><span class="name">${esc(node.name)}</span>${node.sev ? `<i class="mark" data-sev="${node.sev}"></i>` : ""}</a>`;
+}
+const treeNode = (node) => (node.children.length ? `<details class="branch"><summary>${treeRow(node)}</summary><div class="kids">${node.children.map(treeNode).join("")}</div></details>` : `<div class="leaf">${treeRow(node)}</div>`);
+function treeHtml() {
+  const all = [...P.tree.roots, ...P.tree.loose.flatMap((g) => g.items)];
+  all.forEach(worstBelow);
+  return `<a class="row home" id="home-row" href="${href(null)}"><span class="name">全景</span></a>
+    ${P.tree.roots.length ? `<h5>领域与模块</h5>${P.tree.roots.map(treeNode).join("")}` : ""}
+    ${P.tree.loose.length ? `<h5>${P.tree.roots.length ? "未归入模块" : "全部对象"}</h5>${P.tree.loose.map((g) => `<details class="group" data-kind="${esc(g.kind)}"><summary>${esc(g.name)}<span>${g.items.length}</span></summary><div class="kids">${g.items.map(treeNode).join("")}</div></details>`).join("")}` : ""}`;
+}
+function syncTree() {
+  document.querySelectorAll(".tree [data-object]").forEach((row) => {
+    if (row.dataset.object !== S.object) return row.removeAttribute("aria-current");
+    row.setAttribute("aria-current", "page");
+    for (let up = row.parentElement; up && !up.classList.contains("tree"); up = up.parentElement) if (up.tagName === "DETAILS") up.open = true;
+  });
+  const home = document.getElementById("home-row");
+  if (home) { if (S.object) home.removeAttribute("aria-current"); else home.setAttribute("aria-current", "page"); }
+}
+const TIER_WORD = { bronze: "铜", silver: "银", gold: "金" };
+function shell() {
+  if (S.shell === P.i) return;
+  S.shell = P.i;
+  app.innerHTML = `<div class="os${SOLO ? " solo" : ""}" id="os">
+    <header class="top">
+      <button class="icon tree-toggle" data-drawer="tree" aria-label="打开对象树">☰</button>
+      <a class="brand" href="${href(null)}">${LOGO}<span>Atlas</span></a>
+      <select id="project" aria-label="切换项目">${GRAPHS.map((g, i) => `<option value="${i}"${i === P.i ? " selected" : ""}>${esc(g.meta.project)}</option>`).join("")}</select>
+      <div class="search"><input id="search" type="search" placeholder="搜索对象、规则、范式…" aria-label="搜索对象、规则、范式" autocomplete="off"><div class="results" id="results" hidden></div></div>
+      <button class="tiers" id="tiers" aria-expanded="false" aria-controls="tiers-pop" title="这份图谱从哪来、可信到什么程度">${P.tiers.map((t, k) => `${k ? '<span class="sep">→</span>' : ""}<i class="tier-dot" data-state="${t.state}"></i><span class="word">${TIER_WORD[t.id]}</span>`).join("")}</button>
+      <button class="icon claims-toggle" data-drawer="claims" aria-label="打开结论">结论</button>
+      <div class="pop" id="tiers-pop" hidden>${P.tiers.map((t) => `<section data-tier="${t.id}"><h3><i class="tier-dot" data-state="${t.state}"></i>${esc(t.name)}</h3><ul>${t.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>`).join("")}</div>
+    </header>
+    <nav class="tree" aria-label="项目对象">${treeHtml()}</nav>
+    <main class="stage" id="stage"></main>
+    <aside class="claims" id="claims" aria-label="结论"></aside>
+    <div class="scrim" data-drawer=""></div>
   </div>`;
 }
+function searchResults(q) {
+  const box = document.getElementById("results");
+  const text = q.trim().toLowerCase();
+  if (!text) { box.hidden = true; return; }
+  const hits = [...P.byId.values()].filter((x) => [x.name, kindName(x), x.kind, x.source && x.source.file].filter(Boolean).join(" ").toLowerCase().includes(text));
+  box.hidden = false;
+  box.innerHTML = hits.length ? hits.slice(0, 14).map((x, k) => `<a href="${href(x.id)}"${k ? "" : ' class="on"'}><span>${esc(x.name)}</span><small>${esc(kindName(x))}</small></a>`).join("") + (hits.length > 14 ? `<p>还有 ${hits.length - 14} 个，继续输入以缩小范围</p>` : "") : "<p>没有匹配的对象</p>";
+}
+function closeSearch() {
+  const box = document.getElementById("results");
+  if (box) box.hidden = true;
+}
+
+/* ---------- stage ---------- */
+function panorama(id) {
+  const h = Atlas.home(P.graph, id, P.claims);
+  const pct = (v, total) => `${((v / total) * 100).toFixed(3)}%`;
+  const box = (t) => `left:${pct(t.x, h.width)};top:${pct(t.y, h.height)};width:${pct(t.w, h.width)};height:${pct(t.h, h.height)}`;
+  const n = h.numbers;
+  const card = (key, title, big, tone, word, line) => `<button class="num" data-only="${key}" aria-pressed="${S.only === key}"><h3>${title}</h3><div class="big ${tone}">${big}<small>${word}</small></div><p>${line}</p></button>`;
+  const ruleTotal = n.rules.proved + n.rules.refuted + n.rules.unchecked, alignTotal = n.paradigms.proved + n.paradigms.refuted + n.paradigms.unchecked;
+  const numbers = `<section class="numbers">
+    ${card("rules", "规则", ruleTotal ? n.rules.refuted : "—", n.rules.refuted ? "bad" : ruleTotal ? "good" : "", ruleTotal ? "条有反例" : "", ruleTotal ? `${n.rules.proved} 条穷举通过 · ${n.rules.unchecked} 条未检查` : "还没有可穷举验证的规则")}
+    ${card("paradigms", "范式对齐", alignTotal ? n.paradigms.refuted : "—", n.paradigms.refuted ? "bad" : alignTotal ? "good" : "", alignTotal ? "条违反" : "", alignTotal ? `${n.paradigms.proved} 条对齐 · ${n.paradigms.unchecked} 条未检查` : (() => { const open = id ? [] : Atlas.openParadigms(P.graph); return open.length ? `没有声明范式 · 可对照${open.map((x) => x.name).join("、")}` : "没有声明范式"; })())}
+    ${card("issues", "问题", n.issues.critical, n.issues.critical ? "bad" : "good", "个严重", `${n.issues.warn} 个警告 · ${n.issues.info} 个提示`)}
+  </section>`;
+  const ch = h.change;
+  const since = ch ? [ch.since.generatedAt, ch.since.commit ? String(ch.since.commit).slice(0, 8) : ""].filter(Boolean).join(" · ") : "";
+  const change = ch ? `<section class="change" id="change"><span>相比上一次${since ? `（${esc(since)}）` : ""}：</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<b data-tone="${ch.added.length ? "bad" : ""}">新增 ${ch.added.length} 处违反</b><b data-tone="${ch.fixed.length ? "good" : ""}">修好 ${ch.fixed.length} 处</b>${ch.weakened.length ? `<b data-tone="bad">${ch.weakened.length} 条从通过变成未检查</b>` : ""}` : "<b>结论没有变化</b>"}<span class="muted">对象 ${ch.structure.entities >= 0 ? "+" : ""}${ch.structure.entities} · 关系 ${ch.structure.relations >= 0 ? "+" : ""}${ch.structure.relations}</span>${ch.added.length || ch.fixed.length || ch.weakened.length ? `<ul>${ch.added.map((c) => `<li>新增：${esc(c.title)}</li>`).join("")}${ch.weakened.map((c) => `<li>变成未检查：${esc(c.title)}</li>`).join("")}${ch.fixed.map((c) => `<li>修好：${esc(c.title)}</li>`).join("")}</ul>` : ""}</section>` : "";
+  const map = h.tiles.length ? `<section class="block"><h2>全景地图<small>面积是${h.unit}，颜色是它身上最重的问题，点一块进入</small></h2>
+    <div class="map" id="map">${h.frames.map((f) => `<div class="zone" style="${box(f)}">${f.label ? `<span>${esc(f.label)}</span>` : ""}</div>`).join("")}${h.tiles.map((t) => `<a class="plot" href="${href(t.id)}" style="${box(t)}"${t.severity && t.severity !== "info" ? ` data-sev="${t.severity}"` : ""} title="${esc(t.label)}${h.sized ? ` · ${t.size} 行` : ""} · ${t.issues} 个问题"><i><b>${esc(t.label)}</b>${t.h > 70 && (h.sized || t.issues) ? `<small>${[h.sized ? `${t.size} 行` : "", t.issues ? `${t.issues} 个问题` : ""].filter(Boolean).join(" · ")}</small>` : ""}</i></a>`).join("")}</div>
+    <div class="legend"><span><i data-sev="critical"></i>有严重问题</span><span><i data-sev="warn"></i>有警告</span><span><i></i>没有发现问题</span>${h.hidden ? `<span>测试、示例等 ${h.hidden} 个辅助模块没有画进来，在左侧对象树里</span>` : ""}</div></section>` : "";
+  const start = `<section class="block"><h2>从这里开始</h2><div class="list">${h.start.map((c) => `<a href="${href(c.at)}" data-start="${esc(c.id)}"><i class="dot" data-sev="${c.severity}"></i><span>${esc(c.title)}</span><em>${esc(c.at && P.byId.get(c.at) ? (P.byId.get(c.at).category === "invariant" ? "重放反例" : P.byId.get(c.at).name) : "")} ›</em></a>`).join("") || "<p>没有发现需要处理的问题。</p>"}</div></section>`;
+  const run = `<section class="block"><h2>可以运行的功能</h2><div class="list">${h.runnable.map((m) => `<a href="${href(m.id, "behaviour")}"><span>${esc(m.name)}</span><em>仿真 ›</em></a>`).join("") || "<p>还没有带状态和动作的模型。把一块功能的状态、动作和前提采集进图谱后，这里就能点着走。</p>"}</div></section>`;
+  const others = h.others.length ? `<section class="block"><h2>还有这些对象<small>点一下在搜索里列出</small></h2><div class="chips">${h.others.map((o) => `<button data-find="${esc(o.name)}">${esc(o.name)} ${o.n}</button>`).join("")}</div></section>` : "";
+  return `<div class="scroll"><div class="home">${change}${numbers}${map}<div class="two">${start}${run}</div>${others}</div></div>`;
+}
+function modelPrompt(id) {
+  const e = P.byId.get(id);
+  const why = e.kind === "machine" ? `（现在不能仿真的原因：${Atlas.simulator(P.graph, id).reason}）` : "";
+  return `请阅读 ${P.graph.meta.project} 项目里「${e.name}」（${evidenceText(e.source)}）的代码，把它的行为采集成 Atlas 图谱里可以仿真的模型${why}：\n\n1. 状态机 machine，以及它的状态 state（标出 attrs.initial 和 attrs.final）和事件 event。\n2. 每个动作写成 transition 关系：attrs.event、前提条件 attrs.guard、对变量的修改 attrs.effect。\n3. 在状态机上用 attrs.vars 声明用到的变量（有限取值和初值）。\n4. 从测试断言、注释或文档里读出它必须满足的规则，写进 invariants。\n\n每一条都要带出处（文件和行号），标明是读到的还是推断的；写不出出处的不要写。写法见技能包 reference/graph.md 的“规则”一节，写完重新运行 atlas.cjs。`;
+}
+function renderStage() {
+  stopRun();
+  const id = S.object;
+  const item = id ? P.byId.get(id) : null;
+  const all = Atlas.lenses(P.graph, id);
+  const lens = all.find((l) => l.id === S.lens) || all.find((l) => l.default);
+  S.lens = lens.id;
+  const view = lens.views.find((v) => v.id === S.view) || lens.views[0] || null;
+  S.view = view ? view.id : null;
+  V.title = item ? item.name : P.graph.meta.project;
+  V.selected = null; V.pathLen = 0; V.sim = null; V.diagram = null; V.on = false;
+  let targets;
+  let result = null;
+  if (lens.id === "overview") targets = id ? Atlas.objectScope(P.graph, id) : null;
+  else {
+    result = Atlas.projectObject(P.graph, id, view.id);
+    V.diagram = result.diagram; V.on = true;
+    targets = new Set(result.targets);
+    // The model behind a state diagram can be run by hand.
+    const sim = result.machine && V.diagram.kind === "graph" ? Atlas.simulator(P.graph, result.machine) : null;
+    V.sim = sim && sim.ok ? sim : null;
+  }
+  const isRule = item && item.category === "invariant", isParadigm = item && item.category === "paradigm";
+  const owner = (c) => (c.partOf ? P.claims.find((x) => x.id === c.partOf) : c);
+  const related = (c) => (isRule ? c.id === item.id : isParadigm ? (owner(c) || {}).paradigm === item.id : !targets || c.targets.some((t) => targets.has(t)));
+  V.issues = P.open.filter(related);
+  V.passed = P.claims.filter((c) => c.status === "proved" && related(c));
+  ctx = { marks: buildMarks(V.issues.filter((c) => c.severity !== "info")), active: null, now: V.sim ? V.sim.current().state : null };
+
+  const ancestors = [];
+  const seen = new Set();
+  for (let up = item && (item.parent || item.scope); up && !seen.has(up); ) { seen.add(up); const e = P.byId.get(up); if (!e) break; ancestors.unshift(e); up = e.parent; }
+  const crumb = SOLO ? esc(P.graph.meta.project) : `<a href="${href(null)}">${esc(P.graph.meta.project)}</a>${ancestors.map((x) => ` / <a href="${href(x.id)}">${esc(x.name)}</a>`).join("")}`;
+  const def = isParadigm ? Atlas.PARADIGMS[item.paradigm] : null;
+  const where = item
+    ? `${def ? `${esc(def.summary)}<br>` : ""}<span class="mono">${esc(evidenceText(item.source))}</span> · ${item.origin === "observed" ? "代码中读到" : "推断"}`
+    : `${esc(P.graph.meta.description || "")}${P.graph.meta.synthetic ? " · 虚构示例" : ""}`;
+  const modelless = item && item.category === "entity" && ["machine", "function", "module", "domain"].includes(item.kind) && !(item.kind === "machine" && Atlas.simulator(P.graph, item.id).ok);
+  const d = V.diagram;
+  const sub = lens.id === "overview" ? "" : `${lens.views.length > 1 ? `<nav class="views" aria-label="视角">${lens.views.map((v) => `<a href="${href(id, lens.id, v.id)}"${v.id === view.id ? ' aria-current="page"' : ""}>${esc(v.name)}</a>`).join("")}</nav>` : `<span>${esc(view.name)}</span>`}${d.note ? `<span>${esc(d.note)}</span>` : ""}${d.nodes && d.nodes.some((x) => x.external) ? "<span>虚线边框是边界外的对象</span>" : ""}<span class="spacer"></span>${modelless ? `<button class="linkish" data-model="${esc(item.id)}" title="这块功能还没有可仿真的模型。复制一段说明，让编程助手把它的状态和动作采集进图谱。">还不能仿真 · 复制采集说明</button>` : ""}`;
+  document.getElementById("stage").innerHTML = `<header class="head"><div class="title"><div class="crumb">${crumb}</div><h1>${esc(V.title)}<span class="kind">${item ? esc(kindName(item)) : "项目全景"}</span></h1><p class="where">${where}</p></div>
+    ${all.length > 1 ? `<nav class="lenses" aria-label="镜头">${all.map((l) => `<a href="${href(id, l.id)}"${l.id === lens.id ? ' aria-current="page"' : ""}>${l.name}</a>`).join("")}</nav>` : ""}</header>
+    ${lens.id === "overview" ? panorama(id) : `<div class="sub">${sub}</div><div class="canvas" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span><span class="help"> · 滚轮缩放，拖动平移，双击复位</span></div></div><div class="replay" id="replay" aria-label="仿真"></div>`}`;
+  document.getElementById("os").dataset.drawer = "";
+  if (lens.id !== "overview") { drawDiagram(); drawSim(); initCanvas(); }
+  drawIssues();
+  if (isRule && V.issues[0] && V.issues[0].counterexample) select(V.issues[0].id, false);
+  else if (isRule && (V.issues[0] || V.passed[0])) { V.selected = (V.issues[0] || V.passed[0]).id; drawIssues(); }
+}
+
+/* ---------- conclusions ---------- */
+const evidenceText = (e) => e.note || (e.line ? `${e.file}:${e.line}` : e.file);
+const boolText = (v) => (v === true ? "是" : v === false ? "否" : String(v));
+const TAG = { inferred: "仅推断", unchecked: "未检查" };
+const tagOf = (c) => (c.status === "refuted" ? (c.rule ? "有反例" : "") : c.status === "proved" ? "" : TAG[c.status] || "");
+const anyClaim = (id) => V.issues.find((i) => i.id === id) || V.passed.find((i) => i.id === id);
 /* Detector findings that are instances of a paradigm rule are listed under that rule, when it is in view. */
 const partsOf = (i) => (i.parts || []).map((id) => V.issues.find((x) => x.id === id)).filter(Boolean);
 const isNested = (i) => !!i.partOf && V.issues.some((x) => x.id === i.partOf);
-function drawIssues() {
-  // Counterexamples and critical findings first; everything else stays one click away.
-  const top = V.issues.filter((i) => !isNested(i));
-  const main = top.filter((i) => i.severity === "critical" || ((i.rule || i.paradigm) && i.status === "refuted"));
-  const rest = top.filter((i) => !main.includes(i));
-  const holds = (list) => list.some((i) => i.id === V.selected || partsOf(i).some((x) => x.id === V.selected));
-  const fold = (list, label, open) => (list.length ? `<details class="more"${open || holds(list) || (!main.length && list === rest) ? " open" : ""}><summary>${label} · ${list.length}</summary>${list.map(issueCard).join("")}</details>` : "");
-  document.getElementById("issues").innerHTML = (main.map(issueCard).join("") + fold(rest, "警告、提示与推断") + fold(V.passed, "已通过检查", !top.length)) || `<p class="empty">当前范围没有规则，也没有已记录的问题。</p>`;
+function issueCard(i) {
+  const open = i.id === V.selected;
+  const steps = i.counterexample || [];
+  const nested = partsOf(i);
+  const tag = tagOf(i);
+  const at = Atlas.locate(P.graph, i);
+  const elsewhere = at && at !== S.object && P.byId.has(at) && !(V.on && i.targets.some((t) => document.querySelector(`#inner [data-el="${CSS.escape(t)}"]`)));
+  return `<div class="issue${open ? " open" : ""}" data-sev="${i.severity || ""}" data-status="${i.status}" data-issue="${esc(i.id)}">
+    <button class="issue-head" aria-expanded="${open}"><i class="dot"></i><span class="ttl">${esc(i.title)}</span>${tag ? `<span class="status" data-status="${i.status}">${tag}</span>` : "<span></span>"}</button>
+    ${open ? `<dl class="detail">${i.rule ? `<dt>规则 · ${esc(i.kindName)}</dt><dd class="expr">${esc(i.expr || "（由状态机的终态定义）")}</dd>` : ""}<dt>${i.status === "proved" ? "检查结果" : i.rule || i.paradigm ? "结果" : "为什么是问题"}</dt><dd>${esc(i.why)}</dd>${i.hits && i.hits.length && !nested.length ? `<dt>不符合之处 · ${i.hits.length}</dt><dd><ul>${i.hits.map((h) => `<li>${esc(h.text)}${h.source && h.source.file ? ` <span class="loc">${esc(evidenceText(h.source))}</span>` : ""}</li>`).join("")}</ul></dd>` : ""}${steps.length ? `<dt>反例 · ${steps.length - 1} 步</dt><dd><ol>${steps.map((st) => `<li>${st.label ? `${esc(st.label)} → ` : ""}${esc(st.name)}</li>`).join("")}</ol></dd>` : ""}<dt>${i.paradigm ? "角色声明的出处" : "出处"}${i.origin === "inferred" ? " · 推断" : ""}${i.auto && !i.rule ? " · 检测器算出" : ""}</dt>${(i.evidence || []).map((e) => `<dd class="loc">${esc(evidenceText(e))}</dd>`).join("") || `<dd class="muted">图谱里没有记录出处</dd>`}${i.fix ? `<dt>建议修法</dt><dd>${esc(i.fix)}</dd>` : ""}<div class="actions">${i.fix ? `<button class="btn main" data-copy="${esc(i.id)}">复制给 AI 去修</button>` : ""}${elsewhere ? `<a class="btn" href="${href(at)}">${P.byId.get(at).category === "invariant" ? "在状态图上重放" : `打开 ${esc(P.byId.get(at).name)}`}</a>` : ""}</div></dl>` : ""}
+    ${nested.length ? `<details class="parts"${nested.some((x) => x.id === V.selected) ? " open" : ""}><summary>具体 ${nested.length} 处</summary>${nested.map(issueCard).join("")}</details>` : ""}
+  </div>`;
 }
-const anyClaim = (id) => V.issues.find((i) => i.id === id) || V.passed.find((i) => i.id === id);
+const ONLY = { rules: ["规则", (c) => !!c.rule], paradigms: ["范式对齐", (c) => !!c.paradigm || !!c.partOf], issues: ["问题", (c) => !c.rule && !c.paradigm && !c.partOf] };
+function drawIssues() {
+  const keep = S.only ? ONLY[S.only][1] : () => true;
+  const top = V.issues.filter((i) => !isNested(i) && keep(i));
+  const passed = V.passed.filter(keep);
+  const holds = (list) => list.some((i) => i.id === V.selected || partsOf(i).some((x) => x.id === V.selected));
+  // Within a section: one group per paradigm, then rules, then everything else; long groups fold after six.
+  const groups = (list) => {
+    const out = [];
+    const add = (label, link, items) => { if (items.length) out.push({ label, link, items }); };
+    for (const pid of [...new Set(list.filter((c) => c.paradigm).map((c) => c.paradigm))]) add(list.find((c) => c.paradigm === pid).paradigmName, pid === S.object ? null : pid, list.filter((c) => c.paradigm === pid));
+    add("规则", null, list.filter((c) => c.rule));
+    add("问题", null, list.filter((c) => !c.rule && !c.paradigm));
+    return out.map((g) => {
+      const head = g.items.slice(0, 6), tail = g.items.slice(6);
+      return `${out.length > 1 || g.link ? `<div class="grp"><span>${esc(g.label)}</span>${g.link ? `<a href="${href(g.link)}">打开 ›</a>` : ""}</div>` : ""}${head.map(issueCard).join("")}${tail.length ? `<details class="more"${holds(tail) ? " open" : ""}><summary>其余 ${tail.length} 条</summary>${tail.map(issueCard).join("")}</details>` : ""}`;
+    }).join("");
+  };
+  const bad = top.filter((c) => c.status === "refuted" || c.status === "inferred"), unknown = top.filter((c) => c.status === "unchecked");
+  const sect = (tone, label, list, open) => (list.length ? `<details class="sect" data-tone="${tone}"${open || holds(list) ? " open" : ""}><summary><i class="dot"></i>${label}<b>${list.length}</b></summary>${groups(list)}</details>` : "");
+  const item = S.object ? P.byId.get(S.object) : null;
+  document.getElementById("claims").innerHTML = `<div class="claims-head"><h2>结论<small>${esc(item ? item.name : "整个项目")}</small></h2>${S.only ? `<button class="only" data-only="${S.only}" title="取消筛选">只看${ONLY[S.only][0]} ×</button>` : ""}</div>
+    <div id="issues">${sect("bad", "有违反", bad, true) + sect("unknown", "未检查", unknown, !bad.length) + sect("good", "已通过", passed, !bad.length && !unknown.length) || `<p class="empty">${S.only ? "这个筛选下没有结论。" : "这里没有规则，也没有已记录的问题。"}</p>`}</div>`;
+  const toggle = document.querySelector(".claims-toggle");
+  if (toggle) toggle.textContent = `结论 ${bad.length}`;
+}
 /* ---------- selection and simulation ---------- */
 /* The states and transitions walked so far; nothing is dimmed before the first step. */
 function simTrail() {
@@ -727,6 +847,7 @@ function toggleRun() {
 }
 function drawSim() {
   const bar = document.getElementById("replay");
+  if (!bar) return;
   bar.classList.toggle("on", !!V.sim);
   if (!V.sim) { bar.innerHTML = ""; return; }
   const steps = V.sim.history(), i = steps.length - 1, ahead = V.sim.ahead();
@@ -756,7 +877,7 @@ function applyView(animate) {
 function fit(animate) {
   const c = document.getElementById("canvas");
   // Never start so small that labels are unreadable; a diagram that overflows starts at its top-left.
-  const k = clamp(Math.min((c.clientWidth - 40) / V.size.w, (c.clientHeight - 40) / V.size.h), currentObject ? 0.55 : 0.3, 1.25);
+  const k = clamp(Math.min((c.clientWidth - 40) / V.size.w, (c.clientHeight - 40) / V.size.h), 0.8, 1.25);
   V.view = { k, x: Math.max(24, (c.clientWidth - V.size.w * k) / 2), y: Math.max(24, (c.clientHeight - V.size.h * k) / 2) };
   applyView(animate);
 }
@@ -767,6 +888,7 @@ function zoomAt(px, py, factor) {
 }
 function focusOn(targets) {
   const c = document.getElementById("canvas");
+  if (!c) return;
   let t = null;
   for (const id of targets) { t = c.querySelector(`[data-el="${CSS.escape(id)}"]`); if (t) break; }
   if (!t) return;
@@ -832,13 +954,6 @@ function initCanvas() {
     if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g.dataset.pick); }
   });
 }
-function pick(elId) {
-  if (P.graph.entities.some((e) => e.id === elId) && elId !== currentObject) { location.hash = objectHref(elId); return; }
-  const issue = V.issues.find((i) => i.targets.includes(elId));
-  if (issue) select(issue.id, false);
-}
-
-/* ---------- panel clicks, copy, drop-in graph, routing ---------- */
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg;
@@ -863,41 +978,58 @@ async function copyText(text) {
   }
 }
 const fixPrompt = (issue) => `请修复 ${P.graph.meta.project} 项目中的这个${SEVL[issue.severity] || ""}问题（来自「${V.title}」）：\n\n${issue.rule ? `应当成立的规则：${issue.title}${issue.expr ? `（${issue.expr}）` : ""}` : issue.paradigm ? `${issue.paradigmName}要求：${issue.title}` : `问题：${issue.title}`}\n原因：${issue.why}${issue.hits && issue.hits.length ? `\n不符合之处：\n${issue.hits.map((h) => `- ${h.text}${h.source && h.source.file ? `（${evidenceText(h.source)}）` : ""}`).join("\n")}` : ""}${issue.counterexample ? `\n反例路径：${issue.counterexample.map((st) => `${st.label ? st.label + " → " : ""}${st.name} ${JSON.stringify(st.vars)}`).join("；")}` : ""}\n出处：${(issue.evidence || []).map(evidenceText).join("；") || "未记录"}\n建议修法：${issue.fix}\n\n请先确认问题存在，再做最小改动修复，并补一条能防止它再次出现的测试。`;
-function modelPrompt(id) {
-  const e = P.graph.entities.find((x) => x.id === id);
-  const why = e.kind === "machine" ? `（现在不能仿真的原因：${Atlas.simulator(P.graph, id).reason}）` : "";
-  return `请阅读 ${P.graph.meta.project} 项目里「${e.name}」（${evidenceText(e.source)}）的代码，把它的行为采集成 Atlas 图谱里可以仿真的模型${why}：\n\n1. 状态机 machine，以及它的状态 state（标出 attrs.initial 和 attrs.final）和事件 event。\n2. 每个动作写成 transition 关系：attrs.event、前提条件 attrs.guard、对变量的修改 attrs.effect。\n3. 在状态机上用 attrs.vars 声明用到的变量（有限取值和初值）。\n4. 从测试断言、注释或文档里读出它必须满足的规则，写进 invariants。\n\n每一条都要带出处（文件和行号），标明是读到的还是推断的；写不出出处的不要写。写法见技能包 reference/graph.md 的“规则”一节，写完运行 merge.cjs 和 validate.cjs。`;
+function pick(elId) {
+  if (P.byId.has(elId) && P.byId.get(elId).category === "entity" && elId !== S.object) { location.hash = href(elId); return; }
+  const issue = V.issues.find((i) => i.targets.includes(elId));
+  if (issue) select(issue.id, false);
+}
+
+/* ---------- clicks, keys, drop-in graph, routing ---------- */
+function setDrawer(name) {
+  const os = document.getElementById("os");
+  os.dataset.drawer = os.dataset.drawer === name ? "" : name;
+}
+function setPop(open) {
+  const pop = document.getElementById("tiers-pop");
+  if (!pop) return;
+  pop.hidden = !open;
+  document.getElementById("tiers").setAttribute("aria-expanded", String(open));
 }
 app.addEventListener("click", async (e) => {
-  if (e.target.closest('.directory-open')) { document.querySelector('.side').classList.toggle('mobile-open'); return; }
-  if (e.target.closest('.directory-close')) { document.querySelector('.side').classList.remove('mobile-open'); return; }
-  if (e.target.closest('[data-object], #project-root')) document.querySelector('.side').classList.remove('mobile-open');
+  if (!e.target.closest("#tiers, #tiers-pop")) setPop(false);
+  if (!e.target.closest(".search")) closeSearch();
+  if (e.target.closest("#tiers")) { setPop(document.getElementById("tiers-pop").hidden); return; }
+  const drawer = e.target.closest("[data-drawer]:not(#os)");
+  if (drawer) { setDrawer(drawer.dataset.drawer); return; }
+  if (e.target.closest(".results a")) { document.getElementById("search").value = ""; closeSearch(); return; }
+  const find = e.target.closest("[data-find]");
+  if (find) { const box = document.getElementById("search"); box.value = find.dataset.find; searchResults(box.value); box.focus(); return; }
+  const only = e.target.closest("[data-only]");
+  if (only) { S.only = S.only === only.dataset.only ? null : only.dataset.only; document.querySelectorAll(".num").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.only === S.only))); drawIssues(); if (S.only && window.matchMedia("(max-width: 760px)").matches) document.getElementById("os").dataset.drawer = "claims"; return; }
   const copy = e.target.closest("[data-copy]");
-  if (copy) {
-    const issue = anyClaim(copy.dataset.copy);
-    toast((await copyText(fixPrompt(issue))) ? "已复制，可以直接粘贴给 AI" : "复制失败，请手动选择文字复制");
-    return;
-  }
+  if (copy) { toast((await copyText(fixPrompt(anyClaim(copy.dataset.copy)))) ? "已复制，可以直接粘贴给 AI" : "复制失败，请手动选择文字复制"); return; }
   const act = e.target.closest("[data-act]");
   if (act) { stopRun(); simDo("act", act.dataset.act); return; }
   const sim = e.target.closest("[data-sim]");
   if (sim) { if (sim.dataset.sim === "run") toggleRun(); else { stopRun(); simDo(sim.dataset.sim); } return; }
   const model = e.target.closest("[data-model]");
-  if (model) {
-    toast((await copyText(modelPrompt(model.dataset.model))) ? "已复制，粘贴给编程助手即可" : "复制失败，请手动选择文字复制");
-    return;
-  }
+  if (model) { toast((await copyText(modelPrompt(model.dataset.model))) ? "已复制，粘贴给编程助手即可" : "复制失败，请手动选择文字复制"); return; }
   const head = e.target.closest(".issue-head");
-  if (head) {
-    const id = head.parentElement.dataset.issue;
-    select(V.selected === id ? null : id, true);
-  }
+  if (head) { const id = head.parentElement.dataset.issue; select(V.selected === id ? null : id, true); }
 });
 app.addEventListener("change", (e) => { if (e.target.id === "project") location.hash = `#/p/${e.target.value}`; });
-app.addEventListener("input", (e) => { if (e.target.id === "directory-search") { D.query = e.target.value; document.getElementById("directory-list").innerHTML = directoryContents(); syncDirectory(); } });
+app.addEventListener("input", (e) => { if (e.target.id === "search") searchResults(e.target.value); });
+app.addEventListener("focusin", (e) => { if (e.target.id === "search" && e.target.value) searchResults(e.target.value); });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && V.on && V.selected) select(null, false);
-  if (V.sim && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); stopRun(); simDo(e.key === "ArrowRight" ? "forward" : "back"); }
+  const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if (e.target.id === "search") {
+    if (e.key === "Enter") { const first = document.querySelector("#results a"); if (first) { location.hash = first.getAttribute("href"); e.target.value = ""; closeSearch(); e.target.blur(); } }
+    if (e.key === "Escape") { e.target.value = ""; closeSearch(); e.target.blur(); }
+    return;
+  }
+  if (e.key === "/" && !typing && !SOLO) { e.preventDefault(); document.getElementById("search").focus(); return; }
+  if (e.key === "Escape") { setPop(false); const os = document.getElementById("os"); if (os.dataset.drawer) os.dataset.drawer = ""; else if (V.selected) select(null, false); }
+  if (V.sim && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !typing) { e.preventDefault(); stopRun(); simDo(e.key === "ArrowRight" ? "forward" : "back"); }
 });
 
 function loadGraphText(text) {
@@ -906,6 +1038,7 @@ function loadGraphText(text) {
   const check = Atlas.validate(graph);
   if (check.errors.length) return toast(`图谱不合格（${check.errors.length} 处）：${check.errors[0]}`);
   GRAPHS.push(graph);
+  S.shell = -1;
   location.hash = `#/p/${GRAPHS.length - 1}`;
   toast(`已载入 ${graph.meta.project}`);
 }
@@ -923,12 +1056,22 @@ window.addEventListener("drop", async (e) => {
   if (file) loadGraphText(await file.text());
 });
 
+const LENS_IDS = ["overview", "structure", "behaviour"];
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const i = parts[0] === "p" && GRAPHS[+parts[1]] ? +parts[1] : 0;
   useProject(i);
   const [kind, a, b, c] = parts.slice(2);
-  renderObject(kind === "o" ? a : SOLO, kind === "o" ? b : null);
+  const wanted = kind === "o" ? a : SOLO;
+  S.object = wanted && P.byId.has(wanted) ? wanted : null;
+  let lens = kind === "o" ? b : kind === "home" ? a : null, view = kind === "o" ? c : kind === "home" ? b : null;
+  // Links from before the lenses named a view directly.
+  if (lens && !LENS_IDS.includes(lens)) { view = lens; lens = (Atlas.lenses(P.graph, S.object).find((l) => l.views.some((v) => v.id === view)) || {}).id || null; }
+  S.lens = lens;
+  S.view = view || null;
+  shell();
+  renderStage();
+  syncTree();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

@@ -56,7 +56,7 @@
    },
    "source": {
     "file": "scripts/merge.cjs",
-    "line": 34
+    "line": 40
    },
    "origin": "observed"
   },
@@ -170,13 +170,35 @@
    "to": "data:graph",
    "source": {
     "file": "scripts/merge.cjs",
-    "line": 27
+    "line": 33
    },
    "origin": "observed",
    "attrs": {
     "validated": true,
     "overwrite": "reported"
    }
+  },
+  {
+   "id": "r:merge<graph",
+   "kind": "reads",
+   "from": "file:scripts/merge.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/merge.cjs",
+    "line": 29
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "r:query<graph",
+   "kind": "reads",
+   "from": "file:scripts/query.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/query.cjs",
+    "line": 18
+   },
+   "origin": "observed"
   },
   {
    "id": "r:validate<graph",
@@ -277,7 +299,8 @@
      "file:scripts/simulate.cjs",
      "data:sim",
      "file:scripts/export-tla.cjs",
-     "data:tla"
+     "data:tla",
+     "file:scripts/query.cjs"
     ]
    },
    "source": {

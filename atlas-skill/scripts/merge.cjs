@@ -3,7 +3,8 @@
  * Bronze to silver: merge graph fragments into one graph, and write it only if it passes validation.
  * Later files are laid over earlier ones, so the agent's file can add a layer or a note to something
  * the scripts collected; values a script measured stay as measured, and attempts to change them are reported.
- * The result records which fragments it was built from (meta.inputs).
+ * The result records which fragments it was built from (meta.inputs) and, when the output file already
+ * holds an earlier graph of the same project, what that one concluded (meta.previous).
  *
  *   node merge.cjs atlas.collected.json atlas.agent.json -o atlas.graph.json
  */
@@ -23,6 +24,11 @@ const graph = Atlas.mergeParts(inputs.map((file) => {
   return { name: path.basename(file), digest: crypto.createHash("sha256").update(text).digest("hex").slice(0, 12), graph: JSON.parse(text) };
 }));
 graph.meta.generatedAt = graph.meta.generatedAt || new Date().toISOString().slice(0, 10);
+// Remember what the previous run concluded, so the next page and `atlas.cjs --check` can say what changed.
+try {
+  const old = JSON.parse(fs.readFileSync(out, "utf8"));
+  if (old.meta.project === graph.meta.project && !Atlas.validate(old).errors.length) graph.meta.previous = Atlas.snapshot(old);
+} catch (_) { /* first run, or the old file is unusable: nothing to compare with */ }
 
 const { errors } = Atlas.validate(graph);
 if (errors.length) {

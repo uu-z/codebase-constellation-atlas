@@ -35,3 +35,9 @@ Paradigm alignment and simulation:
 - [x] Atlas collected on itself as third example; zustand re-run through the pipeline
 - [x] Simulator in the core, simulation bar replacing the replay bar, `simulate.cjs` standalone export
 - [x] Tests, docs, schema /3, rebuilt page, browser verification
+
+Medallion + panoramic projection OS (product layer rebuild):
+- [x] Core: `tree`, `lenses`, `home`, `lineage`, `describe`, `impact`, `snapshot`, `diff` with tests
+- [x] Page rewrite: top bar with bronze/silver/gold status, object tree, three lenses, conclusions in three sections, panorama home, light/dark, phone drawers
+- [x] `atlas.cjs` launcher, `query.cjs`, previous-snapshot diff written by merge
+- [x] Docs by the four layers, rebuilt page, standalone prototype and skill zip, browser checks

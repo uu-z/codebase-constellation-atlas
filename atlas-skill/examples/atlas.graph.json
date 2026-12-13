@@ -2,24 +2,68 @@
  "meta": {
   "schema": "atlas.graph/3",
   "historyDays": 365,
-  "commit": "72308334e3ec37bd83d6748fea3696a145b0353d",
+  "commit": "73706b02a6a170930c19770d4d6c6b64c3f64efc",
+  "dirty": true,
   "project": "atlas-skill",
   "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构",
   "inputs": [
    {
     "file": "atlas.collected.json",
     "by": "collect.cjs",
-    "items": 21,
-    "digest": "ae11868bfbbb"
+    "items": 25,
+    "digest": "a0ed10b3b256"
    },
    {
     "file": "atlas.agent.json",
     "by": "agent",
-    "items": 18,
-    "digest": "736360f2a794"
+    "items": 20,
+    "digest": "de7cb2973207"
    }
   ],
-  "generatedAt": "2026-12-13"
+  "generatedAt": "2026-12-13",
+  "previous": {
+   "generatedAt": "2026-12-13",
+   "commit": "73706b02a6a170930c19770d4d6c6b64c3f64efc",
+   "entities": 18,
+   "relations": 26,
+   "claims": {
+    "auto:hotspot:file:lib/core.cjs": {
+     "status": "refuted",
+     "severity": "critical",
+     "title": "lib/core.cjs：又复杂又常改"
+    },
+    "pd:medallion:forward": {
+     "status": "proved",
+     "severity": null,
+     "title": "数据只往下游流：铜 → 银 → 金"
+    },
+    "pd:medallion:no-skip": {
+     "status": "proved",
+     "severity": null,
+     "title": "金层只从银层取数，不直接碰铜层"
+    },
+    "pd:medallion:gate": {
+     "status": "proved",
+     "severity": null,
+     "title": "进入银层的数据都先过校验"
+    },
+    "pd:medallion:lineage": {
+     "status": "proved",
+     "severity": null,
+     "title": "银层和金层的产物都记得自己从哪来"
+    },
+    "pd:medallion:no-drop": {
+     "status": "proved",
+     "severity": null,
+     "title": "银层不丢数据：上游有的每一类都接住"
+    },
+    "pd:medallion:no-overwrite": {
+     "status": "proved",
+     "severity": null,
+     "title": "银层不无声改写铜层的实测值"
+    }
+   }
+  }
  },
  "layers": [],
  "entities": [
@@ -28,7 +72,7 @@
    "kind": "module",
    "name": "lib",
    "metrics": {
-    "loc": 1718,
+    "loc": 1994,
     "files": 1
    },
    "source": {
@@ -41,8 +85,8 @@
    "kind": "module",
    "name": "scripts",
    "metrics": {
-    "loc": 368,
-    "files": 7
+    "loc": 490,
+    "files": 9
    },
    "attrs": {
     "auxiliary": true
@@ -58,8 +102,8 @@
    "name": "lib/core.cjs",
    "parent": "mod:lib",
    "metrics": {
-    "loc": 1718,
-    "complexity": 1095,
+    "loc": 1994,
+    "complexity": 1307,
     "churn": 4,
     "authors": 1
    },
@@ -68,6 +112,23 @@
    },
    "source": {
     "file": "lib/core.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "file:scripts/atlas.cjs",
+   "kind": "file",
+   "name": "scripts/atlas.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 65,
+    "complexity": 24
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/atlas.cjs"
    },
    "origin": "observed"
   },
@@ -134,8 +195,8 @@
    "name": "scripts/merge.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 33,
-    "complexity": 11,
+    "loc": 39,
+    "complexity": 14,
     "churn": 2,
     "authors": 1
    },
@@ -167,6 +228,23 @@
    "origin": "observed"
   },
   {
+   "id": "file:scripts/query.cjs",
+   "kind": "file",
+   "name": "scripts/query.cjs",
+   "parent": "mod:scripts",
+   "metrics": {
+    "loc": 57,
+    "complexity": 38
+   },
+   "attrs": {
+    "lang": "cjs"
+   },
+   "source": {
+    "file": "scripts/query.cjs"
+   },
+   "origin": "observed"
+  },
+  {
    "id": "file:scripts/simulate.cjs",
    "kind": "file",
    "name": "scripts/simulate.cjs",
@@ -191,8 +269,8 @@
    "name": "scripts/validate.cjs",
    "parent": "mod:scripts",
    "metrics": {
-    "loc": 66,
-    "complexity": 31,
+    "loc": 60,
+    "complexity": 27,
     "churn": 3,
     "authors": 1
    },
@@ -256,7 +334,7 @@
    },
    "source": {
     "file": "scripts/merge.cjs",
-    "line": 34
+    "line": 40
    },
    "origin": "observed"
   },
@@ -305,6 +383,17 @@
  ],
  "relations": [
   {
+   "id": "imp:scripts/atlas.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/atlas.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/atlas.cjs",
+    "line": 15
+   },
+   "origin": "observed"
+  },
+  {
    "id": "imp:scripts/build.cjs>lib/core.cjs",
    "kind": "depends",
    "from": "file:scripts/build.cjs",
@@ -344,7 +433,18 @@
    "to": "file:lib/core.cjs",
    "source": {
     "file": "scripts/merge.cjs",
-    "line": 13
+    "line": 14
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "imp:scripts/query.cjs>lib/core.cjs",
+   "kind": "depends",
+   "from": "file:scripts/query.cjs",
+   "to": "file:lib/core.cjs",
+   "source": {
+    "file": "scripts/query.cjs",
+    "line": 9
    },
    "origin": "observed"
   },
@@ -387,11 +487,11 @@
    "from": "mod:scripts",
    "to": "mod:lib",
    "attrs": {
-    "count": 5
+    "count": 7
    },
    "source": {
-    "file": "scripts/build.cjs",
-    "line": 4
+    "file": "scripts/atlas.cjs",
+    "line": 15
    },
    "origin": "observed"
   },
@@ -506,13 +606,35 @@
    "to": "data:graph",
    "source": {
     "file": "scripts/merge.cjs",
-    "line": 27
+    "line": 33
    },
    "origin": "observed",
    "attrs": {
     "validated": true,
     "overwrite": "reported"
    }
+  },
+  {
+   "id": "r:merge<graph",
+   "kind": "reads",
+   "from": "file:scripts/merge.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/merge.cjs",
+    "line": 29
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "r:query<graph",
+   "kind": "reads",
+   "from": "file:scripts/query.cjs",
+   "to": "data:graph",
+   "source": {
+    "file": "scripts/query.cjs",
+    "line": 18
+   },
+   "origin": "observed"
   },
   {
    "id": "r:validate<graph",
@@ -616,7 +738,8 @@
      "file:scripts/simulate.cjs",
      "data:sim",
      "file:scripts/export-tla.cjs",
-     "data:tla"
+     "data:tla",
+     "file:scripts/query.cjs"
     ]
    },
    "source": {

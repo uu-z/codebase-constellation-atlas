@@ -1,12 +1,23 @@
 ---
 name: atlas
-description: 把一个代码仓库采集成一份固定结构的图谱（实体、关系、轨迹、规则表、规则、范式、发现），再投影成可交互的离线 HTML 图集：用图发现架构、性能、逻辑、状态机等问题，对照最佳范式逐条检查，并把一块功能编译成可以点着走的仿真原型。当用户说“用图看懂这个项目”“画出架构/依赖/状态机/调用链”“帮我找架构或逻辑问题”“对照某个架构范式检查”“给这块功能做个仿真原型”“生成 Atlas”时使用。
+description: 把一个代码仓库采集成一份固定结构的图谱（实体、关系、轨迹、规则表、规则、范式、发现），它是项目的全景投影：一份图谱是唯一事实，页面、规则检查、范式对齐、仿真原型和给编程助手的查询都是它的投影。用它发现架构、性能、逻辑、状态机等问题，改代码前查影响面，改完后对比有没有新增违反。当用户说“用图看懂这个项目”“画出架构/依赖/状态机/调用链”“帮我找架构或逻辑问题”“对照某个架构范式检查”“给这块功能做个仿真原型”“改这里会影响谁”“生成 Atlas”时使用。
 ---
 
-# Atlas：采集 → 统一图谱 → 任意投影
+# Atlas：项目的全景投影
 
-你要产出两样东西：`atlas.graph.json`（图谱）和 `atlas.html`（离线图集）。
-图谱是唯一的事实来源，图只是它的投影，所以**不要直接画图，只管把图谱填对**。
+一个项目只有一份事实：`atlas.graph.json`（图谱）。页面、规则结果、范式对齐、仿真原型、对你的回答，都是它的投影。
+所以**不要直接画图，也不要手改结论，只管把图谱填对**。
+
+## 四层
+
+| 层 | 是什么 | 在哪 |
+| --- | --- | --- |
+| 驱动 | 把项目变成事实：脚本数得出来的，和你读代码写下的 | `scripts/collect.cjs`、你写的 `atlas.agent.json` |
+| 内核 | 一份图谱，以及对它的校验、检测、穷举检查、范式检查、投影 | `lib/core.cjs`、`scripts/merge.cjs`、`scripts/validate.cjs` |
+| 应用 | 从图谱得到的东西：图、规则与范式结论、仿真原型、查询回答、TLA+ | `scripts/build.cjs`、`simulate.cjs`、`query.cjs`、`export-tla.cjs` |
+| 桌面 | 人看的入口：全景首页、对象树、概览 / 结构 / 行为三个镜头、结论栏 | `atlas.html` |
+
+新需求先想清楚落在哪一层。四层都放不进去的东西不属于 Atlas。
 
 ## 三条不能破的规矩
 
@@ -18,13 +29,13 @@ description: 把一个代码仓库采集成一份固定结构的图谱（实体�
 
 ## 三层：铜、银、金
 
-Atlas 自己按奖牌架构组织，数据只往一个方向流：
+四层说的是东西放在哪，三层说的是数据怎么流。Atlas 自己按奖牌架构组织，数据只往一个方向流：
 
 | 层 | 是什么 | 谁写 | 规矩 |
 | --- | --- | --- | --- |
 | 铜 · 原始采集 | `atlas.collected.json`、`atlas.agent.json` | `collect.cjs`、你 | 只追加事实，不互相改写 |
 | 银 · 校验统一 | `atlas.graph.json` | `merge.cjs`（合并并校验）、`validate.cjs`（报告） | 不合格就不写；记录由哪些片段生成；脚本实测的值不被后来的片段无声改掉 |
-| 金 · 给人看的结论 | `atlas.html`、仿真原型、TLA+ | `build.cjs`、`simulate.cjs`、`export-tla.cjs` | 只读银层，不直接读铜层，也不写回银层 |
+| 金 · 给人看的结论 | `atlas.html`、仿真原型、TLA+、查询回答 | `build.cjs`、`simulate.cjs`、`export-tla.cjs`、`query.cjs` | 只读银层，不直接读铜层，也不写回银层 |
 
 想改结论，就回到铜层改片段再重新合并，不要手改 `atlas.graph.json` 或 `atlas.html`。
 
@@ -32,13 +43,16 @@ Atlas 自己按奖牌架构组织，数据只往一个方向流：
 
 所有命令都在本技能目录下执行，`<repo>` 是目标仓库。
 
-### 1. 脚本采集（盘点、结构、演进）
+### 1. 启动
 
 ```bash
-node scripts/collect.cjs <repo> -o <repo>/atlas.collected.json --days 365
+node scripts/atlas.cjs <repo>
 ```
 
-它产出：文件和模块（实体）、引用关系（`depends`）、代码行数、复杂度、改动次数、经常一起修改的文件对（`cochange`）。
+一条命令走完采集、合并校验、出页面，并打印一屏摘要。产物都在 `<repo>` 下（用 `--out <目录>` 换位置）：`atlas.collected.json`、`atlas.graph.json`、`atlas.html`。
+`<repo>/atlas.agent.json` 存在时会自动并入；第一次运行没有它，结果只有脚本数得出来的部分。下面第 3 到 7 步用到的单个脚本都是它的内部步骤，需要时可以单独运行。
+
+脚本采集产出：文件和模块（实体）、引用关系（`depends`）、代码行数、复杂度、改动次数、经常一起修改的文件对（`cochange`）。
 引用解析支持 JS/TS 和 Python；其他语言只有文件清单和度量，依赖关系要你在第 2 步手工补。
 提交历史太少时调大 `--days`。读一下输出的摘要，确认模块划分合理。
 
@@ -67,14 +81,14 @@ node scripts/collect.cjs <repo> -o <repo>/atlas.collected.json --days 365
 
 `meta` 写在这个文件里：`project`、`description`，可选 `repository`。
 
-### 3. 合并并校验
+### 3. 重新运行并校验
 
 ```bash
-node scripts/merge.cjs <repo>/atlas.collected.json <repo>/atlas.agent.json -o <repo>/atlas.graph.json
-node scripts/validate.cjs <repo>/atlas.graph.json
+node scripts/atlas.cjs <repo>
+node scripts/validate.cjs <repo>/atlas.graph.json   # 需要完整明细时
 ```
 
-合并结果不合格时 `merge.cjs` 不会写出文件，按报错修 `atlas.agent.json` 后重新合并，直到合格。
+合并结果不合格时不会写出图谱，按报错修 `atlas.agent.json` 后重新运行，直到合格。
 你的片段想改脚本实测的值（行数、改动次数、出处等）时，合并会保留实测值并报出冲突：确认是脚本错了，就去修脚本或它的参数，而不是在片段里盖掉。
 
 ### 4. 解读检测器的发现，补上你自己的发现
@@ -110,13 +124,10 @@ node scripts/validate.cjs <repo>/atlas.graph.json
 
 不要给出“对齐了百分之多少”这样的总分，逐条汇报通过和违反。
 
-### 7. 出图
+### 7. 页面与仿真原型
 
-```bash
-node scripts/build.cjs <repo>/atlas.graph.json -o <repo>/atlas.html
-```
-
-可以一次传多份图谱，页面里能切换。
+启动命令已经生成了 `<repo>/atlas.html`。要把几个项目放进同一个页面：`node scripts/build.cjs <图谱 1> <图谱 2> -o atlas.html`。
+页面顶部的“铜 → 银 → 金”写明这份图谱由哪些材料生成、有没有冲突、多少结论是机器检查过的。
 
 带变量和前提条件的状态机，在页面上可以直接仿真：点当前能做的动作往前走一步，看变量怎么变、哪条规则在这一步被违反。
 要把某一块功能单独发给别人确认行为：
@@ -127,20 +138,37 @@ node scripts/simulate.cjs <repo>/atlas.graph.json <状态机 id> -o <名称>.sim
 
 仿真的是图谱里的模型，不是真实代码。用户想仿真的功能还没有状态机数据时，先回到第 2 步把它的状态、动作、前提和变量修改采集出来，不要凭空编一个。
 
-### 8. 向用户汇报
+### 8. 改代码前先问，改完后对比
+
+Atlas 不只是给人看的。动手改一个文件或模块之前，先问图谱：
+
+```bash
+node scripts/query.cjs <repo>/atlas.graph.json <对象 id 或文件路径>          # 它是什么、用到谁、谁用到它、身上有什么问题
+node scripts/query.cjs <repo>/atlas.graph.json <对象 id 或文件路径> impact   # 改它会影响谁，由近到远
+node scripts/query.cjs <repo>/atlas.graph.json <对象 id 或文件路径> rules    # 它必须满足的规则和范式要求，以及检查结果
+node scripts/query.cjs <repo>/atlas.graph.json <状态机 id 或文件路径> model  # 这块功能的状态、变量、动作与前提
+```
+
+加 `--json` 得到结构化结果。每一条都带出处；回答来自图谱，图谱过期了回答也过期，所以改完后重新运行：
+
+```bash
+node scripts/atlas.cjs <repo> --check
+```
+
+摘要里的“相比上一次”列出新增的违反、修好的违反，以及从通过变成未检查的规则（说明模型没跟上代码，要回到第 2 步更新片段）。`--check` 在出现新增违反或保证变弱时以非零状态退出，可以放进提交前的检查。
+
+### 9. 向用户汇报
 
 说清楚六件事：哪些规则已穷举通过、哪些有反例（附路径）、哪些未检查及原因；每个范式逐条的对齐、违反和未检查；能出哪些图、哪些功能可以仿真；最严重的几个发现和出处；哪些是检测器算出的、哪些是你的推断；哪些图因为缺什么数据出不了。
 不要把估计值说成实测，不要把推断说成事实，不要把“未检查”说成通过，不要把仿真说成真实运行。
 
 ## 文件
 
-- `scripts/collect.cjs`：脚本采集。
-- `scripts/merge.cjs`：合并片段，校验合格才写出，并记录来源。
-- `scripts/validate.cjs`：校验、运行检测器、规则检查和范式对齐、报告可出的图。
-- `scripts/simulate.cjs`：把一个状态机导出成独立的仿真原型页面。
-- `scripts/export-tla.cjs`：把状态机和规则导出成 TLA+。
-- `scripts/build.cjs`：生成离线 HTML。
-- `lib/core.cjs`：图谱校验、合并、检测器、规则检查、范式对齐、仿真器、投影与排布（页面和脚本共用）。
+- `scripts/atlas.cjs`：启动命令，串起下面各步并打印摘要；`--check` 用于提交前检查。
+- 驱动：`scripts/collect.cjs`（脚本采集）。
+- 内核：`lib/core.cjs`（图谱校验、合并、检测器、规则检查、范式对齐、仿真器、查询、差异、投影与排布，页面和脚本共用）、`scripts/merge.cjs`（合并片段，校验合格才写出，记录来源和上一次的结论）、`scripts/validate.cjs`（完整明细）。
+- 应用：`scripts/build.cjs`（离线页面）、`scripts/simulate.cjs`（单块功能的仿真原型）、`scripts/query.cjs`（回答关于某个对象的问题）、`scripts/export-tla.cjs`（TLA+）。
+- 桌面：`template/atlas.html`。
 - `reference/graph.md`：图谱结构，以及每种图需要的数据。
 - `schema/atlas.graph.schema.json`：结构定义。
 - `examples/`：`shopcore.graph.json`（虚构示例，覆盖最全）、`zustand.agent.json` 与 `zustand.graph.json`（真实项目的 agent 片段与合并结果）、`atlas.agent.json` 与 `atlas.graph.json`（本技能包采集自己，对照奖牌架构）。

@@ -627,3 +627,155 @@ describe("simulation", () => {
     expect(() => Atlas.machineSlice(shopcore, "mod:db")).toThrow();
   });
 });
+
+describe("the desktop: tree, lenses, panorama, lineage", () => {
+  it("puts every entity, trace and rule table in the tree exactly once", () => {
+    for (const graph of [shopcore, zustand, atlas]) {
+      const t = Atlas.tree(graph);
+      const ids: string[] = [];
+      const walk = (n: { id: string; children: unknown[] }) => { ids.push(n.id); (n.children as { id: string; children: unknown[] }[]).forEach(walk); };
+      t.roots.forEach(walk);
+      t.loose.forEach((g) => g.items.forEach(walk));
+      const expected = [...graph.entities, ...(graph.traces || []), ...(graph.tables || [])].map((x: { id: string }) => x.id);
+      expect(ids.sort()).toEqual(expected.sort());
+    }
+    expect(Atlas.tree(shopcore).roots.every((n) => n.kind === "module")).toBe(true);
+  });
+
+  it("offers lenses by the question they answer and leaves out the ones without data", () => {
+    const ids = (id?: string) => Atlas.lenses(shopcore, id).map((l) => `${l.id}${l.default ? "*" : ""}:${l.views.map((v) => v.id).join("+")}`);
+    expect(ids()).toEqual(["overview*:", "structure:relations+hotspot"]);
+    expect(ids("sm:order")).toEqual(["behaviour*:state-graph+state-matrix"]);
+    expect(ids("pd:layered")).toEqual(["structure*:roles"]);
+    expect(ids("inv:order:always-ends")).toEqual(["behaviour*:state-graph"]);
+    expect(Atlas.lenses(zustand, "mod:src/middleware").map((l) => l.id)).toEqual(["overview", "structure"]);
+  });
+
+  it("maps a project as its modules, sized by code and coloured by the worst problem on each", () => {
+    const h = Atlas.home(zustand);
+    expect(h.sized).toBe(true);
+    const tile = h.tiles.find((t) => t.id === "mod:src/middleware")!;
+    expect(tile).toMatchObject({ severity: "critical", size: zustand.entities.find((e: { id: string }) => e.id === "mod:src/middleware").metrics.loc });
+    // Tests and examples are left to the tree so they cannot drown the product code.
+    expect(h.tiles.some((t) => t.id === "mod:tests")).toBe(false);
+    expect(h.hidden).toBe(zustand.entities.filter((e: { kind: string; attrs?: { auxiliary?: boolean } }) => e.kind === "module" && e.attrs?.auxiliary).length);
+    for (const t of h.tiles) expect(t.x >= 0 && t.y >= 0 && t.x + t.w <= h.width + 0.01 && t.y + t.h <= h.height + 0.01).toBe(true);
+  });
+
+  it("summarises shopcore: counts, the first things to look at, and what can be run", () => {
+    const h = Atlas.home(shopcore);
+    expect(h.tiles).toHaveLength(15);
+    expect(h.frames.map((f) => f.label).sort()).toEqual(["业务层", "基础设施层", "接口层", "领域层"]);
+    expect(h.numbers.rules).toEqual({ proved: 2, refuted: 2, unchecked: 1 });
+    expect(h.numbers.paradigms).toEqual({ proved: 3, refuted: 8, unchecked: 0 });
+    expect(h.start.map((c) => c.at)).toEqual(["inv:order:cancel-frees-stock", "inv:order:always-ends", "pd:layered"]);
+    expect(h.runnable).toEqual([{ id: "sm:order", name: "订单状态机" }]);
+    expect(h.change).toBeNull();
+  });
+
+  it("locates every conclusion on something that can be opened", () => {
+    const items = new Set(Atlas.directory(shopcore).items.map((x) => x.id));
+    for (const c of Atlas.claims(shopcore)) expect(items.has(String(Atlas.locate(shopcore, c)))).toBe(true);
+    const dead = Atlas.claims(shopcore).find((c) => c.id === "f:sm:dead")!;
+    expect(Atlas.locate(shopcore, dead)).toBe("sm:order");
+  });
+
+  it("reports where a graph comes from as bronze, silver and gold", () => {
+    const [bronze, silver, gold] = Atlas.lineage(zustand);
+    expect(bronze).toMatchObject({ id: "bronze", state: "ok" });
+    expect(bronze!.lines.join("\n")).toContain("zustand.collected.json");
+    expect(bronze!.lines.join("\n")).toContain("zustand.agent.json");
+    expect(silver).toMatchObject({ id: "silver", state: "ok" });
+    expect(gold!.lines[0]).toBe(`共 ${Atlas.claims(zustand).length} 条结论`);
+    // A graph that does not say what it was built from is not presented as trustworthy.
+    expect(Atlas.lineage(shopcore)[0]!.state).toBe("unknown");
+    const dirty = clone(zustand);
+    dirty.meta.dirty = true;
+    dirty.meta.conflicts = [{ id: "file:a", field: "metrics.loc", kept: 1, rejected: 2, from: "agent.json" }];
+    expect(Atlas.lineage(dirty).map((t) => t.state)).toEqual(["warn", "warn", "ok"]);
+  });
+});
+
+describe("asking the graph", () => {
+  it("finds an object by id or by the file it was read from", () => {
+    expect(Atlas.resolve(shopcore, "mod:db")).toBe("mod:db");
+    expect(Atlas.resolve(shopcore, "src/order/state-machine.ts")).toBe("sm:order");
+    expect(Atlas.resolve(zustand, "./src/middleware/persist.ts")).toBe("file:src/middleware/persist.ts");
+    expect(Atlas.resolve(shopcore, "nowhere.ts")).toBeNull();
+  });
+
+  it("describes an object: where it sits, what it uses, who uses it, what holds for it", () => {
+    const d = Atlas.describe(shopcore, "mod:order-svc")!;
+    expect(d).toMatchObject({ kind: "module", layer: "业务层", roles: [{ paradigm: "分层架构", role: "业务层" }] });
+    expect(d.uses.map((u) => u.id).sort()).toEqual(["mod:inventory", "mod:order-domain", "mod:payment-svc", "mod:promo-svc", "mod:utils"]);
+    expect(d.usedBy.map((u) => u.id).sort()).toEqual(["mod:admin-api", "mod:order-api", "mod:payment-svc"]);
+    expect(d.uses.every((u) => !!u.source.file)).toBe(true);
+    expect(d.claims.some((c) => c.id === "pd:layered:acyclic" && c.status === "refuted")).toBe(true);
+    expect(d.model).toBeNull();
+    expect(Atlas.describe(shopcore, "nope")).toBeNull();
+  });
+
+  it("gives the model of a machine: states, variables and guarded actions", () => {
+    const m = Atlas.describe(shopcore, "sm:order")!.model!;
+    expect(m.states.filter((s) => s.initial).map((s) => s.name)).toEqual(["待支付"]);
+    expect(m.vars.map((v) => v.name)).toEqual(["paid", "stock_held", "shipped"]);
+    expect(m.actions.find((a) => a.label === "发货")).toMatchObject({ from: "备货中", to: "已发货", guard: "paid", effect: { shipped: true, stock_held: false } });
+  });
+
+  it("lists who a change reaches, nearest first", () => {
+    const hit = Atlas.impact(shopcore, "mod:db");
+    expect(hit.filter((x) => x.distance === 1).map((x) => x.id).sort()).toEqual(["mod:admin-api", "mod:inventory", "mod:order-domain"]);
+    expect(hit.find((x) => x.id === "mod:order-svc")?.distance).toBe(2);
+    expect(hit.some((x) => x.id === "mod:db")).toBe(false);
+    expect(hit.map((x) => x.distance)).toEqual([...hit.map((x) => x.distance)].sort((a, b) => a - b));
+    // A dataset reaches whoever reads it, and what those write.
+    expect(Atlas.impact(atlas, "data:graph").map((x) => x.id)).toEqual(expect.arrayContaining(["file:scripts/build.cjs", "data:html"]));
+  });
+});
+
+describe("change between two collections", () => {
+  const fixed = () => {
+    const graph = clone(shopcore);
+    // Releasing stock on timeout repairs the rule that a cancelled order holds no stock.
+    graph.relations.find((r: { id: string }) => r.id === "tr:created>cancelled:pay-timeout").attrs.effect = { stock_held: false };
+    return graph;
+  };
+
+  it("reports a violation that is gone as fixed and one that appeared as added", () => {
+    const forward = Atlas.diff(shopcore, fixed());
+    expect(forward.fixed.map((c) => c.id)).toEqual(["inv:order:cancel-frees-stock"]);
+    expect(forward.added).toEqual([]);
+    const back = Atlas.diff(fixed(), shopcore);
+    expect(back.added.map((c) => c.id)).toEqual(["inv:order:cancel-frees-stock"]);
+    expect(back.fixed).toEqual([]);
+  });
+
+  it("reports a rule that used to pass and can no longer be checked", () => {
+    const after = clone(shopcore);
+    after.entities.find((e: { id: string }) => e.id === "sm:order").attrs.vars = after.entities.find((e: { id: string }) => e.id === "sm:order").attrs.vars.filter((v: { name: string }) => v.name !== "shipped");
+    for (const r of after.relations) if (r.attrs?.effect) delete r.attrs.effect.shipped;
+    for (const r of after.relations) if (r.attrs?.guard === "!shipped") delete r.attrs.guard;
+    const d = Atlas.diff(shopcore, after);
+    expect(d.weakened.map((c) => c.id)).toContain("inv:order:refund-not-shipped");
+  });
+
+  it("lists objects and relations that came and went when both graphs are at hand", () => {
+    const after = clone(shopcore);
+    after.entities.push({ id: "mod:new", kind: "module", name: "new", source: { file: "src/new/index.ts" }, origin: "observed" });
+    const d = Atlas.diff(shopcore, after);
+    expect(d.structure).toMatchObject({ entities: 1, relations: 0, entityIds: { added: ["mod:new"], removed: [] } });
+  });
+
+  it("works from the snapshot a graph carries of its previous run, and shows it on the panorama", () => {
+    const now = fixed();
+    now.meta.previous = Atlas.snapshot(shopcore);
+    expect(Object.keys(now.meta.previous.claims)).toContain("inv:order:cancel-frees-stock");
+    expect(Atlas.validate(now).errors).toEqual([]);
+    const change = Atlas.home(now).change!;
+    expect(change.fixed.map((c) => c.title)).toEqual(["已取消的订单不能还占着库存"]);
+    expect(change.added).toEqual([]);
+    expect(change.structure).toEqual({ entities: 0, relations: 0 });
+    // A fragment cannot smuggle in a previous snapshot.
+    expect(Atlas.mergeParts([{ name: "a.json", graph: { meta: { project: "x", previous: { claims: {} } } } }]).meta.previous).toBeUndefined();
+  });
+});

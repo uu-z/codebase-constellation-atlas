@@ -61,11 +61,5 @@ for (const a of aligned) {
 const open = Atlas.openParadigms(graph);
 if (open.length) console.log(`  还可对照：${open.map((p) => p.name).join("、")}（没有声明角色，不下结论）`);
 
-const ready = [], missing = [];
-for (const [id, r] of Object.entries(Atlas.RECIPES)) {
-  const a = Atlas.available(graph, id);
-  if (a.state === "ready") ready.push(r.name);
-  else if (a.state === "missing") missing.push(`${r.name}：还缺 ${a.missing}`);
-}
-console.log(`\n可出图 ${ready.length} 种：${ready.join("、")}`);
-if (missing.length) { console.log("补充数据后可出图："); missing.forEach((m) => console.log(`  - ${m}`)); }
+const ready = Object.entries(Atlas.RECIPES).filter(([id]) => Atlas.available(graph, id).state === "ready").map(([, r]) => r.name);
+console.log(`\n可投影 ${ready.length} 种图：${ready.join("、")}`);

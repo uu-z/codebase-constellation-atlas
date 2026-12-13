@@ -3,10 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "图鉴 Atlas — 用图读懂项目" },
-      { name: "description", content: "从项目目录浏览领域、模块与实体，自动查看相关关系、流程与问题。" },
-      { property: "og:title", content: "图鉴 Atlas — 用图读懂项目" },
-      { property: "og:description", content: "从项目目录浏览领域、模块与实体，自动查看相关关系、流程与问题。" },
+      { title: "Atlas — 项目的全景投影" },
+      { name: "description", content: "一份图谱，任意投影：从全景到每个对象的结构、行为与结论。" },
+      { property: "og:title", content: "Atlas — 项目的全景投影" },
+      { property: "og:description", content: "一份图谱，任意投影：从全景到每个对象的结构、行为与结论。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -19,7 +19,7 @@ function Index() {
   return (
     <iframe
       src="/atlas.html"
-      title="图鉴 Atlas"
+      title="Atlas"
       allow="clipboard-write"
       className="block h-screen w-screen border-0"
     />

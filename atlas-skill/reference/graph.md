@@ -22,6 +22,7 @@
 - `origin`：`observed`（直接读到）或 `inferred`（推断）。推断的节点和连线在图上画成虚线。
 - `severity`：`critical`、`warn`、`info`。
 - `targets` 可以是任何 id；指向“本该有却没有”的关系时用 `pair:<实体A>|<实体B>`（例如某个状态 × 事件的空格、某个角色 × 操作的空格）；指向规则表缺口时用校验器报告的 `gap:` id。
+- `meta.previous` 也由 `merge.cjs` 写入：输出位置已有同一项目的上一份图谱时，记下它每条结论的状态，供页面和 `atlas.cjs --check` 说明“相比上一次变了什么”。
 - `meta.inputs` 由 `merge.cjs` 写入：这份图谱由哪些片段生成（文件名、来自脚本还是 agent、内容摘要）。不要手写。旧版 `atlas.graph/1`、`/2` 的图谱仍然可以载入。
 - `layers[].allow` 是这个分层允许依赖的其他分层。只有写了 `allow` 才会检查越层；同一 `scheme` 内的分层才互相比较。
 
@@ -127,6 +128,17 @@
 
 带 `attrs.vars`、`attrs.guard`、`attrs.effect` 的状态机就是一份可执行的模型。页面上可以点当前能做的动作一步步走，前提不满足的动作会说明差什么，违反的规则当场标红；反例重放是把出事路径预先装进去。
 `node scripts/simulate.cjs <图谱> <状态机 id> -o <名称>.sim.html` 导出只含这一块功能的独立页面。仿真的是模型，不是真实代码。
+
+## 查询与差异
+
+`node scripts/query.cjs <图谱> <对象 id 或文件路径> [about|impact|rules|model] [--json]` 让编程助手在改代码前问图谱。按文件路径查时，用 `source.file` 找到对应的对象。
+
+- `about`：位置、分层、在范式里的角色、它用到的和用到它的（带关系种类与出处）、落在它身上的结论。
+- `impact`：沿 `depends`、`reads`、`writes`、`references`、`navigates` 反向走，列出改它会波及的对象和距离。
+- `rules`：落在它身上的规则、范式要求和问题，各自的状态。
+- `model`：状态机的状态、变量、动作、前提和变量修改。
+
+两份图谱的差异只看四件事：新增的违反、修好的违反、从通过变成未检查的规则、对象和关系的增减。
 
 ## 每种图需要什么
 
