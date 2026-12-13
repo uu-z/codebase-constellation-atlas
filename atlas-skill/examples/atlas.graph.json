@@ -2,16 +2,15 @@
  "meta": {
   "schema": "atlas.graph/3",
   "historyDays": 365,
-  "commit": "481a7a4eb9d1be714e3c69fd854049215bea3565",
-  "dirty": true,
+  "commit": "72308334e3ec37bd83d6748fea3696a145b0353d",
   "project": "atlas-skill",
   "description": "Atlas 技能包采集它自己（真实代码），对照奖牌架构",
   "inputs": [
    {
     "file": "atlas.collected.json",
     "by": "collect.cjs",
-    "items": 18,
-    "digest": "f11c6d7bc1d2"
+    "items": 21,
+    "digest": "ae11868bfbbb"
    },
    {
     "file": "atlas.agent.json",
@@ -61,7 +60,7 @@
    "metrics": {
     "loc": 1718,
     "complexity": 1095,
-    "churn": 3,
+    "churn": 4,
     "authors": 1
    },
    "attrs": {
@@ -80,7 +79,7 @@
    "metrics": {
     "loc": 25,
     "complexity": 6,
-    "churn": 2,
+    "churn": 3,
     "authors": 1
    },
    "attrs": {
@@ -99,7 +98,7 @@
    "metrics": {
     "loc": 186,
     "complexity": 124,
-    "churn": 1,
+    "churn": 2,
     "authors": 1
    },
    "attrs": {
@@ -137,7 +136,7 @@
    "metrics": {
     "loc": 33,
     "complexity": 11,
-    "churn": 1,
+    "churn": 2,
     "authors": 1
    },
    "attrs": {
@@ -155,7 +154,9 @@
    "parent": "mod:scripts",
    "metrics": {
     "loc": 10,
-    "complexity": 1
+    "complexity": 1,
+    "churn": 1,
+    "authors": 1
    },
    "attrs": {
     "lang": "cjs"
@@ -172,7 +173,9 @@
    "parent": "mod:scripts",
    "metrics": {
     "loc": 26,
-    "complexity": 9
+    "complexity": 9,
+    "churn": 1,
+    "authors": 1
    },
    "attrs": {
     "lang": "cjs"
@@ -190,7 +193,7 @@
    "metrics": {
     "loc": 66,
     "complexity": 31,
-    "churn": 2,
+    "churn": 3,
     "authors": 1
    },
    "attrs": {
@@ -389,6 +392,51 @@
    "source": {
     "file": "scripts/build.cjs",
     "line": 4
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "co:lib/core.cjs~scripts/build.cjs",
+   "kind": "cochange",
+   "from": "file:lib/core.cjs",
+   "to": "file:scripts/build.cjs",
+   "label": "3 次",
+   "attrs": {
+    "count": 3,
+    "imports": true
+   },
+   "source": {
+    "file": "lib/core.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "co:lib/core.cjs~scripts/validate.cjs",
+   "kind": "cochange",
+   "from": "file:lib/core.cjs",
+   "to": "file:scripts/validate.cjs",
+   "label": "3 次",
+   "attrs": {
+    "count": 3,
+    "imports": true
+   },
+   "source": {
+    "file": "lib/core.cjs"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "co:scripts/build.cjs~scripts/validate.cjs",
+   "kind": "cochange",
+   "from": "file:scripts/build.cjs",
+   "to": "file:scripts/validate.cjs",
+   "label": "3 次",
+   "attrs": {
+    "count": 3,
+    "imports": false
+   },
+   "source": {
+    "file": "scripts/build.cjs"
    },
    "origin": "observed"
   },
