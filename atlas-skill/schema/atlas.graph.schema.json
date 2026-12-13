@@ -320,6 +320,10 @@
                 },
                 "parent": {
                   "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "description": "Id of the entity this step runs in; lets the step's time show up on that object's dossier."
                 }
               }
             }

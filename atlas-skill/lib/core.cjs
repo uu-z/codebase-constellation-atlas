@@ -97,6 +97,7 @@
       for (const s of t.steps || []) {
         claim(s.id, "轨迹步骤");
         if (s.parent && !ids.has(s.parent)) err(`步骤 ${s.id} 的 parent 不存在：${s.parent}`);
+        if (s.at !== undefined && !ents.has(s.at)) err(`步骤 ${s.id} 的 at 必须是已有实体（这一步在哪个对象里执行）：${s.at}`);
         if (t.kind === "interaction") {
           if (!ents.has(s.from) || !ents.has(s.to)) err(`步骤 ${s.id} 的 from/to 必须是已有实体`);
         } else if (typeof s.start !== "number" || typeof s.dur !== "number") {
@@ -901,7 +902,7 @@
     medallion: {
       name: "奖牌架构", summary: "数据分铜、银、金三层单向流动：铜层原样保存，银层校验并统一，金层只从银层取数给人看。",
       roles: [{ id: "bronze", name: "铜 · 原始采集" }, { id: "silver", name: "银 · 校验统一" }, { id: "gold", name: "金 · 给人看的结论" }],
-      applies: (g) => hasRel(g, "reads") || hasRel(g, "writes"),
+      applies: (g) => has(g, "dataset") && (hasRel(g, "reads") || hasRel(g, "writes")),
       rules: [
         flowRule("forward", "数据只往下游流：铜 → 银 → 金", "critical", "让下游只读上游；需要改上游数据时回到上游那一步重新生成，而不是从下游写回去。",
           () => true, (ctx, f) => (f.kind === "writes" ? (f.b < f.a ? "，下游回写了上游" : true) : f.b > f.a ? "，上游读了下游的产物" : true)),
@@ -1655,15 +1656,9 @@
   function objectScope(graph, id) {
     const ids = new Set(id ? [id] : graph.entities.map((e) => e.id));
     if (!id) return ids;
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const e of graph.entities) if (ids.has(e.parent) && !ids.has(e.id)) { ids.add(e.id); changed = true; }
-      for (const r of graph.relations) {
-        const child = r.kind === "contains" && ids.has(r.from) ? r.to : r.kind === "belongs-to" && ids.has(r.to) ? r.from : null;
-        if (child && !ids.has(child)) { ids.add(child); changed = true; }
-      }
-    }
+    const { down } = holders(graph);
+    const queue = [id];
+    while (queue.length) for (const c of down.get(queue.shift()) || []) if (!ids.has(c)) { ids.add(c); queue.push(c); }
     return ids;
   }
   function directory(graph) {
@@ -1775,6 +1770,8 @@
       if (r.kind === "contains" && !up.has(r.to)) up.set(r.to, r.from);
       if (r.kind === "belongs-to" && !up.has(r.from)) up.set(r.from, r.to);
     }
+    // What nobody placed is placed by where its source file lies.
+    for (const l of bridge(graph).links) if (!up.has(l.from)) up.set(l.from, l.to);
     const down = new Map();
     for (const [child, parent] of up) { if (!down.has(parent)) down.set(parent, []); down.get(parent).push(child); }
     return { up, down };
@@ -1810,12 +1807,19 @@
     const views = objectViews(graph, id);
     const item = id ? directory(graph).items.find((x) => x.id === id) : null;
     const out = [];
-    if (!id || (item && item.category === "entity" && mapUnits(graph, id).length >= 2)) out.push({ id: "overview", name: LENS_NAMES.overview, views: [] });
-    for (const lens of ["structure", "behaviour"]) {
+    const entity = item && item.category === "entity";
+    // An object opens on its dossier; only a project opens on a map.
+    if (!id) out.push({ id: "overview", name: LENS_NAMES.overview, views: [] });
+    else if (entity) {
+      // Something that runs and is connected to nothing else has only its behaviour to show.
+      const d = views.some((v) => LENS_OF[v.id] === "behaviour") ? dossier(graph, id, []) : null;
+      if (!d || d.panorama || d.threads.length || d.impact.total) out.push({ id: "overview", name: "档案", views: [] });
+    }
+    for (const lens of entity ? ["behaviour"] : ["structure", "behaviour"]) {
       const list = views.filter((v) => LENS_OF[v.id] === lens);
       if (list.length) out.push({ id: lens, name: LENS_NAMES[lens], views: list });
     }
-    // Something that runs opens on how it runs; a container opens on its map.
+    // Something that runs opens on how it runs.
     const first = out.find((l) => l.id === "behaviour") && id ? "behaviour" : out[0].id;
     return out.map((l) => ({ ...l, default: l.id === first }));
   }
@@ -1987,6 +1991,8 @@
       layer: layer ? layer.name : null,
       roles: alignment(graph).flatMap((a) => a.roles.filter((r) => r.members.includes(id)).map((r) => ({ paradigm: a.name, role: r.name }))),
       contains: inside.size - 1,
+      // The same dossier the page shows, without its diagram.
+      ...(() => { const d = item.category === "entity" ? dossier(graph, id, all) : null; return d ? { page: d.id === id ? null : { id: d.id, name: d.name, kind: d.kind }, facts: d.facts.map((f) => f.text), threads: d.threads.map((t) => ({ id: t.id, name: t.name, kind: t.kind, measured: t.measured, steps: t.count, ...(t.ms !== undefined ? { ms: t.ms, totalMs: t.totalMs, share: t.share, rank: t.rank, among: t.among, slowest: t.slowest } : { as: t.as }) })), runs: d.runs, located: d.located, heat: d.heat } : { page: null, facts: [], threads: [], runs: [], located: null, heat: null }; })(),
       uses: link("out"), usedBy: link("in"),
       claims: all.filter((c) => !c.partOf && c.targets.some((t) => inside.has(t))).map((c) => ({ id: c.id, status: c.status, severity: c.severity, title: c.title, why: c.why, evidence: c.evidence || [] })),
       model: model ? {
@@ -2003,7 +2009,7 @@
     // An edge points from the one that is affected to the one it relies on.
     const edges = [];
     for (const r of graph.relations) {
-      if (["depends", "reads", "references", "navigates"].includes(r.kind)) edges.push([r.from, r.to]);
+      if (["depends", "reads", "references", "navigates", "calls", "hosts"].includes(r.kind)) edges.push([r.from, r.to]);
       else if (r.kind === "writes") edges.push([r.to, r.from]);
     }
     const dist = new Map([...start].map((x) => [x, 0]));
@@ -2046,11 +2052,320 @@
     return out;
   }
 
+  /* ---------- bridges: joining what was collected apart, by file path only ---------- */
+  const LEAF_KINDS = ["column", "step", "state", "event", "file", "participant"];
+  const dirOf = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
+  const hasExt = (file) => /\.[A-Za-z0-9]+$/.test(file.slice(file.lastIndexOf("/") + 1));
+  // Only code is "in" a folder; a table, a dataset or a deployed service is not where the file describing it lies.
+  const BRIDGED = ["file", "class", "function", "machine", "route", "component", "rules"];
+  const bridgeCache = new WeakMap();
+  /**
+   * Where an object lives when the collectors did not say: in the file entity read from the same file,
+   * else in the deepest module whose folder holds its source file. Nothing is matched by name.
+   * The links are derived each time from the graph and are never written back into it.
+   */
+  function bridge(graph) {
+    if (bridgeCache.has(graph)) return bridgeCache.get(graph);
+    const held = new Set();
+    for (const e of graph.entities || []) if (e.parent) held.add(e.id);
+    for (const r of graph.relations || []) { if (r.kind === "contains") held.add(r.to); if (r.kind === "belongs-to") held.add(r.from); }
+    const files = new Map();
+    for (const e of graph.entities || []) if (e.kind === "file" && e.source && !files.has(e.source.file)) files.set(e.source.file, e.id);
+    const modules = (graph.entities || []).filter((e) => e.kind === "module" && e.source && e.source.file)
+      .map((e) => ({ id: e.id, dir: (e.attrs || {}).dir || (hasExt(e.source.file) ? dirOf(e.source.file) : e.source.file) }))
+      .filter((m) => m.dir).sort((a, b) => b.dir.length - a.dir.length);
+    const links = [];
+    const place = (x, kind) => {
+      const file = x.source && x.source.file;
+      if (!file || held.has(x.id) || !BRIDGED.includes(kind)) return;
+      const same = kind !== "file" && files.get(file);
+      const mod = same ? null : modules.find((m) => file.startsWith(`${m.dir}/`));
+      const to = same || (mod && mod.id);
+      if (to && to !== x.id) links.push({ id: `bridge:${x.id}`, kind: "located-in", from: x.id, to, origin: "derived", source: { file }, basis: same ? "与该文件同一出处" : `出处文件位于 ${mod.dir}/` });
+    };
+    for (const e of graph.entities || []) place(e, e.kind);
+    for (const t of graph.tables || []) place(t, "rules");
+    const out = { links, up: new Map(links.map((l) => [l.from, l.to])) };
+    bridgeCache.set(graph, out);
+    return out;
+  }
+  /** What a participant of an interaction stands for, when a `represents` relation says so. */
+  function standsFor(graph) {
+    const m = new Map();
+    for (const r of graph.relations || []) if (r.kind === "represents") m.set(r.from, r.to);
+    return m;
+  }
+  /**
+   * The page an object is shown on. Things that say little alone (a column, a step, a state, a file)
+   * open the object that holds them, with themselves in focus.
+   */
+  function pageOf(graph, id) {
+    const ix = index(graph);
+    const e = ix.ent.get(id);
+    if (!e || !LEAF_KINDS.includes(e.kind)) return { page: id, focus: null };
+    const { up } = holders(graph);
+    if (e.kind === "participant") {
+      const real = standsFor(graph).get(id);
+      if (real && ix.ent.has(real)) return { page: pageOf(graph, real).page, focus: id };
+      const t = (graph.traces || []).find((x) => (x.steps || []).some((s) => s.from === id || s.to === id));
+      return t ? { page: t.id, focus: id } : { page: id, focus: null };
+    }
+    const seen = new Set([id]);
+    let at = up.get(id);
+    while (at && ix.ent.has(at) && LEAF_KINDS.includes(ix.ent.get(at).kind) && !seen.has(at)) { seen.add(at); at = up.get(at); }
+    if (at && !ix.ent.has(at) && (graph.tables || []).some((t) => t.id === at)) return { page: at, focus: id };
+    return at && ix.ent.has(at) ? { page: at, focus: id } : { page: id, focus: null };
+  }
+
+  /** The objects that hold this one, outermost first. */
+  function pathOf(graph, id) {
+    const ix = index(graph);
+    const { up } = holders(graph);
+    const path = [];
+    const seen = new Set([id]);
+    for (let x = ix.ent.get(up.get(id)); x && !seen.has(x.id); x = ix.ent.get(up.get(x.id))) { path.unshift({ id: x.id, name: x.name, kind: x.kind }); seen.add(x.id); }
+    return path;
+  }
+
+  /* ---------- the dossier: everything the graph knows about one object, on one page ---------- */
+  const EDGE_WORD = { reads: "读", writes: "写", calls: "调用", references: "引用", navigates: "跳转", grants: "授权", represents: "即", hosts: "承载" };
+  const STRUCTURAL = ["contains", "belongs-to", "ignores", "cochange", "transition", "flow", "represents"];
+  const DATA_KINDS = ["table", "dataset"];
+  const LANES = ["谁在用它", "它本身", "它用了谁", "它读写的数据"];
+  const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)}s` : `${Math.round(ms)}ms`);
+
+  /**
+   * How something outside an object is named on that object's page: by the page it is shown on, and on a
+   * module's or domain's page by the module that holds it, so the neighbours are at the same level.
+   */
+  function liftOut(graph, ix, up, x, self, above, scope) {
+    const ok = (p) => ix.ent.has(p) && !above.has(p) && !scope.has(p);
+    const page = pageOf(graph, x).page;
+    let best = ok(page) ? page : x;
+    if (CONTAINERS.includes(self.kind)) for (let p = best, n = 0; p && n < 50; p = up.get(p), n++) if (ok(p) && ix.ent.get(p).kind === "module") { best = p; break; }
+    return best;
+  }
+
+  /** One diagram across every kind of relation: who uses the object, what it holds, what it uses, the data it touches. */
+  function panoramaOf(graph, ix, id, scope, flagged) {
+    const { up, down } = holders(graph);
+    const self = ix.ent.get(id);
+    const members = (down.get(id) || []).map((c) => ix.ent.get(c)).filter((e) => e && !INNER_KINDS.includes(e.kind));
+    const memberOf = new Map();
+    for (const m of members) for (const x of objectScope(graph, m.id)) memberOf.set(x, m.id);
+    const above = new Set();
+    for (let x = up.get(id), n = 0; x && n < 50; x = up.get(x), n++) above.add(x);
+    const inner = (x) => memberOf.get(x) || id;
+    const outer = (x) => liftOut(graph, ix, up, x, self, above, scope);
+    const lane = new Map();
+    const raw = [];
+    for (const r of graph.relations || []) {
+      if (STRUCTURAL.includes(r.kind)) continue;
+      const a = scope.has(r.from), b = scope.has(r.to);
+      if (!a && !b) continue;
+      const from = a ? inner(r.from) : outer(r.from), to = b ? inner(r.to) : outer(r.to);
+      if (from === to || !ix.ent.has(from) || !ix.ent.has(to)) continue;
+      raw.push({ r, from, to });
+      if (a && b) continue;
+      const there = a ? to : from;
+      const isData = DATA_KINDS.includes(ix.ent.get(there).kind) && !DATA_KINDS.includes(self.kind);
+      const want = isData ? 3 : a ? 2 : 0;
+      // Something on both sides is shown where it is the more surprising: among the users.
+      if (!lane.has(there) || (want === 0 && lane.get(there) === 2)) lane.set(there, want);
+    }
+    // Module-level and file-level collectors both report the same dependency; keep the finer one.
+    const fine = new Set(raw.filter((x) => x.from !== id && x.to !== id).flatMap((x) => [`>${x.to}`, `${x.from}>`]));
+    const edgesIn = raw.filter((x) => !(members.length && ((x.from === id && fine.has(`>${x.to}`)) || (x.to === id && fine.has(`${x.from}>`)))));
+    const showSelf = !members.length || edgesIn.some((x) => x.from === id || x.to === id);
+    const fold = (ids, max, tag) => {
+      const order = [...ids].sort((p, q) => (flagged.has(q) - flagged.has(p)) || (edgesIn.filter((x) => x.from === q || x.to === q).length - edgesIn.filter((x) => x.from === p || x.to === p).length) || (ix.ent.get(p).name < ix.ent.get(q).name ? -1 : 1));
+      if (order.length <= max) return { keep: order, rest: [] };
+      return { keep: order.slice(0, max - 1), rest: order.slice(max - 1), tag };
+    };
+    const lanes = [
+      fold([...lane].filter(([, l]) => l === 0).map(([x]) => x), 6, "users"),
+      fold(members.map((m) => m.id), 8, "inside"),
+      fold([...lane].filter(([, l]) => l === 2).map(([x]) => x), 6, "used"),
+      fold([...lane].filter(([, l]) => l === 3).map(([x]) => x), 6, "data"),
+    ];
+    const alias = new Map();
+    const nodes = [];
+    const add = (e, rank, extra) => { const n = { id: e.id, label: e.name, shape: e.kind === "table" && !(extra && extra.external) ? "table" : "box", rank, ...extra }; if (e.kind === "table" && !(extra && extra.external)) n.fields = kids(ix, e.id, "column").slice(0, 8).map((c) => c.name); else n.sub = `${KIND_NAMES[e.kind] || e.kind}${extra && extra.note ? ` · ${extra.note}` : ""}`; if (e.origin === "inferred") n.ghost = true; delete n.note; nodes.push(Object.assign(n, nodeSize(n))); };
+    lanes.forEach((l, rank) => {
+      if (rank === 1 && showSelf) add(self, 1, { self: true });
+      for (const x of l.keep) add(ix.ent.get(x), rank, rank === 1 ? {} : { external: true });
+      if (l.rest.length) {
+        const n = { id: `more:${id}:${l.tag}`, label: `其余 ${l.rest.length} 个`, shape: "pill", rank, ghost: true, folded: l.rest };
+        nodes.push(Object.assign(n, nodeSize(n)));
+        for (const x of l.rest) alias.set(x, n.id);
+      }
+    });
+    if (nodes.length < 2) return null;
+    const shown = new Set(nodes.map((n) => n.id));
+    const merged = new Map();
+    for (const x of edgesIn) {
+      const from = alias.get(x.from) || x.from, to = alias.get(x.to) || x.to;
+      if (from === to || !shown.has(from) || !shown.has(to)) continue;
+      const key = `${from}>${to}`;
+      if (!merged.has(key)) merged.set(key, { id: x.r.id, from, to, ids: [], words: [], dashed: true });
+      const e = merged.get(key);
+      e.ids.push(x.r.id);
+      const word = EDGE_WORD[x.r.kind];
+      if (word && !e.words.includes(word)) e.words.push(word);
+      if (x.r.origin !== "inferred") e.dashed = false;
+    }
+    const edges = [...merged.values()].map((e) => { const out = { id: e.id, from: e.from, to: e.to, ids: e.ids }; const label = [e.words.join("/"), e.ids.length > 1 ? `${e.ids.length} 处` : ""].filter(Boolean).join(" · "); if (label) out.label = label; if (e.dashed) out.dashed = true; return out; });
+    // Lanes without anything in them take no room.
+    const used = uniq(nodes.map((n) => n.rank)).sort();
+    nodes.forEach((n) => (n.rank = used.indexOf(n.rank)));
+    const lay = layoutLayered(nodes, edges, { dir: "TB", gapMain: 78, gapCross: 26, padX: 104, padY: 46 });
+    const bands = used.map((l, i) => { const b = lay.bandAt(i); return { label: l === 1 && members.length ? "它里面有什么" : LANES[l], y: b.at - 30, h: b.size + 60 }; });
+    nodes.forEach((n) => delete n.rank);
+    return finishGraph(nodes, edges, lay, { bands });
+  }
+
+  /** What passes through a scope: each trace with a step that runs there, and how much of it. */
+  function threadsOf(graph, ix, scope, liftTo) {
+    const stands = standsFor(graph);
+    const real = (p) => stands.get(p) || p;
+    const out = [];
+    for (const t of graph.traces || []) {
+      const steps = t.steps || [];
+      if (t.kind === "interaction") {
+        const mine = steps.filter((s) => [s.from, s.to].some((p) => scope.has(p) || scope.has(real(p))));
+        if (!mine.length) continue;
+        const names = uniq(mine.flatMap((s) => [s.from, s.to]).filter((p) => scope.has(p) || scope.has(real(p))).map((p) => ix.ent.get(p).name));
+        out.push({ id: t.id, name: t.name, kind: t.kind, kindName: KIND_NAMES[t.kind], measured: t.measured, steps: mine.map((s) => s.id), count: mine.length, of: steps.length, as: names, touches: uniq(steps.flatMap((s) => [s.from, s.to]).map(real).filter((x) => ix.ent.has(x)).map(liftTo)), source: t.source });
+        continue;
+      }
+      const located = steps.filter((s) => s.at && ix.ent.has(s.at));
+      const mine = located.filter((s) => scope.has(s.at));
+      if (!mine.length) continue;
+      const byId = new Map(steps.map((s) => [s.id, s]));
+      const total = Math.max(...steps.map((s) => s.start + s.dur)) - Math.min(...steps.map((s) => s.start));
+      // Time is counted once: a step under another step of the same group is already inside it.
+      const sumOf = (list, inGroup) => list.filter((s) => { for (let p = byId.get(s.parent); p; p = byId.get(p.parent)) if (p.at && inGroup(p.at)) return false; return true; }).reduce((sum, s) => sum + s.dur, 0);
+      const ms = sumOf(mine, (x) => scope.has(x));
+      const groups = new Map();
+      for (const s of located) if (!scope.has(s.at)) { const g = liftTo(s.at); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(s); }
+      const others = [...groups].map(([g, list]) => sumOf(list, (x) => liftTo(x) === g));
+      const slow = [...mine].sort((a, b) => b.dur - a.dur)[0];
+      out.push({ id: t.id, name: t.name, kind: t.kind, kindName: KIND_NAMES[t.kind], measured: t.measured, steps: mine.map((s) => s.id), count: mine.length, of: steps.length, ms, totalMs: total, share: total > 0 ? ms / total : 0, rank: 1 + others.filter((v) => v > ms).length, among: others.length + 1, slowest: { id: slow.id, label: slow.label, ms: slow.dur }, touches: uniq(located.map((s) => liftTo(s.at))), source: t.source });
+    }
+    return out.sort((a, b) => (b.share || 0) - (a.share || 0));
+  }
+
+  /**
+   * The dossier of one object: a few facts worth knowing first, one diagram across all its relations,
+   * what passes through it, and what a change to it would reach. A part without data is null or empty.
+   */
+  function dossier(graph, key, list) {
+    const all = list || claims(graph);
+    const ix = index(graph);
+    const { page, focus } = pageOf(graph, key);
+    const self = ix.ent.get(page);
+    if (!self) return null;
+    const scope = objectScope(graph, page);
+    const { up } = holders(graph);
+    const mine = all.filter((c) => !c.partOf && c.targets.some((t) => scope.has(t)));
+    const flagged = new Set(all.filter((c) => c.status !== "proved" && c.severity && c.severity !== "info").flatMap((c) => c.targets));
+    const panorama = panoramaOf(graph, ix, page, scope, flagged);
+    const onMap = new Set(panorama ? panorama.nodes.map((n) => n.id) : []);
+    const above = new Set();
+    for (let x = up.get(page), n = 0; x && n < 50; x = up.get(x), n++) above.add(x);
+    const liftTo = (x) => (scope.has(x) ? page : liftOut(graph, ix, up, x, self, above, scope));
+    const brief = (x, extra) => { const e = ix.ent.get(x); return { id: x, name: e.name, kind: e.kind, kindName: KIND_NAMES[e.kind] || e.kind, ...extra }; };
+
+    const near = (dir) => {
+      const m = new Map();
+      for (const r of graph.relations || []) {
+        if (STRUCTURAL.includes(r.kind)) continue;
+        const here = dir === "out" ? r.from : r.to, there = dir === "out" ? r.to : r.from;
+        if (!scope.has(here) || scope.has(there) || !ix.ent.has(there)) continue;
+        const to = liftTo(there);
+        if (!m.has(to)) m.set(to, new Set());
+        m.get(to).add(r.kind);
+      }
+      return m;
+    };
+    const users = near("in"), used = near("out");
+    const isData = (x) => DATA_KINDS.includes(ix.ent.get(x).kind);
+    const data = DATA_KINDS.includes(self.kind) ? [] : [...used].filter(([x]) => isData(x));
+    const usesPlain = [...used].filter(([x]) => DATA_KINDS.includes(self.kind) || !isData(x));
+
+    const reach = new Map();
+    for (const x of impact(graph, page)) { const p = liftTo(x.id); if (p !== page && (!reach.has(p) || x.distance < reach.get(p))) reach.set(p, x.distance); }
+    const rings = [];
+    for (const [x, d] of [...reach].sort((a, b) => a[1] - b[1] || (ix.ent.get(a[0]).name < ix.ent.get(b[0]).name ? -1 : 1))) { if (!rings[d - 1]) rings[d - 1] = { distance: d, items: [] }; rings[d - 1].items.push(brief(x)); }
+
+    const threads = threadsOf(graph, ix, scope, liftTo).map((t) => ({ ...t, touches: t.touches.filter((x) => onMap.has(x)) }));
+    const runs = [];
+    if (!["machine", "function"].includes(self.kind)) {
+      for (const x of scope) {
+        const e = ix.ent.get(x);
+        if (!e || x === page) continue;
+        if (e.kind === "machine" && kids(ix, x, "state").length) runs.push(brief(x, { can: simulator(graph, x).ok ? "可以点着走" : "有状态图", lens: "behaviour" }));
+        if (e.kind === "function" && kids(ix, x, "step").length) runs.push(brief(x, { can: "有分支流程", lens: "behaviour" }));
+      }
+      for (const t of graph.tables || []) if (scope.has(bridge(graph).up.get(t.id))) runs.push({ id: t.id, name: t.name, kind: "rules", kindName: KIND_NAMES.rules, can: "规则表", lens: "behaviour" });
+    }
+
+    const files = [...scope].map((x) => ix.ent.get(x)).filter((e) => e && e.metrics);
+    const sum = (k) => files.reduce((s, e) => s + (e.kind === "file" || e.id === page && !files.some((f) => f.kind === "file") ? e.metrics[k] || 0 : 0), 0);
+    const together = new Map();
+    for (const r of graph.relations || []) {
+      if (r.kind !== "cochange" || scope.has(r.from) === scope.has(r.to)) continue;
+      const there = scope.has(r.from) ? r.to : r.from;
+      const n = (r.attrs || {}).count || 1;
+      if (!together.has(there) || together.get(there).count < n) together.set(there, { count: n, declared: !!(r.attrs || {}).imports });
+    }
+    const heat = {
+      loc: sum("loc"), churn: sum("churn"),
+      hot: files.filter((e) => e.kind === "file" && e.metrics.churn > 0).sort((a, b) => b.metrics.churn * (b.metrics.complexity || 1) - a.metrics.churn * (a.metrics.complexity || 1)).slice(0, 3).map((e) => brief(e.id, { churn: e.metrics.churn, complexity: e.metrics.complexity || null })),
+      together: [...together].sort((a, b) => b[1].count - a[1].count).slice(0, 3).map(([x, v]) => brief(x, v)),
+    };
+
+    const facts = [];
+    const fact = (text, tone, targets, open) => facts.push({ text, tone: tone || "", targets: (targets || []).filter((x) => onMap.has(x)), ...(open ? { open } : {}) });
+    const bad = mine.filter((c) => c.status === "refuted" || (c.status === "inferred" && c.severity !== "info"));
+    if (bad.length) fact(`${bad.length} 条结论指出它有问题${bad.some((c) => c.severity === "critical") ? "，其中有严重的" : ""}`, "bad");
+    const total = reach.size;
+    if (users.size || total) fact(users.size ? `被 ${users.size} 个对象直接用到${total > users.size ? `，改它一共波及 ${total} 个` : ""}` : `改它波及 ${total} 个对象`, total >= 8 ? "warn" : "", [...users.keys()]);
+    else if (panorama) fact("图谱里没有任何对象用到它", "");
+    if (usesPlain.length) fact(`用到 ${usesPlain.length} 个对象`, "", usesPlain.map(([x]) => x));
+    if (data.length) { const w = data.filter(([, k]) => k.has("writes")).length; fact(`读写 ${data.length} 份数据${w ? `，其中写 ${w} 份` : ""}`, "", data.map(([x]) => x)); }
+    const timed = threads.find((t) => t.ms !== undefined);
+    if (timed) fact(`「${timed.name}」有 ${Math.round(timed.share * 100)}% 的时间花在这里（${fmtMs(timed.ms)}${timed.measured ? "" : "，估计"}）`, timed.rank === 1 && timed.among > 1 ? "warn" : "", timed.touches, timed.id);
+    const talk = threads.find((t) => t.ms === undefined);
+    if (talk) fact(`参与「${talk.name}」的 ${talk.count} 步`, "", talk.touches, talk.id);
+    if (runs.length) fact(`管着 ${runs.length} 块有行为模型的功能`, "", [], runs[0].id);
+    if (heat.churn) fact(`近期改动 ${heat.churn} 次${heat.loc ? `，共 ${heat.loc} 行` : ""}`, "");
+    const layer = ix.layer.get(self.layer);
+    const located = bridge(graph).links.find((l) => l.from === page) || null;
+    const home = ix.ent.get(up.get(page));
+    if (home && facts.length < 6) fact(`位于${KIND_NAMES[home.kind] || ""} ${home.name}${located ? "（按文件路径推出）" : ""}`, "", [], pageOf(graph, home.id).page);
+
+    const f = focus ? ix.ent.get(focus) : null;
+    const count = (dir) => (graph.relations || []).filter((r) => !STRUCTURAL.includes(r.kind) && (dir === "in" ? r.to : r.from) === focus).length;
+    return {
+      id: page, name: self.name, kind: self.kind, kindName: KIND_NAMES[self.kind] || self.kind, source: self.source, origin: self.origin,
+      layer: layer ? layer.name : null,
+      located,
+      focus: f ? { ...brief(focus), source: f.source, note: f.note || null, usedBy: count("in"), uses: count("out"), onMap: onMap.has(focus), claims: all.filter((c) => !c.partOf && c.status !== "proved" && c.targets.includes(focus)).length } : null,
+      facts: facts.slice(0, 6),
+      panorama, threads, runs,
+      impact: { total, rings: rings.filter(Boolean) },
+      rules: mine.filter((c) => c.rule || c.paradigm).map((c) => ({ id: c.id, title: c.title, status: c.status, severity: c.severity, of: c.paradigmName || "规则" })),
+      heat,
+    };
+  }
+
   const Atlas = {
     SCHEMA, SCHEMAS, ORDER, RECIPES, textWidth, index, validate, runDetectors, mergeFindings, tableGaps,
     parseExpr, checkInvariants, claims, toTLA, simulator, machineSlice,
     PARADIGMS, alignment, openParadigms, mergeParts,
     tree, lenses, home, lineage, locate, resolve, describe, impact, snapshot, diff,
+    bridge, pageOf, pathOf, dossier, LEAF_KINDS,
     directory, objectScope, objectViews, projectObject, KIND_NAMES,
     available, scopes, project, elementIds, kindsIn, nodeSize,
   };

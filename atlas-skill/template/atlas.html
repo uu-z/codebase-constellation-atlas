@@ -140,6 +140,33 @@ select:hover { border-color: var(--border); }
 #inner.anim { transition: transform 380ms cubic-bezier(.2,.7,.2,1); }
 .hint { position: absolute; left: 16px; bottom: 12px; font-size: 12px; color: var(--muted-fg); pointer-events: none; }
 
+/* dossier: one object, everything known about it */
+.dossier { display: grid; gap: 22px; max-width: 1180px; margin: 0 auto; }
+.focus-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--primary); background: color-mix(in oklab, var(--primary) 6%, var(--card)); font-size: 14px; }
+.focus-card b { font-weight: 600; }
+.focus-card span { color: var(--muted-fg); font-size: 13px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.fact { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%; padding: 13px 15px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); font-size: 14.5px; line-height: 1.5; }
+.fact::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--border); }
+.fact[data-tone="bad"]::before { background: var(--critical); }
+.fact[data-tone="warn"]::before { background: var(--warn); }
+button.fact:hover, .fact[aria-pressed="true"] { border-color: var(--primary); }
+.canvas.embedded { flex: none; height: 420px; border: 1px solid var(--border); border-radius: 14px; background-color: var(--card); }
+.list .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.list .grow small { color: var(--muted-fg); font-size: 12.5px; }
+.list > [aria-pressed="true"] { background: color-mix(in oklab, var(--primary) 8%, var(--card)); }
+.list .meter { flex: none; width: 72px; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.list .meter i { display: block; height: 100%; background: var(--primary); }
+.list .wrap { flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.list .wrap h4 { flex: 1 1 100%; margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted-fg); }
+.list .wrap a, .list .wrap .tagged { flex: none; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 13px; }
+.list .wrap a:hover { border-color: var(--primary); color: var(--primary); }
+.list .st { flex: none; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--raised); color: var(--muted-fg); }
+.list .st[data-status="refuted"] { background: color-mix(in oklab, var(--critical) 14%, transparent); color: var(--critical); }
+.list .st[data-status="proved"] { background: color-mix(in oklab, var(--ok) 16%, transparent); color: var(--ok); }
+.self .shape { stroke: var(--primary); stroke-width: 2; fill: color-mix(in oklab, var(--primary) 8%, var(--card)); }
+.self text { font-weight: 650; }
+
 /* panorama */
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 24px 40px; }
 .home { display: grid; gap: 22px; max-width: 1180px; margin: 0 auto; }
@@ -356,7 +383,7 @@ const SOLO = GRAPHS.length === 1 && GRAPHS[0].meta.solo ? GRAPHS[0].meta.solo : 
 /* Current project and what is derived from it. */
 const P = { i: -1, graph: null, claims: [], open: [], byId: new Map(), tree: null, tiers: [], mark: new Map() };
 /* Where the user is: object, lens, view within the lens, and what the conclusions are narrowed to. */
-const S = { object: null, lens: "overview", view: null, only: null, shell: -1 };
+const S = { object: null, focus: null, lens: "overview", view: null, only: null, shell: -1 };
 function useProject(i) {
   if (P.graph === GRAPHS[i]) return;
   P.i = i;
@@ -451,7 +478,7 @@ function drawGraph(d) {
     body += `<text class="${n.shape === "table" ? "b" : ""}" x="${n.x}" y="${ly}" text-anchor="middle" dominant-baseline="central">${esc(n.label)}</text>`;
     if (n.sub) body += `<text class="s" x="${n.x}" y="${n.y + 11}" text-anchor="middle" dominant-baseline="central">${esc(n.sub)}</text>`;
     if (ctx.marks[n.id]) body += `<circle class="badge" cx="${x + w - 2}" cy="${y + 2}" r="9"/><text class="bang" x="${x + w - 2}" y="${y + 2}" text-anchor="middle" dominant-baseline="central">!</text>`;
-    out += el([n.id], n.label, body, [n.ghost ? "ghost" : "", n.external ? "external" : ""].join(" "));
+    out += el([n.id], n.label, body, [n.ghost ? "ghost" : "", n.external ? "external" : "", n.self ? "self" : ""].join(" "));
   }
   return svgWrap(d.width, d.height, out);
 }
@@ -602,7 +629,7 @@ function treeHtml() {
 }
 function syncTree() {
   document.querySelectorAll(".tree [data-object]").forEach((row) => {
-    if (row.dataset.object !== S.object) return row.removeAttribute("aria-current");
+    if (row.dataset.object !== (S.focus || S.object)) return row.removeAttribute("aria-current");
     row.setAttribute("aria-current", "page");
     for (let up = row.parentElement; up && !up.classList.contains("tree"); up = up.parentElement) if (up.tagName === "DETAILS") up.open = true;
   });
@@ -666,6 +693,39 @@ function panorama(id) {
   const others = h.others.length ? `<section class="block"><h2>还有这些对象<small>点一下在搜索里列出</small></h2><div class="chips">${h.others.map((o) => `<button data-find="${esc(o.name)}">${esc(o.name)} ${o.n}</button>`).join("")}</div></section>` : "";
   return `<div class="scroll"><div class="home">${change}${numbers}${map}<div class="two">${start}${run}</div>${others}</div></div>`;
 }
+const ms = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${Math.round(v)}ms`);
+/* The dossier of one object: facts first, one diagram across all its relations, what passes through it, what a change reaches. */
+function dossierHtml(D, modelless) {
+  const f = D.focus;
+  const focus = f ? `<section class="focus-card" id="focus-card"><span>你打开的是${esc(f.kindName)}</span><b>${esc(f.name)}</b><span>它在「${esc(D.name)}」里，所以显示的是这一页${f.onMap ? "，图上已标出它" : ""}</span><span>${[f.usedBy ? `被 ${f.usedBy} 处用到` : "", f.uses ? `用到 ${f.uses} 处` : "", f.claims ? `${f.claims} 条结论指向它` : ""].filter(Boolean).join(" · ")}</span><span class="mono">${esc(evidenceText(f.source))}</span></section>` : "";
+  const facts = D.facts.length ? `<section class="facts" id="facts">${D.facts.map((x, k) => (x.targets.length || x.open ? `<button class="fact" data-fact="${k}" data-tone="${x.tone}" aria-pressed="false" title="${x.targets.length ? "在图上标出" : "打开"}">${esc(x.text)}</button>` : `<div class="fact" data-tone="${x.tone}">${esc(x.text)}</div>`)).join("")}</section>` : "";
+  const p = D.panorama;
+  const map = p ? `<section class="block"><h2>全景图<small>上面是用到它的，下面是它用到的和它读写的数据；虚线框是它之外的对象，点一个进入</small></h2><div class="canvas embedded" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span><span class="help"> · 按住 Ctrl 滚轮缩放，拖动平移，双击复位</span></div></div></section>` : "";
+  const thread = (t, k) => `<button data-thread="${k}" aria-pressed="false" title="在图上标出它经过的对象"><span class="grow"><span>${esc(t.name)}</span><small>${t.ms !== undefined ? `在这里 ${ms(t.ms)} / 共 ${ms(t.totalMs)}${t.among > 1 ? ` · 第 ${t.rank} 慢（共 ${t.among} 处）` : ""} · 最慢的一步：${esc(t.slowest.label)}${t.measured ? "" : " · 估计值"}` : `参与 ${t.count} / ${t.of} 步 · 在里面是「${esc(t.as.join("、"))}」`}</small></span>${t.ms !== undefined ? `<i class="meter" aria-hidden="true"><i style="width:${Math.max(3, Math.round(t.share * 100))}%"></i></i><em>${Math.round(t.share * 100)}%</em>` : ""}<a href="${href(t.id)}" title="打开这条轨迹"><em>打开 ›</em></a></button>`;
+  const through = D.threads.length || D.runs.length || modelless ? `<section class="block"><h2>经过它的事<small>哪些请求和流程走到这里</small></h2><div class="list" id="threads">${D.threads.map(thread).join("")}${D.runs.map((r) => `<a href="${href(r.id, r.lens)}"><span class="grow"><span>${esc(r.name)}</span><small>${esc(r.kindName)} · ${esc(r.can)}</small></span><em>打开 ›</em></a>`).join("")}${!D.threads.length && !D.runs.length ? `<p>没有采集到经过它的请求，也没有它的行为模型。</p>` : ""}${modelless && !D.runs.length ? `<button data-model="${esc(D.id)}" title="复制一段说明，让编程助手把它的状态和动作采集进图谱"><span>还不能点着走</span><em>复制采集说明</em></button>` : ""}</div></section>` : "";
+  const WORD = ["直接受影响", "隔一层", "隔两层", "更远"];
+  const far = D.impact.rings.filter((r) => r.distance >= 4).flatMap((r) => r.items);
+  const rings = [...D.impact.rings.filter((r) => r.distance < 4), ...(far.length ? [{ distance: 4, items: far }] : [])].map((r) => `<div class="wrap"><h4>${WORD[Math.min(r.distance, 4) - 1]} · ${r.items.length}</h4>${r.items.slice(0, 14).map((x) => `<a href="${href(x.id)}" title="${esc(x.kindName)}">${esc(x.name)}</a>`).join("")}${r.items.length > 14 ? `<span class="tagged">另有 ${r.items.length - 14} 个</span>` : ""}</div>`).join("");
+  const rules = D.rules.length ? `<div class="wrap"><h4>必须守住的规则 · ${D.rules.length}</h4></div>${D.rules.slice(0, 6).map((r) => `<button data-rule="${esc(r.id)}"><span>${esc(r.title)}</span><span class="st" data-status="${r.status}">${{ proved: "已通过", refuted: "有违反", inferred: "仅推断", unchecked: "未检查" }[r.status]}</span></button>`).join("")}` : "";
+  const h = D.heat;
+  const heat = h.hot.length || h.together.length ? `${h.hot.length ? `<div class="wrap"><h4>改得最勤的文件</h4>${h.hot.map((x) => `<a href="${href(x.id)}">${esc(x.name)} · ${x.churn} 次</a>`).join("")}</div>` : ""}${h.together.length ? `<div class="wrap"><h4>常和它一起改的（在它之外）</h4>${h.together.map((x) => `<a href="${href(x.id)}" title="${x.declared ? "两者之间有声明的依赖" : "两者之间没有声明的依赖"}">${esc(x.name)} · ${x.count} 次${x.declared ? "" : " · 无依赖"}</a>`).join("")}</div>` : ""}` : "";
+  const before = rings || rules || heat ? `<section class="block"><h2>改它之前<small>${D.impact.total ? `一共波及 ${D.impact.total} 个对象` : "没有对象依赖它"}</small></h2><div class="list" id="before">${rings}${rules}${heat}</div></section>` : "";
+  const empty = !facts && !map && !through && !before ? `<p class="muted">图谱里没有采集到它和别的对象之间的关系，也没有落在它身上的规则。</p>` : "";
+  return `<div class="scroll"><div class="dossier">${focus}${facts}${map}${through || before ? `<div class="two">${through}${before}</div>` : ""}${empty}</div></div>`;
+}
+/* Marks a set of objects on the dossier's diagram, with the lines that join them to the object itself. */
+function spot(targets, alone) {
+  if (!V.diagram) return;
+  if (!targets) ctx.active = null;
+  else {
+    const t = new Set(targets);
+    ctx.active = new Set(t);
+    // A set of neighbours is shown against the whole object; one member is shown with what it touches.
+    if (!alone) for (const n of V.diagram.nodes) if (!n.external) ctx.active.add(n.id);
+    for (const e of V.diagram.edges) if (t.has(e.from) || t.has(e.to)) { (e.ids || [e.id]).forEach((x) => ctx.active.add(x)); if (alone) { ctx.active.add(e.from); ctx.active.add(e.to); } }
+  }
+  drawDiagram();
+}
 function modelPrompt(id) {
   const e = P.byId.get(id);
   const why = e.kind === "machine" ? `（现在不能仿真的原因：${Atlas.simulator(P.graph, id).reason}）` : "";
@@ -684,7 +744,12 @@ function renderStage() {
   V.selected = null; V.pathLen = 0; V.sim = null; V.diagram = null; V.on = false;
   let targets;
   let result = null;
-  if (lens.id === "overview") targets = id ? Atlas.objectScope(P.graph, id) : null;
+  V.dossier = lens.id === "overview" && id ? Atlas.dossier(P.graph, S.focus || id, P.claims) : null;
+  if (V.dossier) {
+    targets = Atlas.objectScope(P.graph, id);
+    V.diagram = V.dossier.panorama; V.on = !!V.diagram;
+    if (V.diagram) for (const e of V.diagram.edges) (e.ids || [e.id]).forEach((x) => targets.add(x));
+  } else if (lens.id === "overview") targets = null;
   else {
     result = Atlas.projectObject(P.graph, id, view.id);
     V.diagram = result.diagram; V.on = true;
@@ -700,23 +765,26 @@ function renderStage() {
   V.passed = P.claims.filter((c) => c.status === "proved" && related(c));
   ctx = { marks: buildMarks(V.issues.filter((c) => c.severity !== "info")), active: null, now: V.sim ? V.sim.current().state : null };
 
-  const ancestors = [];
-  const seen = new Set();
-  for (let up = item && (item.parent || item.scope); up && !seen.has(up); ) { seen.add(up); const e = P.byId.get(up); if (!e) break; ancestors.unshift(e); up = e.parent; }
+  const ancestors = item && item.category === "entity" ? Atlas.pathOf(P.graph, id) : item && item.scope && P.byId.has(item.scope) ? [...Atlas.pathOf(P.graph, item.scope), P.byId.get(item.scope)] : [];
   const crumb = SOLO ? esc(P.graph.meta.project) : `<a href="${href(null)}">${esc(P.graph.meta.project)}</a>${ancestors.map((x) => ` / <a href="${href(x.id)}">${esc(x.name)}</a>`).join("")}`;
   const def = isParadigm ? Atlas.PARADIGMS[item.paradigm] : null;
   const where = item
-    ? `${def ? `${esc(def.summary)}<br>` : ""}<span class="mono">${esc(evidenceText(item.source))}</span> · ${item.origin === "observed" ? "代码中读到" : "推断"}`
+    ? `${def ? `${esc(def.summary)}<br>` : ""}<span class="mono">${esc(evidenceText(item.source))}</span> · ${item.origin === "observed" ? "代码中读到" : "推断"}${V.dossier && V.dossier.layer ? ` · ${esc(V.dossier.layer)}` : ""}`
     : `${esc(P.graph.meta.description || "")}${P.graph.meta.synthetic ? " · 虚构示例" : ""}`;
   const modelless = item && item.category === "entity" && ["machine", "function", "module", "domain"].includes(item.kind) && !(item.kind === "machine" && Atlas.simulator(P.graph, item.id).ok);
   const d = V.diagram;
   const sub = lens.id === "overview" ? "" : `${lens.views.length > 1 ? `<nav class="views" aria-label="视角">${lens.views.map((v) => `<a href="${href(id, lens.id, v.id)}"${v.id === view.id ? ' aria-current="page"' : ""}>${esc(v.name)}</a>`).join("")}</nav>` : `<span>${esc(view.name)}</span>`}${d.note ? `<span>${esc(d.note)}</span>` : ""}${d.nodes && d.nodes.some((x) => x.external) ? "<span>虚线边框是边界外的对象</span>" : ""}<span class="spacer"></span>${modelless ? `<button class="linkish" data-model="${esc(item.id)}" title="这块功能还没有可仿真的模型。复制一段说明，让编程助手把它的状态和动作采集进图谱。">还不能仿真 · 复制采集说明</button>` : ""}`;
   document.getElementById("stage").innerHTML = `<header class="head"><div class="title"><div class="crumb">${crumb}</div><h1>${esc(V.title)}<span class="kind">${item ? esc(kindName(item)) : "项目全景"}</span></h1><p class="where">${where}</p></div>
     ${all.length > 1 ? `<nav class="lenses" aria-label="镜头">${all.map((l) => `<a href="${href(id, l.id)}"${l.id === lens.id ? ' aria-current="page"' : ""}>${l.name}</a>`).join("")}</nav>` : ""}</header>
-    ${lens.id === "overview" ? panorama(id) : `<div class="sub">${sub}</div><div class="canvas" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span><span class="help"> · 滚轮缩放，拖动平移，双击复位</span></div></div><div class="replay" id="replay" aria-label="仿真"></div>`}`;
+    ${V.dossier ? dossierHtml(V.dossier, modelless) : lens.id === "overview" ? panorama(id) : `<div class="sub">${sub}</div><div class="canvas" id="canvas"><div id="inner"></div><div class="hint"><span id="zoom">100%</span><span class="help"> · 滚轮缩放，拖动平移，双击复位</span></div></div><div class="replay" id="replay" aria-label="仿真"></div>`}`;
   document.getElementById("os").dataset.drawer = "";
-  if (lens.id !== "overview") { drawDiagram(); drawSim(); initCanvas(); }
+  if (V.on) { drawDiagram(); drawSim(); initCanvas(); }
   drawIssues();
+  // What was asked for is marked on the diagram of the page that holds it.
+  if (S.focus && V.on && document.querySelector(`#inner [data-el="${CSS.escape(S.focus)}"]`)) {
+    if (V.dossier) spot([S.focus], true); else { ctx.active = new Set([S.focus]); drawDiagram(); }
+    focusOn([S.focus]);
+  }
   if (isRule && V.issues[0] && V.issues[0].counterexample) select(V.issues[0].id, false);
   else if (isRule && (V.issues[0] || V.passed[0])) { V.selected = (V.issues[0] || V.passed[0]).id; drawIssues(); }
 }
@@ -876,6 +944,16 @@ function applyView(animate) {
 }
 function fit(animate) {
   const c = document.getElementById("canvas");
+  if (c.classList.contains("embedded")) {
+    // On a dossier the diagram keeps a readable size and the canvas takes its height; what overflows is panned to.
+    const k = clamp((c.clientWidth - 32) / V.size.w, 0.72, 1.1);
+    c.style.height = `${Math.round(clamp(V.size.h * k + 56, 240, 660))}px`;
+    const w = V.size.w * k;
+    const anchor = (V.diagram.nodes || []).find((n) => n.id === S.focus) || (V.diagram.nodes || []).find((n) => n.self) || (V.diagram.nodes || []).find((n) => !n.external);
+    const x = w <= c.clientWidth - 32 || !anchor ? (c.clientWidth - w) / 2 : clamp(c.clientWidth / 2 - anchor.x * k, c.clientWidth - 16 - w, 16);
+    V.view = { k, x, y: Math.max(16, (c.clientHeight - V.size.h * k) / 2) };
+    return applyView(animate);
+  }
   // Never start so small that labels are unreadable; a diagram that overflows starts at its top-left.
   const k = clamp(Math.min((c.clientWidth - 40) / V.size.w, (c.clientHeight - 40) / V.size.h), 0.8, 1.25);
   V.view = { k, x: Math.max(24, (c.clientWidth - V.size.w * k) / 2), y: Math.max(24, (c.clientHeight - V.size.h * k) / 2) };
@@ -902,7 +980,10 @@ function initCanvas() {
   const pointers = new Map();
   let drag = null, suppress = false;
   fit(false);
+  const embedded = c.classList.contains("embedded");
   c.addEventListener("wheel", (e) => {
+    // Inside a scrolling page the wheel scrolls the page; zooming takes Ctrl or a pinch.
+    if (embedded && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
     const r = c.getBoundingClientRect();
@@ -1012,6 +1093,31 @@ app.addEventListener("click", async (e) => {
   if (act) { stopRun(); simDo("act", act.dataset.act); return; }
   const sim = e.target.closest("[data-sim]");
   if (sim) { if (sim.dataset.sim === "run") toggleRun(); else { stopRun(); simDo(sim.dataset.sim); } return; }
+  const fact = e.target.closest("[data-fact]");
+  if (fact && V.dossier) {
+    const x = V.dossier.facts[+fact.dataset.fact];
+    if (!x.targets.length) { if (x.open) location.hash = href(x.open); return; }
+    const on = fact.getAttribute("aria-pressed") !== "true";
+    document.querySelectorAll("[data-fact], [data-thread]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    fact.setAttribute("aria-pressed", String(on));
+    V.selected = null; drawIssues();
+    spot(on ? x.targets : null);
+    if (on) document.getElementById("canvas").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  const thread = e.target.closest("[data-thread]");
+  if (thread && V.dossier && !e.target.closest("a")) {
+    const t = V.dossier.threads[+thread.dataset.thread];
+    if (!t.touches.length || !V.diagram) { location.hash = href(t.id); return; }
+    const on = thread.getAttribute("aria-pressed") !== "true";
+    document.querySelectorAll("[data-fact], [data-thread]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    thread.setAttribute("aria-pressed", String(on));
+    spot(on ? t.touches : null);
+    if (on) document.getElementById("canvas").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  const rule = e.target.closest("[data-rule]");
+  if (rule) { const id = rule.dataset.rule; if (anyClaim(id)) { select(id, true); if (window.matchMedia("(max-width: 1180px)").matches) document.getElementById("os").dataset.drawer = "claims"; } return; }
   const model = e.target.closest("[data-model]");
   if (model) { toast((await copyText(modelPrompt(model.dataset.model))) ? "已复制，粘贴给编程助手即可" : "复制失败，请手动选择文字复制"); return; }
   const head = e.target.closest(".issue-head");
@@ -1063,7 +1169,9 @@ function route() {
   useProject(i);
   const [kind, a, b, c] = parts.slice(2);
   const wanted = kind === "o" ? a : SOLO;
-  S.object = wanted && P.byId.has(wanted) ? wanted : null;
+  const at = wanted && P.byId.has(wanted) ? Atlas.pageOf(P.graph, wanted) : null;
+  S.object = at ? at.page : null;
+  S.focus = at ? at.focus : null;
   let lens = kind === "o" ? b : kind === "home" ? a : null, view = kind === "o" ? c : kind === "home" ? b : null;
   // Links from before the lenses named a view directly.
   if (lens && !LENS_IDS.includes(lens)) { view = lens; lens = (Atlas.lenses(P.graph, S.object).find((l) => l.views.some((v) => v.id === view)) || {}).id || null; }

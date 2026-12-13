@@ -169,6 +169,12 @@ export interface Description {
   uses: { id: string; name: string; kind: string; via: string; source: { file: string; line?: number } }[];
   usedBy: { id: string; name: string; kind: string; via: string; source: { file: string; line?: number } }[];
   claims: { id: string; status: string; severity: string | null; title: string; why: string }[];
+  /** Set when the object has no page of its own: the holder the facts and threads below are about. */
+  page: { id: string; name: string; kind: string } | null;
+  facts: string[];
+  threads: { id: string; name: string; kind: string; measured: boolean; steps: number; ms?: number; totalMs?: number; share?: number; rank?: number; among?: number; as?: string[] }[];
+  runs: (Brief & { can: string })[];
+  located: BridgeLink | null;
   model: null | {
     states: { name: string; initial: boolean; final: boolean }[];
     vars: { name: string; label: string; values: unknown[]; init: unknown }[];
@@ -177,5 +183,37 @@ export interface Description {
 }
 export function describe(graph: unknown, id: string, claims?: Claim[]): Description | null;
 export function impact(graph: unknown, id: string): { id: string; name: string; kind: string; distance: number }[];
+export interface Brief { id: string; name: string; kind: string; kindName: string }
+export interface Thread {
+  id: string; name: string; kind: string; kindName: string; measured: boolean; steps: string[]; count: number; of: number; touches: string[];
+  /** Timed traces only. */
+  ms?: number; totalMs?: number; share?: number; rank?: number; among?: number; slowest?: { id: string; label: string; ms: number };
+  /** Interactions only: the participants it is in the conversation. */
+  as?: string[];
+}
+export interface Dossier extends Brief {
+  source: { file: string; line?: number };
+  origin: string;
+  layer: string | null;
+  /** Set when the object's place was derived from its file path instead of collected. */
+  located: BridgeLink | null;
+  focus: (Brief & { source: { file: string; line?: number }; usedBy: number; uses: number; onMap: boolean; claims: number }) | null;
+  facts: { text: string; tone: "" | "bad" | "warn"; targets: string[]; open?: string }[];
+  panorama: any | null;
+  threads: Thread[];
+  runs: (Brief & { can: string; lens: string })[];
+  impact: { total: number; rings: { distance: number; items: Brief[] }[] };
+  rules: { id: string; title: string; status: string; severity: string | null; of: string }[];
+  heat: { loc: number; churn: number; hot: (Brief & { churn: number })[]; together: (Brief & { count: number; declared: boolean })[] };
+}
+export interface BridgeLink { id: string; kind: "located-in"; from: string; to: string; origin: "derived"; source: { file: string }; basis: string }
+/** Where objects live when no collector said so, derived from source file paths only. Never stored in the graph. */
+export function bridge(graph: unknown): { links: BridgeLink[]; up: Map<string, string> };
+/** The page an object is shown on; a column, step, state, event, file or participant opens its holder with itself in focus. */
+export function pageOf(graph: unknown, id: string): { page: string; focus: string | null };
+export function pathOf(graph: unknown, id: string): { id: string; name: string; kind: string }[];
+/** Everything the graph knows about one object: facts, one diagram across all relations, what passes through it, what a change reaches. */
+export function dossier(graph: unknown, id: string, claims?: Claim[]): Dossier | null;
+export const LEAF_KINDS: string[];
 export function snapshot(graph: unknown, claims?: Claim[]): any;
 export function diff(before: unknown, after: unknown, claims?: Claim[]): Change;

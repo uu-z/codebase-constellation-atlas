@@ -236,7 +236,7 @@
    "name": "Order",
    "layer": "onion:core",
    "source": {
-    "file": "src/core/Order.ts"
+    "file": "src/order-domain/Order.ts"
    },
    "origin": "observed"
   },
@@ -246,7 +246,7 @@
    "name": "Money",
    "layer": "onion:core",
    "source": {
-    "file": "src/core/Money.ts"
+    "file": "src/pricing/Money.ts"
    },
    "origin": "observed"
   },
@@ -256,7 +256,7 @@
    "name": "PlaceOrder",
    "layer": "onion:app",
    "source": {
-    "file": "src/app/PlaceOrder.ts"
+    "file": "src/order-svc/PlaceOrder.ts"
    },
    "origin": "observed"
   },
@@ -266,7 +266,7 @@
    "name": "CancelOrder",
    "layer": "onion:app",
    "source": {
-    "file": "src/app/CancelOrder.ts"
+    "file": "src/order-svc/CancelOrder.ts"
    },
    "origin": "observed"
   },
@@ -276,7 +276,7 @@
    "name": "ApplyCoupon",
    "layer": "onion:app",
    "source": {
-    "file": "src/app/ApplyCoupon.ts"
+    "file": "src/promo-svc/ApplyCoupon.ts"
    },
    "origin": "observed"
   },
@@ -286,7 +286,7 @@
    "name": "HttpController",
    "layer": "onion:adapter",
    "source": {
-    "file": "src/adapter/HttpController.ts"
+    "file": "src/order-api/HttpController.ts"
    },
    "origin": "observed"
   },
@@ -296,7 +296,7 @@
    "name": "OrderRepo",
    "layer": "onion:adapter",
    "source": {
-    "file": "src/adapter/OrderRepo.ts"
+    "file": "src/db/OrderRepo.ts"
    },
    "origin": "observed"
   },
@@ -306,7 +306,7 @@
    "name": "PaymentClient",
    "layer": "onion:adapter",
    "source": {
-    "file": "src/adapter/PaymentClient.ts"
+    "file": "src/payment-svc/PaymentClient.ts"
    },
    "origin": "observed"
   },
@@ -316,7 +316,7 @@
    "name": "MqPublisher",
    "layer": "onion:adapter",
    "source": {
-    "file": "src/adapter/MqPublisher.ts"
+    "file": "src/mq/MqPublisher.ts"
    },
    "origin": "observed"
   },
@@ -365,7 +365,7 @@
    "kind": "machine",
    "name": "订单状态机",
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 14
    },
    "origin": "observed",
@@ -410,7 +410,7 @@
     "initial": true
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -420,7 +420,7 @@
    "name": "已支付",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -430,7 +430,7 @@
    "name": "备货中",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -440,7 +440,7 @@
    "name": "已发货",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -450,7 +450,7 @@
    "name": "已签收",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -463,7 +463,7 @@
     "final": true
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -476,7 +476,7 @@
     "final": true
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -486,7 +486,7 @@
    "name": "风控冻结",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -496,7 +496,7 @@
    "name": "退款中",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -509,7 +509,7 @@
     "final": true
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -519,7 +519,7 @@
    "name": "部分发货",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -529,7 +529,7 @@
    "name": "支付成功",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -539,7 +539,7 @@
    "name": "用户取消",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -549,7 +549,7 @@
    "name": "支付超时",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -559,7 +559,7 @@
    "name": "风控命中",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -569,7 +569,7 @@
    "name": "开始备货",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -579,7 +579,7 @@
    "name": "发货",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -589,7 +589,7 @@
    "name": "签收",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -599,7 +599,7 @@
    "name": "申请退款",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -609,7 +609,7 @@
    "name": "退款成功",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -619,7 +619,7 @@
    "name": "退款失败",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -629,7 +629,7 @@
    "name": "签收满 7 天",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -639,7 +639,7 @@
    "name": "补发完成",
    "parent": "sm:order",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -882,7 +882,7 @@
    "kind": "participant",
    "name": "用户",
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed"
   },
@@ -891,7 +891,7 @@
    "kind": "participant",
    "name": "订单服务",
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed"
   },
@@ -900,7 +900,7 @@
    "kind": "participant",
    "name": "库存服务",
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed"
   },
@@ -909,7 +909,7 @@
    "kind": "participant",
    "name": "支付服务",
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed"
   },
@@ -918,7 +918,7 @@
    "kind": "participant",
    "name": "银行网关",
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed"
   },
@@ -927,7 +927,7 @@
    "kind": "participant",
    "name": "消息队列",
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed"
   },
@@ -1565,7 +1565,7 @@
     "loc": 2298
    },
    "source": {
-    "file": "src/order-service.ts"
+    "file": "src/order-svc/order-service.ts"
    },
    "origin": "observed"
   },
@@ -1579,7 +1579,7 @@
     "loc": 1102
    },
    "source": {
-    "file": "src/discount.ts"
+    "file": "src/pricing/discount.ts"
    },
    "origin": "observed"
   },
@@ -1593,7 +1593,7 @@
     "loc": 870
    },
    "source": {
-    "file": "src/payment-callback.ts"
+    "file": "src/payment-svc/payment-callback.ts"
    },
    "origin": "observed"
   },
@@ -1621,7 +1621,7 @@
     "loc": 1360
    },
    "source": {
-    "file": "src/legacy-export.ts"
+    "file": "src/legacy-export/legacy-export.ts"
    },
    "origin": "observed"
   },
@@ -1635,7 +1635,7 @@
     "loc": 490
    },
    "source": {
-    "file": "src/report.ts"
+    "file": "src/admin-api/report.ts"
    },
    "origin": "observed"
   },
@@ -1649,7 +1649,7 @@
     "loc": 275
    },
    "source": {
-    "file": "src/coupon-repo.ts"
+    "file": "src/promo-svc/coupon-repo.ts"
    },
    "origin": "observed"
   },
@@ -1663,7 +1663,7 @@
     "loc": 218
    },
    "source": {
-    "file": "src/notify.ts"
+    "file": "src/notify-svc/notify.ts"
    },
    "origin": "observed"
   },
@@ -1677,7 +1677,7 @@
     "loc": 218
    },
    "source": {
-    "file": "src/db.ts"
+    "file": "src/db/db.ts"
    },
    "origin": "observed"
   },
@@ -1691,7 +1691,7 @@
     "loc": 167
    },
    "source": {
-    "file": "src/sku.ts"
+    "file": "src/inventory/sku.ts"
    },
    "origin": "observed"
   },
@@ -1705,7 +1705,7 @@
     "loc": 275
    },
    "source": {
-    "file": "src/cart.ts"
+    "file": "src/order-domain/cart.ts"
    },
    "origin": "observed"
   },
@@ -1719,7 +1719,7 @@
     "loc": 122
    },
    "source": {
-    "file": "src/user.ts"
+    "file": "src/order-api/user.ts"
    },
    "origin": "observed"
   },
@@ -1733,7 +1733,7 @@
     "loc": 340
    },
    "source": {
-    "file": "src/routes.ts"
+    "file": "src/api-gateway/routes.ts"
    },
    "origin": "observed"
   },
@@ -1747,7 +1747,7 @@
     "loc": 85
    },
    "source": {
-    "file": "src/address.ts"
+    "file": "src/order-domain/address.ts"
    },
    "origin": "observed"
   },
@@ -2145,7 +2145,7 @@
    "from": "cls:HttpController",
    "to": "cls:PlaceOrder",
    "source": {
-    "file": "src/adapter/HttpController.ts"
+    "file": "src/order-api/HttpController.ts"
    },
    "origin": "observed"
   },
@@ -2155,7 +2155,7 @@
    "from": "cls:PlaceOrder",
    "to": "cls:Order",
    "source": {
-    "file": "src/app/PlaceOrder.ts"
+    "file": "src/order-svc/PlaceOrder.ts"
    },
    "origin": "observed"
   },
@@ -2165,7 +2165,7 @@
    "from": "cls:CancelOrder",
    "to": "cls:Order",
    "source": {
-    "file": "src/app/CancelOrder.ts"
+    "file": "src/order-svc/CancelOrder.ts"
    },
    "origin": "observed"
   },
@@ -2175,7 +2175,7 @@
    "from": "cls:ApplyCoupon",
    "to": "cls:Money",
    "source": {
-    "file": "src/app/ApplyCoupon.ts"
+    "file": "src/promo-svc/ApplyCoupon.ts"
    },
    "origin": "observed"
   },
@@ -2185,7 +2185,7 @@
    "from": "cls:OrderRepo",
    "to": "cls:PostgreSQL",
    "source": {
-    "file": "src/adapter/OrderRepo.ts"
+    "file": "src/db/OrderRepo.ts"
    },
    "origin": "observed"
   },
@@ -2195,7 +2195,7 @@
    "from": "cls:PaymentClient",
    "to": "cls:Stripe",
    "source": {
-    "file": "src/adapter/PaymentClient.ts"
+    "file": "src/payment-svc/PaymentClient.ts"
    },
    "origin": "observed"
   },
@@ -2205,7 +2205,7 @@
    "from": "cls:MqPublisher",
    "to": "cls:Kafka",
    "source": {
-    "file": "src/adapter/MqPublisher.ts"
+    "file": "src/mq/MqPublisher.ts"
    },
    "origin": "observed"
   },
@@ -2215,7 +2215,7 @@
    "from": "cls:Order",
    "to": "cls:OrderRepo",
    "source": {
-    "file": "src/core/Order.ts"
+    "file": "src/order-domain/Order.ts"
    },
    "origin": "observed"
   },
@@ -2225,7 +2225,7 @@
    "from": "cls:Money",
    "to": "cls:Stripe",
    "source": {
-    "file": "src/core/Money.ts"
+    "file": "src/pricing/Money.ts"
    },
    "origin": "observed"
   },
@@ -2235,7 +2235,7 @@
    "from": "cls:PlaceOrder",
    "to": "cls:Kafka",
    "source": {
-    "file": "src/app/PlaceOrder.ts"
+    "file": "src/order-svc/PlaceOrder.ts"
    },
    "origin": "observed"
   },
@@ -2252,7 +2252,7 @@
     }
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 31
    },
    "origin": "observed"
@@ -2270,7 +2270,7 @@
     }
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 36
    },
    "origin": "observed"
@@ -2285,7 +2285,7 @@
     "event": "ev:pay-timeout"
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 41
    },
    "origin": "observed"
@@ -2300,7 +2300,7 @@
     "event": "ev:pack"
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2314,7 +2314,7 @@
     "event": "ev:risk"
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2329,7 +2329,7 @@
     "guard": "!shipped"
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 58
    },
    "origin": "observed"
@@ -2349,7 +2349,7 @@
     "guard": "paid"
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 66
    },
    "origin": "observed"
@@ -2364,7 +2364,7 @@
     "event": "ev:deliver"
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2378,7 +2378,7 @@
     "event": "ev:confirm-timeout"
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2396,7 +2396,7 @@
     }
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 83
    },
    "origin": "observed"
@@ -2411,7 +2411,7 @@
     "event": "ev:reship"
    },
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2421,7 +2421,7 @@
    "from": "st:created",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2431,7 +2431,7 @@
    "from": "st:created",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2441,7 +2441,7 @@
    "from": "st:created",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2451,7 +2451,7 @@
    "from": "st:created",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2461,7 +2461,7 @@
    "from": "st:created",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2471,7 +2471,7 @@
    "from": "st:created",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2481,7 +2481,7 @@
    "from": "st:created",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2491,7 +2491,7 @@
    "from": "st:created",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2501,7 +2501,7 @@
    "from": "st:created",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2511,7 +2511,7 @@
    "from": "st:paid",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2521,7 +2521,7 @@
    "from": "st:paid",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2531,7 +2531,7 @@
    "from": "st:paid",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2541,7 +2541,7 @@
    "from": "st:paid",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2551,7 +2551,7 @@
    "from": "st:paid",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2561,7 +2561,7 @@
    "from": "st:paid",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2571,7 +2571,7 @@
    "from": "st:paid",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2581,7 +2581,7 @@
    "from": "st:paid",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2591,7 +2591,7 @@
    "from": "st:packing",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2601,7 +2601,7 @@
    "from": "st:packing",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2611,7 +2611,7 @@
    "from": "st:packing",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2621,7 +2621,7 @@
    "from": "st:packing",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2631,7 +2631,7 @@
    "from": "st:packing",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2641,7 +2641,7 @@
    "from": "st:packing",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2651,7 +2651,7 @@
    "from": "st:packing",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2661,7 +2661,7 @@
    "from": "st:packing",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2671,7 +2671,7 @@
    "from": "st:packing",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2681,7 +2681,7 @@
    "from": "st:packing",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2691,7 +2691,7 @@
    "from": "st:packing",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2701,7 +2701,7 @@
    "from": "st:shipped",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2711,7 +2711,7 @@
    "from": "st:shipped",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2721,7 +2721,7 @@
    "from": "st:shipped",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2731,7 +2731,7 @@
    "from": "st:shipped",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2741,7 +2741,7 @@
    "from": "st:shipped",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2751,7 +2751,7 @@
    "from": "st:shipped",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2761,7 +2761,7 @@
    "from": "st:shipped",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2771,7 +2771,7 @@
    "from": "st:shipped",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2781,7 +2781,7 @@
    "from": "st:shipped",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2791,7 +2791,7 @@
    "from": "st:shipped",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2801,7 +2801,7 @@
    "from": "st:delivered",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2811,7 +2811,7 @@
    "from": "st:delivered",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2821,7 +2821,7 @@
    "from": "st:delivered",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2831,7 +2831,7 @@
    "from": "st:delivered",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2841,7 +2841,7 @@
    "from": "st:delivered",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2851,7 +2851,7 @@
    "from": "st:delivered",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2861,7 +2861,7 @@
    "from": "st:delivered",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2871,7 +2871,7 @@
    "from": "st:delivered",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2881,7 +2881,7 @@
    "from": "st:delivered",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2891,7 +2891,7 @@
    "from": "st:delivered",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2901,7 +2901,7 @@
    "from": "st:delivered",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2911,7 +2911,7 @@
    "from": "st:done",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2921,7 +2921,7 @@
    "from": "st:done",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2931,7 +2931,7 @@
    "from": "st:done",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2941,7 +2941,7 @@
    "from": "st:done",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2951,7 +2951,7 @@
    "from": "st:done",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2961,7 +2961,7 @@
    "from": "st:done",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2971,7 +2971,7 @@
    "from": "st:done",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2981,7 +2981,7 @@
    "from": "st:done",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -2991,7 +2991,7 @@
    "from": "st:done",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3001,7 +3001,7 @@
    "from": "st:done",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3011,7 +3011,7 @@
    "from": "st:done",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3021,7 +3021,7 @@
    "from": "st:done",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3031,7 +3031,7 @@
    "from": "st:cancelled",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3041,7 +3041,7 @@
    "from": "st:cancelled",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3051,7 +3051,7 @@
    "from": "st:cancelled",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3061,7 +3061,7 @@
    "from": "st:cancelled",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3071,7 +3071,7 @@
    "from": "st:cancelled",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3081,7 +3081,7 @@
    "from": "st:cancelled",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3091,7 +3091,7 @@
    "from": "st:cancelled",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3101,7 +3101,7 @@
    "from": "st:cancelled",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3111,7 +3111,7 @@
    "from": "st:cancelled",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3121,7 +3121,7 @@
    "from": "st:cancelled",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3131,7 +3131,7 @@
    "from": "st:cancelled",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3141,7 +3141,7 @@
    "from": "st:refunding",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3151,7 +3151,7 @@
    "from": "st:refunding",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3161,7 +3161,7 @@
    "from": "st:refunding",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3171,7 +3171,7 @@
    "from": "st:refunding",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3181,7 +3181,7 @@
    "from": "st:refunding",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3191,7 +3191,7 @@
    "from": "st:refunding",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3201,7 +3201,7 @@
    "from": "st:refunding",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3211,7 +3211,7 @@
    "from": "st:refunding",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3221,7 +3221,7 @@
    "from": "st:refunding",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3231,7 +3231,7 @@
    "from": "st:refunding",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3241,7 +3241,7 @@
    "from": "st:refunded",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3251,7 +3251,7 @@
    "from": "st:refunded",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3261,7 +3261,7 @@
    "from": "st:refunded",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3271,7 +3271,7 @@
    "from": "st:refunded",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3281,7 +3281,7 @@
    "from": "st:refunded",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3291,7 +3291,7 @@
    "from": "st:refunded",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3301,7 +3301,7 @@
    "from": "st:refunded",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3311,7 +3311,7 @@
    "from": "st:refunded",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3321,7 +3321,7 @@
    "from": "st:refunded",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3331,7 +3331,7 @@
    "from": "st:refunded",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3341,7 +3341,7 @@
    "from": "st:refunded",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3351,7 +3351,7 @@
    "from": "st:refunded",
    "to": "ev:reship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3361,7 +3361,7 @@
    "from": "st:partial",
    "to": "ev:pay-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3371,7 +3371,7 @@
    "from": "st:partial",
    "to": "ev:user-cancel",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3381,7 +3381,7 @@
    "from": "st:partial",
    "to": "ev:pay-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3391,7 +3391,7 @@
    "from": "st:partial",
    "to": "ev:risk",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3401,7 +3401,7 @@
    "from": "st:partial",
    "to": "ev:pack",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3411,7 +3411,7 @@
    "from": "st:partial",
    "to": "ev:ship",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3421,7 +3421,7 @@
    "from": "st:partial",
    "to": "ev:deliver",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3431,7 +3431,7 @@
    "from": "st:partial",
    "to": "ev:refund-req",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3441,7 +3441,7 @@
    "from": "st:partial",
    "to": "ev:refund-ok",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3451,7 +3451,7 @@
    "from": "st:partial",
    "to": "ev:refund-fail",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -3461,7 +3461,7 @@
    "from": "st:partial",
    "to": "ev:confirm-timeout",
    "source": {
-    "file": "src/order/state-machine.ts"
+    "file": "src/order-domain/state-machine.ts"
    },
    "origin": "observed"
   },
@@ -4165,6 +4165,296 @@
     "file": "src/components/Nav.tsx"
    },
    "origin": "observed"
+  },
+  {
+   "id": "writes:order-svc>orders",
+   "kind": "writes",
+   "from": "mod:order-svc",
+   "to": "tbl:orders",
+   "source": {
+    "file": "src/order-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "writes:order-svc>order_items",
+   "kind": "writes",
+   "from": "mod:order-svc",
+   "to": "tbl:order_items",
+   "source": {
+    "file": "src/order-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:order-svc>skus",
+   "kind": "reads",
+   "from": "mod:order-svc",
+   "to": "tbl:skus",
+   "source": {
+    "file": "src/order-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:order-svc>coupons",
+   "kind": "reads",
+   "from": "mod:order-svc",
+   "to": "tbl:coupons",
+   "source": {
+    "file": "src/order-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:order-svc>users",
+   "kind": "reads",
+   "from": "mod:order-svc",
+   "to": "tbl:users",
+   "source": {
+    "file": "src/order-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "writes:payment-svc>payments",
+   "kind": "writes",
+   "from": "mod:payment-svc",
+   "to": "tbl:payments",
+   "source": {
+    "file": "src/payment-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:payment-svc>orders",
+   "kind": "reads",
+   "from": "mod:payment-svc",
+   "to": "tbl:orders",
+   "source": {
+    "file": "src/payment-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "writes:inventory>skus",
+   "kind": "writes",
+   "from": "mod:inventory",
+   "to": "tbl:skus",
+   "source": {
+    "file": "src/inventory/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:inventory>skus",
+   "kind": "reads",
+   "from": "mod:inventory",
+   "to": "tbl:skus",
+   "source": {
+    "file": "src/inventory/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:promo-svc>coupons",
+   "kind": "reads",
+   "from": "mod:promo-svc",
+   "to": "tbl:coupons",
+   "source": {
+    "file": "src/promo-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:admin-api>orders",
+   "kind": "reads",
+   "from": "mod:admin-api",
+   "to": "tbl:orders",
+   "source": {
+    "file": "src/admin-api/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:admin-api>payments",
+   "kind": "reads",
+   "from": "mod:admin-api",
+   "to": "tbl:payments",
+   "source": {
+    "file": "src/admin-api/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:order-api>orders",
+   "kind": "reads",
+   "from": "mod:order-api",
+   "to": "tbl:orders",
+   "source": {
+    "file": "src/order-api/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "reads:notify-svc>users",
+   "kind": "reads",
+   "from": "mod:notify-svc",
+   "to": "tbl:users",
+   "source": {
+    "file": "src/notify-svc/repo.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "represents:order>order-svc",
+   "kind": "represents",
+   "from": "part:order",
+   "to": "mod:order-svc",
+   "source": {
+    "file": "src/order-svc/checkout.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "represents:stock>inventory",
+   "kind": "represents",
+   "from": "part:stock",
+   "to": "mod:inventory",
+   "source": {
+    "file": "src/order-svc/checkout.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "represents:pay>payment-svc",
+   "kind": "represents",
+   "from": "part:pay",
+   "to": "mod:payment-svc",
+   "source": {
+    "file": "src/order-svc/checkout.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "represents:mq>mq",
+   "kind": "represents",
+   "from": "part:mq",
+   "to": "mod:mq",
+   "source": {
+    "file": "src/order-svc/checkout.ts"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "hosts:order>order-svc",
+   "kind": "hosts",
+   "from": "svc:order",
+   "to": "mod:order-svc",
+   "source": {
+    "file": "deploy/order.yaml"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "hosts:pay>payment-svc",
+   "kind": "hosts",
+   "from": "svc:pay",
+   "to": "mod:payment-svc",
+   "source": {
+    "file": "deploy/pay.yaml"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "hosts:gateway>api-gateway",
+   "kind": "hosts",
+   "from": "svc:gateway",
+   "to": "mod:api-gateway",
+   "source": {
+    "file": "deploy/gateway.yaml"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "hosts:admin>admin-api",
+   "kind": "hosts",
+   "from": "svc:admin",
+   "to": "mod:admin-api",
+   "source": {
+    "file": "deploy/admin.yaml"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "hosts:redis>cache",
+   "kind": "hosts",
+   "from": "svc:redis",
+   "to": "mod:cache",
+   "source": {
+    "file": "deploy/redis.yaml"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "calls:/checkout>order-api",
+   "kind": "calls",
+   "from": "route:/checkout",
+   "to": "mod:order-api",
+   "source": {
+    "file": "src/routes/checkout.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "calls:/checkout/pay>order-api",
+   "kind": "calls",
+   "from": "route:/checkout/pay",
+   "to": "mod:order-api",
+   "source": {
+    "file": "src/routes/checkout.pay.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "calls:/orders>order-api",
+   "kind": "calls",
+   "from": "route:/orders",
+   "to": "mod:order-api",
+   "source": {
+    "file": "src/routes/orders.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "calls:/cart>order-api",
+   "kind": "calls",
+   "from": "route:/cart",
+   "to": "mod:order-api",
+   "source": {
+    "file": "src/routes/cart.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "calls:/admin/orders>admin-api",
+   "kind": "calls",
+   "from": "route:/admin/orders",
+   "to": "mod:admin-api",
+   "source": {
+    "file": "src/routes/admin.orders.tsx"
+   },
+   "origin": "observed"
+  },
+  {
+   "id": "calls:/admin/refunds>admin-api",
+   "kind": "calls",
+   "from": "route:/admin/refunds",
+   "to": "mod:admin-api",
+   "source": {
+    "file": "src/routes/admin.refunds.tsx"
+   },
+   "origin": "observed"
   }
  ],
  "traces": [
@@ -4174,7 +4464,7 @@
    "kind": "interaction",
    "measured": false,
    "source": {
-    "file": "src/order/checkout.ts"
+    "file": "src/order-svc/checkout.ts"
    },
    "origin": "observed",
    "steps": [
@@ -4271,154 +4561,176 @@
      "id": "span:root",
      "label": "POST /orders",
      "start": 0,
-     "dur": 1840
+     "dur": 1840,
+     "at": "mod:order-api"
     },
     {
      "id": "span:auth",
      "label": "auth.verify",
      "start": 0,
      "dur": 40,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:api-gateway"
     },
     {
      "id": "span:user",
      "label": "users.get",
      "start": 40,
      "dur": 30,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:order-svc"
     },
     {
      "id": "span:coupon",
      "label": "coupons.get",
      "start": 70,
      "dur": 110,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:promo-svc"
     },
     {
      "id": "span:address",
      "label": "address.get",
      "start": 180,
      "dur": 120,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:order-svc"
     },
     {
      "id": "span:stock",
      "label": "checkStock（循环 12 件商品）",
      "start": 300,
      "dur": 720,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:inventory"
     },
     {
      "id": "span:sku-0",
      "label": "SELECT * FROM skus WHERE id = ?  #1",
      "start": 300,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-1",
      "label": "SELECT * FROM skus WHERE id = ?  #2",
      "start": 360,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-2",
      "label": "SELECT * FROM skus WHERE id = ?  #3",
      "start": 420,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-3",
      "label": "SELECT * FROM skus WHERE id = ?  #4",
      "start": 480,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-4",
      "label": "SELECT * FROM skus WHERE id = ?  #5",
      "start": 540,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-5",
      "label": "SELECT * FROM skus WHERE id = ?  #6",
      "start": 600,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-6",
      "label": "SELECT * FROM skus WHERE id = ?  #7",
      "start": 660,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-7",
      "label": "SELECT * FROM skus WHERE id = ?  #8",
      "start": 720,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-8",
      "label": "SELECT * FROM skus WHERE id = ?  #9",
      "start": 780,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-9",
      "label": "SELECT * FROM skus WHERE id = ?  #10",
      "start": 840,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-10",
      "label": "SELECT * FROM skus WHERE id = ?  #11",
      "start": 900,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:sku-11",
      "label": "SELECT * FROM skus WHERE id = ?  #12",
      "start": 960,
      "dur": 58,
-     "parent": "span:stock"
+     "parent": "span:stock",
+     "at": "mod:db"
     },
     {
      "id": "span:price",
      "label": "pricing.calc",
      "start": 1020,
      "dur": 60,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "fn:calcDiscount"
     },
     {
      "id": "span:gateway",
      "label": "paymentGateway.charge",
      "start": 1080,
      "dur": 620,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:payment-svc"
     },
     {
      "id": "span:insert",
      "label": "INSERT INTO orders",
      "start": 1700,
      "dur": 60,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:db"
     },
     {
      "id": "span:mail",
      "label": "smtp.send 下单邮件",
      "start": 1760,
      "dur": 80,
-     "parent": "span:root"
+     "parent": "span:root",
+     "at": "mod:notify-svc"
     }
    ]
   },
@@ -4437,14 +4749,16 @@
      "id": "frame:handle",
      "label": "handleRequest",
      "start": 0,
-     "dur": 100
+     "dur": 100,
+     "at": "mod:admin-api"
     },
     {
      "id": "frame:build",
      "label": "buildReport",
      "start": 0,
      "dur": 92,
-     "parent": "frame:handle"
+     "parent": "frame:handle",
+     "at": "file:report"
     },
     {
      "id": "frame:respond",
@@ -4458,77 +4772,88 @@
      "label": "loadOrders",
      "start": 0,
      "dur": 18,
-     "parent": "frame:build"
+     "parent": "frame:build",
+     "at": "file:report"
     },
     {
      "id": "frame:format",
      "label": "formatRows",
      "start": 18,
      "dur": 60,
-     "parent": "frame:build"
+     "parent": "frame:build",
+     "at": "file:report"
     },
     {
      "id": "frame:csv",
      "label": "writeCsv",
      "start": 78,
      "dur": 14,
-     "parent": "frame:build"
+     "parent": "frame:build",
+     "at": "file:report"
     },
     {
      "id": "frame:query",
      "label": "db.query",
      "start": 0,
      "dur": 14,
-     "parent": "frame:load"
+     "parent": "frame:load",
+     "at": "mod:db"
     },
     {
      "id": "frame:hydrate",
      "label": "hydrate",
      "start": 14,
      "dur": 4,
-     "parent": "frame:load"
+     "parent": "frame:load",
+     "at": "file:report"
     },
     {
      "id": "frame:date",
      "label": "formatDate",
      "start": 18,
      "dur": 34,
-     "parent": "frame:format"
+     "parent": "frame:format",
+     "at": "file:report"
     },
     {
      "id": "frame:totals",
      "label": "calcTotals",
      "start": 52,
      "dur": 14,
-     "parent": "frame:format"
+     "parent": "frame:format",
+     "at": "file:report"
     },
     {
      "id": "frame:escape",
      "label": "escapeCell",
      "start": 66,
      "dur": 12,
-     "parent": "frame:format"
+     "parent": "frame:format",
+     "at": "file:report"
     },
     {
      "id": "frame:concat",
      "label": "字符串 +=",
      "start": 78,
      "dur": 12,
-     "parent": "frame:csv"
+     "parent": "frame:csv",
+     "at": "file:report"
     },
     {
      "id": "frame:intl",
      "label": "new Intl.DateTimeFormat",
      "start": 18,
      "dur": 31,
-     "parent": "frame:date"
+     "parent": "frame:date",
+     "at": "file:report"
     },
     {
      "id": "frame:clone",
      "label": "JSON.parse(JSON.stringify)",
      "start": 52,
      "dur": 11,
-     "parent": "frame:totals"
+     "parent": "frame:totals",
+     "at": "file:report"
     }
    ]
   }
@@ -4539,7 +4864,7 @@
    "name": "运费规则",
    "outcome": "运费",
    "source": {
-    "file": "src/shipping/rules.ts"
+    "file": "src/pricing/shipping-rules.ts"
    },
    "origin": "observed",
    "conditions": [
@@ -4586,7 +4911,7 @@
      },
      "then": "免运费",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 12
      }
     },
@@ -4601,7 +4926,7 @@
      },
      "then": "免运费",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 18
      }
     },
@@ -4615,7 +4940,7 @@
      },
      "then": "15 元",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 24
      }
     },
@@ -4630,7 +4955,7 @@
      },
      "then": "8 元",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 30
      }
     },
@@ -4644,7 +4969,7 @@
      },
      "then": "免运费",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 36
      }
     },
@@ -4659,7 +4984,7 @@
      },
      "then": "免运费",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 42
      }
     },
@@ -4672,7 +4997,7 @@
      },
      "then": "10 元",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 48
      }
     },
@@ -4687,7 +5012,7 @@
      },
      "then": "12 元",
      "source": {
-      "file": "src/shipping/rules.ts",
+      "file": "src/pricing/shipping-rules.ts",
       "line": 54
      }
     }
@@ -4724,7 +5049,7 @@
     ]
    },
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 14
    },
    "origin": "observed"
@@ -5869,7 +6194,7 @@
    "scope": "sm:order",
    "fix": "给“风控冻结”补上人工解冻和拒绝两条离开的流转。",
    "source": {
-    "file": "src/order/state-machine.ts",
+    "file": "src/order-domain/state-machine.ts",
     "line": 3
    },
    "origin": "observed"

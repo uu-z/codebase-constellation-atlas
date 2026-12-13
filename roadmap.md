@@ -41,3 +41,9 @@ Medallion + panoramic projection OS (product layer rebuild):
 - [x] Page rewrite: top bar with bronze/silver/gold status, object tree, three lenses, conclusions in three sections, panorama home, light/dark, phone drawers
 - [x] `atlas.cjs` launcher, `query.cjs`, previous-snapshot diff written by merge
 - [x] Docs by the four layers, rebuilt page, standalone prototype and skill zip, browser checks
+
+Object dossiers (one page per object instead of one thin diagram):
+- [x] Core: `bridge`, `pageOf`, `dossier` (facts, cross-relation panorama, threads, impact rings, heat) with tests
+- [x] shopcore example made coherent: consistent source paths, reads/writes, calls, hosts, represents, step `at`
+- [x] Page: dossier layout, leaves open their holder in focus, fact and thread highlighting
+- [x] Docs, types, schema, rebuilt page and deliverables

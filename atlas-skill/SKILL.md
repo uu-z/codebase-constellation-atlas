@@ -15,7 +15,7 @@ description: 把一个代码仓库采集成一份固定结构的图谱（实体�
 | 驱动 | 把项目变成事实：脚本数得出来的，和你读代码写下的 | `scripts/collect.cjs`、你写的 `atlas.agent.json` |
 | 内核 | 一份图谱，以及对它的校验、检测、穷举检查、范式检查、投影 | `lib/core.cjs`、`scripts/merge.cjs`、`scripts/validate.cjs` |
 | 应用 | 从图谱得到的东西：图、规则与范式结论、仿真原型、查询回答、TLA+ | `scripts/build.cjs`、`simulate.cjs`、`query.cjs`、`export-tla.cjs` |
-| 桌面 | 人看的入口：全景首页、对象树、概览 / 结构 / 行为三个镜头、结论栏 | `atlas.html` |
+| 桌面 | 人看的入口：全景首页、对象树、每个对象一页档案（能运行的再加一个行为镜头）、结论栏 | `atlas.html` |
 
 新需求先想清楚落在哪一层。四层都放不进去的东西不属于 Atlas。
 

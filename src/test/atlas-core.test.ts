@@ -645,10 +645,14 @@ describe("the desktop: tree, lenses, panorama, lineage", () => {
   it("offers lenses by the question they answer and leaves out the ones without data", () => {
     const ids = (id?: string) => Atlas.lenses(shopcore, id).map((l) => `${l.id}${l.default ? "*" : ""}:${l.views.map((v) => v.id).join("+")}`);
     expect(ids()).toEqual(["overview*:", "structure:relations+hotspot"]);
+    // The machine is connected to nothing but its module, so its page is how it runs.
     expect(ids("sm:order")).toEqual(["behaviour*:state-graph+state-matrix"]);
+    expect(Atlas.lenses(zustand, "fn:persist.hydrate").map((l) => l.id)).toEqual(["behaviour"]);
     expect(ids("pd:layered")).toEqual(["structure*:roles"]);
     expect(ids("inv:order:always-ends")).toEqual(["behaviour*:state-graph"]);
-    expect(Atlas.lenses(zustand, "mod:src/middleware").map((l) => l.id)).toEqual(["overview", "structure"]);
+    // An object has one page, its dossier, instead of one thin diagram per kind of relation.
+    expect(ids("mod:order-svc")).toEqual(["overview*:"]);
+    expect(Atlas.lenses(zustand, "mod:src/middleware").map((l) => l.id)).toEqual(["overview"]);
   });
 
   it("maps a project as its modules, sized by code and coloured by the worst problem on each", () => {
@@ -699,7 +703,7 @@ describe("the desktop: tree, lenses, panorama, lineage", () => {
 describe("asking the graph", () => {
   it("finds an object by id or by the file it was read from", () => {
     expect(Atlas.resolve(shopcore, "mod:db")).toBe("mod:db");
-    expect(Atlas.resolve(shopcore, "src/order/state-machine.ts")).toBe("sm:order");
+    expect(Atlas.resolve(shopcore, "src/order-domain/state-machine.ts")).toBe("sm:order");
     expect(Atlas.resolve(zustand, "./src/middleware/persist.ts")).toBe("file:src/middleware/persist.ts");
     expect(Atlas.resolve(shopcore, "nowhere.ts")).toBeNull();
   });
@@ -707,8 +711,8 @@ describe("asking the graph", () => {
   it("describes an object: where it sits, what it uses, who uses it, what holds for it", () => {
     const d = Atlas.describe(shopcore, "mod:order-svc")!;
     expect(d).toMatchObject({ kind: "module", layer: "业务层", roles: [{ paradigm: "分层架构", role: "业务层" }] });
-    expect(d.uses.map((u) => u.id).sort()).toEqual(["mod:inventory", "mod:order-domain", "mod:payment-svc", "mod:promo-svc", "mod:utils"]);
-    expect(d.usedBy.map((u) => u.id).sort()).toEqual(["mod:admin-api", "mod:order-api", "mod:payment-svc"]);
+    expect(d.uses.filter((u) => u.kind === "module").map((u) => u.id).sort()).toEqual(["mod:inventory", "mod:order-domain", "mod:payment-svc", "mod:promo-svc", "mod:utils"]);
+    expect(d.usedBy.filter((u) => u.kind === "module").map((u) => u.id).sort()).toEqual(["mod:admin-api", "mod:order-api", "mod:payment-svc"]);
     expect(d.uses.every((u) => !!u.source.file)).toBe(true);
     expect(d.claims.some((c) => c.id === "pd:layered:acyclic" && c.status === "refuted")).toBe(true);
     expect(d.model).toBeNull();
@@ -724,7 +728,7 @@ describe("asking the graph", () => {
 
   it("lists who a change reaches, nearest first", () => {
     const hit = Atlas.impact(shopcore, "mod:db");
-    expect(hit.filter((x) => x.distance === 1).map((x) => x.id).sort()).toEqual(["mod:admin-api", "mod:inventory", "mod:order-domain"]);
+    expect(hit.filter((x) => x.distance === 1 && x.kind === "module").map((x) => x.id).sort()).toEqual(["mod:admin-api", "mod:inventory", "mod:order-domain"]);
     expect(hit.find((x) => x.id === "mod:order-svc")?.distance).toBe(2);
     expect(hit.some((x) => x.id === "mod:db")).toBe(false);
     expect(hit.map((x) => x.distance)).toEqual([...hit.map((x) => x.distance)].sort((a, b) => a - b));
@@ -777,5 +781,114 @@ describe("change between two collections", () => {
     expect(change.structure).toEqual({ entities: 0, relations: 0 });
     // A fragment cannot smuggle in a previous snapshot.
     expect(Atlas.mergeParts([{ name: "a.json", graph: { meta: { project: "x", previous: { claims: {} } } } }]).meta.previous).toBeUndefined();
+  });
+});
+
+describe("bridges and dossiers", () => {
+  const ent = (id: string, kind: string, file: string, extra: Record<string, unknown> = {}) => ({ id, kind, name: id, source: { file }, origin: "observed", ...extra });
+  const tiny = () => ({
+    meta: { schema: Atlas.SCHEMA, project: "tiny" },
+    entities: [
+      ent("mod:pay", "module", "src/pay/index.ts"),
+      ent("mod:payroll", "module", "src/payroll"),
+      ent("file:charge", "file", "src/pay/charge.ts"),
+      ent("fn:charge", "function", "src/pay/charge.ts"),
+      ent("cls:Slip", "class", "src/payroll/Slip.ts"),
+      ent("cls:Pay", "class", "lib/pay.ts"),
+      ent("tbl:pay", "table", "src/pay/schema.sql"),
+    ],
+    relations: [], traces: [], tables: [], findings: [],
+  });
+
+  it("places an object by the folder of its source file only, never by its name", () => {
+    const b = Atlas.bridge(tiny());
+    const to = (id: string) => b.up.get(id);
+    expect(to("file:charge")).toBe("mod:pay");
+    // Same file as a file entity: it lives in that file.
+    expect(to("fn:charge")).toBe("file:charge");
+    // src/payroll is not inside src/pay although the name starts the same.
+    expect(to("cls:Slip")).toBe("mod:payroll");
+    // Named like the module but read from elsewhere: left alone.
+    expect(to("cls:Pay")).toBeUndefined();
+    // Data is not "in" the folder of the file that declares it.
+    expect(to("tbl:pay")).toBeUndefined();
+    expect(b.links.every((l) => l.origin === "derived" && !!l.source.file && !!l.basis)).toBe(true);
+  });
+
+  it("does not override where the collectors already placed something", () => {
+    const g = tiny();
+    (g.entities[2] as Record<string, unknown>)["parent"] = "mod:payroll";
+    expect(Atlas.bridge(g).up.has("file:charge")).toBe(false);
+    expect(Atlas.objectScope(g, "mod:payroll").has("file:charge")).toBe(true);
+  });
+
+  it("opens a column, a state, a step or a file on the object that holds it, in focus", () => {
+    expect(Atlas.pageOf(shopcore, "col:orders.status")).toEqual({ page: "tbl:orders", focus: "col:orders.status" });
+    expect(Atlas.pageOf(shopcore, "st:created")).toEqual({ page: "sm:order", focus: "st:created" });
+    expect(Atlas.pageOf(zustand, "file:src/middleware/persist.ts")).toEqual({ page: "mod:src/middleware", focus: "file:src/middleware/persist.ts" });
+    // A participant opens what it stands for, or else the interaction it takes part in.
+    expect(Atlas.pageOf(shopcore, "part:pay")).toEqual({ page: "mod:payment-svc", focus: "part:pay" });
+    expect(Atlas.pageOf(shopcore, "part:user")).toEqual({ page: "trace:checkout", focus: "part:user" });
+    expect(Atlas.pageOf(shopcore, "mod:db")).toEqual({ page: "mod:db", focus: null });
+    expect(Atlas.dossier(shopcore, "col:orders.status")!.focus).toMatchObject({ id: "col:orders.status", kind: "column" });
+  });
+
+  it("puts users, contents, dependencies and data of an object on one diagram", () => {
+    const d = Atlas.dossier(shopcore, "mod:order-svc")!;
+    const p = d.panorama!;
+    expect(p.bands.map((b: { label: string }) => b.label)).toEqual(["谁在用它", "它里面有什么", "它用了谁", "它读写的数据"]);
+    const ids = p.nodes.map((n: { id: string }) => n.id);
+    expect(ids).toEqual(expect.arrayContaining(["mod:order-api", "cls:PlaceOrder", "mod:inventory", "tbl:orders"]));
+    // Things outside a module are named by their module, so neighbours are at one level.
+    expect(ids).not.toContain("cls:Order");
+    expect(ids).toContain("mod:order-domain");
+    expect(p.edges.find((e: { to: string }) => e.to === "tbl:orders")).toMatchObject({ label: "写" });
+    // The violating dependency is still on the diagram under its own id, so it can be marked.
+    expect(Atlas.elementIds(p).has("dep:order-svc>payment-svc")).toBe(true);
+  });
+
+  it("says how much of each trace passes through an object, counting nested steps once", () => {
+    const db = Atlas.dossier(shopcore, "mod:db")!.threads.find((t) => t.id === "trace:post-orders")!;
+    const spans = shopcore.traces.find((t: { id: string }) => t.id === "trace:post-orders").steps as { at?: string; dur: number }[];
+    expect(db.ms).toBe(spans.filter((s) => s.at === "mod:db").reduce((sum, s) => sum + s.dur, 0));
+    expect(db.totalMs).toBe(1840);
+    expect(db.share).toBeCloseTo(db.ms! / 1840);
+    expect(db.measured).toBe(true);
+    // The report file holds frames nested in each other: the time is the outermost one, not their sum.
+    const report = Atlas.dossier(shopcore, "file:report")!.threads.find((t) => t.id === "trace:report-cpu")!;
+    expect(report.ms).toBeLessThanOrEqual(report.totalMs!);
+    const talk = Atlas.dossier(shopcore, "mod:payment-svc")!.threads.find((t) => t.id === "trace:checkout")!;
+    expect(talk).toMatchObject({ as: ["支付服务"], count: 6 });
+    expect(talk.ms).toBeUndefined();
+  });
+
+  it("leaves out the parts it has no data for instead of filling them in", () => {
+    const g = tiny();
+    const d = Atlas.dossier(g, "cls:Pay")!;
+    expect(d).toMatchObject({ panorama: null, threads: [], runs: [], rules: [], facts: [], impact: { total: 0, rings: [] } });
+    expect(Atlas.dossier(g, "nope")).toBeNull();
+    expect(Atlas.dossier(shopcore, "trace:checkout")).toBeNull();
+  });
+
+  it("lists what a change reaches by distance, and what the object runs", () => {
+    const d = Atlas.dossier(shopcore, "mod:pricing")!;
+    expect(d.runs.map((r) => r.id).sort()).toEqual(["fn:calcDiscount", "tb:shipping"]);
+    expect(d.impact.rings[0]!.distance).toBe(1);
+    expect(d.impact.total).toBe(d.impact.rings.reduce((n, r) => n + r.items.length, 0));
+    expect(d.impact.rings.flatMap((r) => r.items).some((x) => x.id === "mod:pricing")).toBe(false);
+  });
+
+  it("gives every object that has its own page more than a lone node, unless nothing is connected to it", () => {
+    const thin = (graph: typeof shopcore) => graph.entities.filter((e: { id: string; kind: string }) => Atlas.pageOf(graph, e.id).page === e.id && ["module", "table", "class", "dataset"].includes(e.kind) && !Atlas.dossier(graph, e.id)!.panorama).map((e: { id: string }) => e.id);
+    // The two that stay bare are the ones the example plants as dead: nothing uses them and they use nothing.
+    expect(thin(shopcore)).toEqual(["mod:legacy-export", "tbl:audit_log_old"]);
+    expect(thin(zustand)).toEqual([]);
+    expect(thin(atlas)).toEqual([]);
+  });
+
+  it("rejects a trace step that says it runs in an object the graph does not have", () => {
+    const g = JSON.parse(JSON.stringify(shopcore));
+    g.traces[1].steps[0].at = "mod:nowhere";
+    expect(Atlas.validate(g).errors.join("\n")).toContain("at 必须是已有实体");
   });
 });

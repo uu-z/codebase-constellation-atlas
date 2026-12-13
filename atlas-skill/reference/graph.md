@@ -53,13 +53,17 @@
 | `references` | column→column | 外键 |
 | `grants` | role→action | 授权 |
 | `navigates` | route→route | 页面上有链接或跳转 |
-| `reads` / `writes` | file 或 module → dataset | 任务读、写一份数据产物。`writes` 可带 `attrs.validated`（写入前是否校验）、`attrs.overwrite`（合并冲突怎么处理：`never`、`reported`、`silent`）；`reads` 可带 `attrs.sections`（实际接住了哪几类数据） |
+| `reads` / `writes` | file 或 module → dataset 或 table | 任务读、写一份数据产物。`writes` 可带 `attrs.validated`（写入前是否校验）、`attrs.overwrite`（合并冲突怎么处理：`never`、`reported`、`silent`）；`reads` 可带 `attrs.sections`（实际接住了哪几类数据） |
+| `calls` | route 或 service → module | 页面或服务调用了这个模块的接口 |
+| `hosts` | service → module | 这个部署单元里跑的是哪个模块 |
+| `represents` | participant → module 或 service | 时序图里的这个参与方就是代码里的哪个对象。有了它，时序图才能挂到模块的档案上 |
 | `cochange` | file→file | 经常在同一次提交里修改；`attrs.count`、`attrs.imports` |
 
 ## 轨迹
 
 - `kind: "interaction"`：谁向谁发了什么。步骤 `{ id, from, to, label, reply? }`，`from` / `to` 是实体 id。→ 时序图。
-- `kind: "request"`：一次请求的分段耗时。步骤 `{ id, label, start, dur, parent? }`。→ 调用瀑布图。
+- `kind: "request"`：一次请求的分段耗时。步骤 `{ id, label, start, dur, parent?, at? }`。→ 调用瀑布图。
+  - `at` 写这一步在哪个对象里执行（模块、文件或函数的 id）。写了它，这段耗时才会出现在那个对象的档案里（“这条请求有 41% 的时间花在这里”）；不确定就不写。
 - `kind: "profile"`：CPU 采样或调用栈耗时。步骤同上，`unit` 可以是 `%`。→ 火焰图。
 
 `measured` 必填：`true` 仅限真实采集的数据。
@@ -129,12 +133,25 @@
 带 `attrs.vars`、`attrs.guard`、`attrs.effect` 的状态机就是一份可执行的模型。页面上可以点当前能做的动作一步步走，前提不满足的动作会说明差什么，违反的规则当场标红；反例重放是把出事路径预先装进去。
 `node scripts/simulate.cjs <图谱> <状态机 id> -o <名称>.sim.html` 导出只含这一块功能的独立页面。仿真的是模型，不是真实代码。
 
+## 对象的档案
+
+页面上每个对象一页档案，由内核的 `dossier(graph, id)` 算出，四块内容，没有数据的整块不出现：
+
+1. 几句先要知道的事：有没有问题、被谁用、改它波及多少、请求里占多少时间。
+2. 一张全景图：谁在用它、它里面有什么、它用了谁、它读写的数据，跨所有关系种类。
+3. 经过它的事：带 `at` 的轨迹步骤、`represents` 到它的参与方，以及它里面的状态机、函数流程和规则表。
+4. 改它之前：波及范围（按远近）、必须守住的规则、改得最勤的文件、常和它一起改的文件。
+
+字段、步骤、状态、事件、文件、参与方不单独成页：打开它们会进入所属对象的档案，并把它标出来。
+
+**搭桥**：采集时没说“属于谁”的类、函数、状态机、文件、页面和规则表，内核按出处文件的路径归到模块或文件里（同一个文件，或文件位于模块目录下）。只认路径，不认名字；数据表、数据产物和部署的服务不参与。这些归属每次由图谱现算，不写回图谱，页面上标为“按文件路径推出”。所以 `source.file` 要写相对仓库根目录的真实路径，模块的 `source.file` 写它的目录（或目录下的入口文件）。
+
 ## 查询与差异
 
 `node scripts/query.cjs <图谱> <对象 id 或文件路径> [about|impact|rules|model] [--json]` 让编程助手在改代码前问图谱。按文件路径查时，用 `source.file` 找到对应的对象。
 
-- `about`：位置、分层、在范式里的角色、它用到的和用到它的（带关系种类与出处）、落在它身上的结论。
-- `impact`：沿 `depends`、`reads`、`writes`、`references`、`navigates` 反向走，列出改它会波及的对象和距离。
+- `about`：和页面上的档案同源——先要知道的几件事、位置、分层、在范式里的角色、它用到的和用到它的（带关系种类与出处）、经过它的请求和耗时、落在它身上的结论。
+- `impact`：沿 `depends`、`reads`、`writes`、`references`、`navigates`、`calls`、`hosts` 反向走，列出改它会波及的对象和距离。
 - `rules`：落在它身上的规则、范式要求和问题，各自的状态。
 - `model`：状态机的状态、变量、动作、前提和变量修改。
 

@@ -25,7 +25,7 @@ if (!id) {
 const about = Atlas.describe(graph, id);
 const at = (s) => (s && s.file ? ` [${s.line ? `${s.file}:${s.line}` : s.file}]` : "");
 const SAY = { proved: "已通过", refuted: "有违反", inferred: "仅推断", unchecked: "未检查" };
-const VIA = { depends: "依赖", reads: "读", writes: "写", references: "引用", navigates: "跳转到", transition: "流转到", flow: "流向", grants: "授权", cochange: "常一起改" };
+const VIA = { depends: "依赖", reads: "读", writes: "写", references: "引用", navigates: "跳转到", transition: "流转到", flow: "流向", grants: "授权", cochange: "常一起改", calls: "调用", hosts: "承载", represents: "即" };
 const result = what === "impact" ? Atlas.impact(graph, id) : what === "rules" ? about.claims : what === "model" ? about.model : about;
 if (json) { console.log(JSON.stringify(result, null, 1)); process.exit(0); }
 
@@ -35,10 +35,15 @@ if (what === "about") {
   if (about.path.length) lines.push(`位置：${about.path.map((x) => x.name).join(" / ")}`);
   if (about.layer) lines.push(`分层：${about.layer}`);
   for (const r of about.roles) lines.push(`在${r.paradigm}里的角色：${r.role}`);
+  if (about.located) lines.push(`所在位置是按文件路径推出的：${about.located.basis}`);
+  if (about.page) lines.push(`它没有单独的档案，属于 ${about.page.name}（${about.page.id}）；下面“先知道”和“经过它的事”说的是 ${about.page.name}。`);
+  if (about.facts.length) lines.push("先知道这几件事：", ...about.facts.map((f) => `  · ${f}`));
   if (about.contains) lines.push(`包含 ${about.contains} 个对象`);
   const group = (title, list) => { if (list.length) { lines.push(`${title}（${list.length}）：`); list.slice(0, 25).forEach((x) => lines.push(`  ${VIA[x.via] || x.via} ${x.name}（${x.id}）${at(x.source)}`)); if (list.length > 25) lines.push(`  … 另有 ${list.length - 25} 个`); } };
   group("它用到", about.uses);
   group("用到它的", about.usedBy);
+  if (about.threads.length) { lines.push(`经过它的事（${about.threads.length}）：`); about.threads.forEach((t) => lines.push(t.ms !== undefined ? `  ${t.name}：在这里 ${t.ms}ms / 共 ${t.totalMs}ms（第 ${t.rank} 慢，共 ${t.among} 处）${t.measured ? "" : " · 估计"}，最慢的一步是 ${t.slowest.label}` : `  ${t.name}：参与 ${t.steps} 步，作为 ${t.as.join("、")}`)); }
+  if (about.runs.length) lines.push(`它管着的行为模型：${about.runs.map((r) => `${r.name}（${r.id}，${r.can}）`).join("；")}`);
   const open = about.claims.filter((c) => c.status !== "proved");
   lines.push(open.length ? `需要注意（${open.length}）：` : "没有已记录的问题。", ...claimLines(open));
   if (about.model) lines.push("它有可仿真的模型：加上 model 查看状态与动作。");
